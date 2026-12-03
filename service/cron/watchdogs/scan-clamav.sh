@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-clamav.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -90,7 +90,10 @@ add_prune_term() {
 load_scan_roots() {
     local file="" line=""
     SCAN_ROOTS=()
-    file="$(locate_scan_file scan-roots.paths || true)"
+    file="${BASE:-}/config/service/clamav/clamav-roots.paths"
+    if [[ ! -f "${file}" ]]; then
+        file="$(locate_scan_file scan-roots.paths || true)"
+    fi
     [[ -n "${file}" ]] || return 0
     while IFS= read -r line; do
         [[ -d "${line}" ]] || continue
@@ -101,7 +104,10 @@ load_scan_roots() {
 load_scan_prunes() {
     local file="" line=""
     PRUNE_TERMS=()
-    file="$(locate_scan_file scan-prune.paths || true)"
+    file="${BASE:-}/config/service/clamav/clamav-prune.paths"
+    if [[ ! -f "${file}" ]]; then
+        file="$(locate_scan_file scan-prune.paths || true)"
+    fi
     [[ -n "${file}" ]] || return 0
     while IFS= read -r line; do
         [[ -n "${line}" ]] || continue

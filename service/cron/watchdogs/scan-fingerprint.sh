@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-fingerprint.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -37,6 +37,7 @@ read_scan_run_directory() {
 locate_fingerprint_list() {
     local candidate=""
     for candidate in \
+        "${BASE}/config/service/integrity/fingerprint.list" \
         "${BASE}/config/service/integrity/paths.list" \
         "${CONFIG_BASE_DIRECTORY:-}/config/service/integrity/paths.list" \
         "${INSTALL_DIRECTORY:-}/config/service/integrity/paths.list"; do

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/boot-check.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -54,7 +54,7 @@ record_boot_mark() {
 }
 
 get_millisecond() {
-    python3 "$(locate_python_directory)/boot-duration.py" "$1"
+    python3 "$(locate_python_directory)/host/boot-duration.py" "$1"
 }
 
 workstation_boot_check_01_run_02_show() {

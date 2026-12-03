@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-scan-integrity.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -43,9 +43,22 @@ run_integrity_tools() {
     done
 }
 
+copy_chain_crashes() {
+    local log_copy="$1" path=""
+    [[ -n "${CHAIN_DIR:-}" && -d "${CHAIN_DIR}/raw" ]] || return 0
+    for path in "${log_copy}/crash-"*.log; do
+        [[ -f "${path}" ]] || continue
+        cp -f -- "${path}" "${CHAIN_DIR}/raw/"
+    done
+}
+
 finish_integrity_phase() {
     local state_directory="$1"
     local status="" zip_path=""
+    # A held chain reports once, after every service.
+    if [[ "${WATCHDOG_HOLD_MAIL:-0}" == "1" ]]; then
+        return 0
+    fi
     status="$(tr -d '[:space:]' <"${state_directory}/status" 2>/dev/null || true)"
     case "${status}" in
         clean | "")
@@ -80,7 +93,10 @@ run_integrity_chain() {
     phase_start="$(date +%s)"
     run_integrity_tools "${state_directory}" "${log_copy}"
     collect_watchdog_logs "${log_source}" "${log_copy}" "${phase_start}" integrity
-    check_watchdog_phase integrity "${log_copy}" "${since}" "${state_directory}/repair.txt" "${state_directory}" >/dev/null
+    if [[ "${WATCHDOG_HOLD_MAIL:-0}" != "1" ]]; then
+        check_watchdog_phase integrity "${log_copy}" "${since}" "${state_directory}/repair.txt" "${state_directory}" >/dev/null
+    fi
+    copy_chain_crashes "${log_copy}"
     finish_integrity_phase "${state_directory}"
     rm -rf -- "${state_directory}"
 }

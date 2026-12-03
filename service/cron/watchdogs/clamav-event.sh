@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/clamav-event.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -44,6 +44,32 @@ clamav_event_watchdog_01_run_01_run() {
     base="$(basename -- "${file}")"
 }
 
+clamav_event_watchdog_01_run_02_locate() {
+    local candidate=""
+    for candidate in \
+        "${PRODUCT_ROOT:-}/python" \
+        "${BASE:-}/python" \
+        "${INSTALL_DIRECTORY:-}/python" \
+        "${INSTALL_DIRECTORY:-}/../share/python" \
+        "${HERE}/../../../python" \
+        "${HERE}/../../../../share/python"; do
+        if [[ -n "${candidate}" && -f "${candidate}/chain/report.py" ]]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+clamav_event_watchdog_01_run_02_report() {
+    local python_dir=""
+    python_dir="$(clamav_event_watchdog_01_run_02_locate)" || return 0
+    python3 "${python_dir}/chain/report.py" "${report_dir}" "" || return 0
+    [[ -f "${report_dir}/report.log" ]] || return 0
+    LOG_FILE="${report_dir}/report.log"
+    export LOG_FILE
+}
+
 clamav_event_watchdog_01_run_02_lock() {
     [[ -n "${base}" && "${base}" != "/" ]] || base="inconnu"
     case "${base}" in
@@ -67,6 +93,11 @@ clamav_event_watchdog_01_run_02_lock() {
         CLAMAV_QUARANTINE="$(cat "${LOG_DIR}/clamav-response-${STAMP}.path")"
         export CLAMAV_QUARANTINE
     fi
+    report_dir="${BASE}/cron/chain/onaccess-${STAMP}"
+    mkdir -p -- "${report_dir}/raw"
+    printf 'virus=%s\nfile=%s\nquarantine=%s\n' "${virus}" "${file}" "${CLAMAV_QUARANTINE:-}" \
+        >"${report_dir}/raw/clamav-access.log"
+    clamav_event_watchdog_01_run_02_report
     arm_crash_mail "ClamAV accès"
     logger -t "$(read_logger_tag)" -p auth.warning "ClamAV ${virus} origine=${file} quarantaine=${CLAMAV_QUARANTINE:-inconnue}"
     log_alert "$(get_text watchdog.clamav-in "${virus}" "${file}")"

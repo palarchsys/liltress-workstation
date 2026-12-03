@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/clamav.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -15,7 +15,7 @@
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../boot/python.sh"
 
 get_clamav_kind() {
-    python3 "$(locate_python_directory)/clamav-kind.py" "${1:-}"
+    python3 "$(locate_python_directory)/scan/clamav-kind.py" "${1:-}"
 }
 
 invoke_clamav() {

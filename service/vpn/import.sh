@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/import.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -18,7 +18,7 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../core/boot/pyth
 
 get_vpn_dns() {
     local host="$1"
-    python3 "$(locate_python_directory)/vpn-dns.py" "${host}" 127.0.0.1
+    python3 "$(locate_python_directory)/vpn/dns.py" "${host}" 127.0.0.1
 }
 
 list_vpn_dns_rows() {

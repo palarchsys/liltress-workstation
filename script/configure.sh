@@ -20,7 +20,7 @@ workstation_configure_01_run_01_check() {
 
     DIR_SCRIPT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
     # shellcheck disable=SC1091
-    source "${DIR_SCRIPT}/script/config-check.sh"
+    source "${DIR_SCRIPT}/script/config/check.sh"
     # shellcheck disable=SC1091
     source "${DIR_SCRIPT}/script/config/common.sh"
     # shellcheck disable=SC1091

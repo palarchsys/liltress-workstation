@@ -1,0 +1,16 @@
+{
+  "usbguard": [
+    {
+      "id": "usbguard-blocked-01",
+      "category": "blocked",
+      "action": "review",
+      "when": "propose"
+    },
+    {
+      "id": "usbguard-review-01",
+      "category": "review",
+      "action": "review",
+      "when": "propose"
+    }
+  ]
+}

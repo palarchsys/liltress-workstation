@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/advice.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -98,7 +98,7 @@ render_alert_advice() {
     load_text "${LANGUAGE:-en}"
     rendered=""
     rendered="$(
-        python3 "$(locate_python_directory)/alert-advice.py" "${tool}" "${log}" "${summary}" "${catalog}"
+        python3 "$(locate_python_directory)/alert/advice.py" "${tool}" "${log}" "${summary}" "${catalog}"
     )" || rendered=""
     hold="${rendered%%$'\n'*}"
     body="${rendered#*$'\n'}"

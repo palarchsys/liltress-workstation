@@ -1,0 +1,10 @@
+{
+  "clamav": [
+    {
+      "id": "clamav-exclude-01",
+      "path": "/absolute/path",
+      "action": "exclude",
+      "added": "YYYY-MM-DD"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/workstation.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -484,7 +484,7 @@ workstation_verify_01_check_20_report() {
                         report_warn "${svc_name} non activé (état : ${svc_status:-inconnu}${svc_detail:+ : ${svc_detail}})"
                         ;;
                 esac
-            done < <(pro status --format json 2>/dev/null | python3 "$(locate_python_directory)/pro-status.py")
+            done < <(pro status --format json 2>/dev/null | python3 "$(locate_python_directory)/host/pro-status.py")
             check_verify_pro_services "${seen}"
         else
             report_pass "esm-infra, esm-apps et livepatch non demandés : version intermédiaire"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/deliver.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -356,6 +356,10 @@ read_mail_template() {
 
 deliver_mail() {
     local script_directory="" detail="" tpl="" mail_script=""
+    # The periodic chain sends one later report.
+    if [[ "${WATCHDOG_HOLD_MAIL:-0}" == "1" ]]; then
+        return 0
+    fi
     script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[1]}")" && pwd)"
     detail="$(printf '%s' "${CONTENT:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
     if [[ -z "${detail}" ]]; then

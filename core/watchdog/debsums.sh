@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/debsums.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -26,7 +26,7 @@ reset_debsums_log() {
     local summary=""
     [[ -n "${log}" && -s "${log}" ]] || return 0
     summary="$(
-        python3 "$(locate_python_directory)/debsums-reset.py" "${log}" || true
+        python3 "$(locate_python_directory)/scan/debsums-reset.py" "${log}" || true
     )"
     printf '%s' "${summary}"
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/run.sh
-# Updated at : 2026-11-23
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -21,7 +21,7 @@ INSTALL_DIRECTORY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." &>/dev/null &&
 export INSTALL_DIRECTORY
 
 # shellcheck disable=SC1091
-source "${INSTALL_DIRECTORY}/script/config-check.sh"
+source "${INSTALL_DIRECTORY}/script/config/check.sh"
 if ! require_prepared_config "${INSTALL_DIRECTORY}"; then
     printf "$(get_text log.ninstallation-rejected-prepare-the-two-files-n)" >&2
     printf "$(get_text log.bash-liltress-configures "${INSTALL_DIRECTORY}")" >&2
@@ -92,7 +92,7 @@ run_install_action() {
 }
 clear_dns_override
 
-run_install_plan "${INSTALL_DIRECTORY}" "${INSTALL_DIRECTORY}/config/schema/installation.json"
+run_install_plan "${INSTALL_DIRECTORY}" "${INSTALL_DIRECTORY}/config/installer/installation.json"
 # The watched files are already in their installed state.
 CONFIG_BASE_DIRECTORY="${CONFIG_BASE_DIRECTORY:-${INSTALL_DIRECTORY}}" \
     bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-fingerprint.sh" refresh

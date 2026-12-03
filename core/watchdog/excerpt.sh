@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/excerpt.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -20,5 +20,5 @@ get_alert_excerpt() {
     TEXT_EXCERPT_ATTR="$(get_text alert.excerpt.attr)" \
     TEXT_REDACTED="$(get_text mail.redacted)" \
     TEXT_REDACTED_KEY="$(get_text mail.redacted-key)" \
-        python3 "$(locate_python_directory)/alert-excerpt.py" "${1:-}"
+        python3 "$(locate_python_directory)/alert/excerpt.py" "${1:-}"
 }

@@ -1,0 +1,28 @@
+{
+  "rkhunter": [
+    {
+      "id": "rkhunter-warning-01",
+      "category": "warning",
+      "action": "refresh-db",
+      "when": "immediate"
+    },
+    {
+      "id": "rkhunter-warning-02",
+      "category": "warning",
+      "action": "quarantine",
+      "when": "immediate"
+    },
+    {
+      "id": "rkhunter-warning-03",
+      "category": "warning",
+      "action": "reinstall",
+      "when": "propose"
+    },
+    {
+      "id": "rkhunter-review-01",
+      "category": "review",
+      "action": "review",
+      "when": "propose"
+    }
+  ]
+}

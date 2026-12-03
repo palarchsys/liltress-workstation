@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/state.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -21,7 +21,7 @@ get_vpn_state_path() {
 }
 
 run_vpn_state() {
-    python3 "$(locate_python_directory)/vpn-state.py" "$@"
+    python3 "$(locate_python_directory)/vpn/state.py" "$@"
 }
 
 read_vpn_state() {

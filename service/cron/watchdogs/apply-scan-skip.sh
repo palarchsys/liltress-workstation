@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/apply-scan-skip.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -65,24 +65,30 @@ load_onaccess_exclude() {
     fi
     ONACCESS_FIXED=()
     local path
+    # The star is a path pattern. It must not expand in the shell.
+    set -f
     # shellcheck disable=SC2086
     for path in ${ONACCESS_FIXED_EXCLUDE}; do
         [[ -n "${path}" ]] || continue
         ONACCESS_FIXED+=("${path}")
     done
+    set +f
     apply_onaccess_placeholder
 }
 
-read_generated_clamav() {
-    local file="${BASE}/config/service/exclusions/generated/clamav-skip.paths"
+# The rendered list replaces the fixed excludes. The conf value remains the fallback.
+load_clamonacc_fragment() {
+    local file="${BASE}/config/service/clamav/clamonacc-skip.paths"
     local line
-    [[ -f "${file}" ]] || return 0
+    [[ -f "${file}" ]] || return 1
+    ONACCESS_FIXED=()
     while IFS= read -r line || [[ -n "${line}" ]]; do
         case "${line}" in
             "" | \#*) continue ;;
         esac
-        SCAN_SKIP_VALID+=("${line}")
+        ONACCESS_FIXED+=("${line}")
     done <"${file}"
+    apply_onaccess_placeholder
 }
 
 read_scan_run_directory() {
@@ -104,13 +110,18 @@ read_scan_run_directory() {
     printf '%s\n' "/run/liltress-workstation"
 }
 
+load_fixed_excludes() {
+    if ! load_clamonacc_fragment; then
+        load_onaccess_exclude
+    fi
+}
+
 if [[ -n "${SCAN_SKIP_HOME:-}" ]]; then
     ensure_scan_skip_file "${SCAN_SKIP_HOME}"
 fi
 
-load_onaccess_exclude
+load_fixed_excludes
 collect_scan_skip_path
-read_generated_clamav
 if [[ ${#SCAN_SKIP_BAD[@]} -gt 0 ]]; then
     if ! declare -F get_text >/dev/null 2>&1; then
         # shellcheck disable=SC1090
@@ -128,7 +139,7 @@ if [[ -f "${conf}" ]]; then
     tmp="$(mktemp -p "${run_directory}")"
     trap 'rm -f "${tmp}"' EXIT
     changed="$(
-        python3 "$(locate_python_directory)/scan-skip-apply.py" "${conf}" "${tmp}" "${#ONACCESS_FIXED[@]}" "${ONACCESS_FIXED[@]}" "${SCAN_SKIP_VALID[@]}"
+        python3 "$(locate_python_directory)/scan/skip-apply.py" "${conf}" "${tmp}" "${#ONACCESS_FIXED[@]}" "${ONACCESS_FIXED[@]}" "${SCAN_SKIP_VALID[@]}"
     )"
     if [[ "${changed}" == "changed" ]]; then
         cat "${tmp}" >"${conf}"

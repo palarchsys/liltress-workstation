@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/apparmor/detect-and-apply.sh
-# Updated at : 2026-11-23
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : Remove an hfu profile that is not shipped.
+# Purpose    : Remove a workstation profile that this tree does not ship.
 # Note       : The parser unload is written under cron/security_logs.
 # -----------------------------------------------------------------------------
 

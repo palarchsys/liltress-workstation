@@ -1,30 +1,74 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-periodic.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : Run the periodic scan links one after another.
+# Purpose    : Run the periodic scans, then one report, one decision and one mail.
 # Note       : A second start exits while the lock is held.
-# Note       : One failure leaves the next link free to run.
+# Note       : The scans record raw logs and do not send mail.
 # -----------------------------------------------------------------------------
 
 
+chain_python() {
+    local candidate=""
+    for candidate in \
+        "${HERE}/../../../python" \
+        "${HERE}/../../../../share/python" \
+        "${PRODUCT_ROOT:-}/python" \
+        "${BASE:-}/python" \
+        "${INSTALL_DIRECTORY:-}/python" \
+        "${INSTALL_DIRECTORY:-}/../share/python"; do
+        if [[ -n "${candidate}" && -f "${candidate}/chain/report.py" ]]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    printf '%s\n' "${HERE}/../../../python"
+}
+
+prepare_chain_dir() {
+    local base="$1" stamp=""
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    CHAIN_DIR="${base}/cron/chain/${stamp}"
+    mkdir -p -- "${CHAIN_DIR}/raw"
+    export CHAIN_DIR
+}
+
 run_periodic_link() {
-    local script="$1"
-    local label="$2"
-    local status=0
+    local script="$1" status=0 raw=""
     [[ -x "${HERE}/${script}" ]] || return 0
+    raw="${CHAIN_DIR}/raw/${script%.sh}.log"
     set +e
-    bash "${HERE}/${script}"
+    WATCHDOG_HOLD_MAIL=1 bash "${HERE}/${script}" >"${raw}" 2>&1
     status=$?
     set -e
-    if [[ "${status}" -ge 128 ]]; then
-        log_alert "$(get_crash_sentence "${label}" "${status}")" || true
-    fi
+    printf 'exit %s\n' "${status}" >>"${raw}"
+}
+
+copy_service_log() {
+    local base="$1" name="$2" found=""
+    found="$(ls -1t "${base}/cron/security_logs/${name}-"*.log 2>/dev/null | head -n 1 || true)"
+    [[ -n "${found}" ]] || return 0
+    cp -- "${found}" "${CHAIN_DIR}/raw/${name}.log"
+}
+
+finish_periodic_chain() {
+    local base="$1" previous="$2" python="" old_stamp="" template=""
+    python="$(chain_python)"
+    old_stamp=""
+    [[ -f "${previous}" ]] && old_stamp="$(tr -d '[:space:]' <"${previous}")"
+    python3 "${python}/chain/report.py" "${CHAIN_DIR}" "${old_stamp}"
+    python3 "${python}/chain/decide.py" "${CHAIN_DIR}" "${base}/config/security_action"
+    python3 "${python}/chain/act.py" "${CHAIN_DIR}"
+    template="${HERE}/../../../template/mail-chain.html"
+    [[ -f "${template}" ]] || template="${HERE}/../../../../share/template/mail-chain.html"
+    bash "${HERE}/chain-finish.sh" "${CHAIN_DIR}" "${template}"
+    date +%s >"${previous}"
+    chmod 600 "${previous}" 2>/dev/null || true
 }
 
 run_periodic_chain() {
@@ -36,15 +80,23 @@ run_periodic_chain() {
     if ! flock -n 9; then
         return 0
     fi
-    run_periodic_link chain-refresh-db.sh "signatures"
-    run_periodic_link scan-clamav.sh "ClamAV"
-    run_periodic_link chain-scan-integrity.sh "intégrité"
-    run_periodic_link scan-fingerprint.sh "empreinte"
-    run_periodic_link scan-egress.sh "journal sortant"
-    run_periodic_link scan-usbguard.sh "USBGuard"
+    prepare_chain_dir "${base}"
+    run_periodic_link chain-refresh-db.sh
+    run_periodic_link scan-clamav.sh
+    run_periodic_link chain-scan-integrity.sh
+    run_periodic_link scan-fingerprint.sh
+    run_periodic_link scan-egress.sh
+    run_periodic_link scan-usbguard.sh
+    copy_service_log "${base}" clamav
+    copy_service_log "${base}" aide
+    copy_service_log "${base}" rkhunter
+    copy_service_log "${base}" chkrootkit
+    copy_service_log "${base}" debsums
+    copy_service_log "${base}" auditd
+    copy_service_log "${base}" fingerprint
+    copy_service_log "${base}" egress
     previous="$(get_watchdog_runtime_file "${base}" watchdog-chain.stamp)"
-    date +%s >"${previous}"
-    chmod 600 "${previous}" 2>/dev/null || true
+    finish_periodic_chain "${base}" "${previous}"
 }
 
 set -euo pipefail

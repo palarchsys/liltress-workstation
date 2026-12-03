@@ -190,7 +190,7 @@ ask_install_step() {
 
 # The check runs only after O. The result line stays in this tree.
 ask_config_gate() {
-    begin_step_tree "script/config-check.sh"
+    begin_step_tree "script/config/check.sh"
     record_section_step
     ask_install_step "$(get_text install.check.ask)"
     if bash "${INSTALL_ROOT}/script/configure.sh" --check; then

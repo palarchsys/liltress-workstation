@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/auditd/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,12 +12,49 @@
 # -----------------------------------------------------------------------------
 
 
-INSTALL_WATCHER="${1:-BASH}"
-INSTALL_DIRECTORY="${2:-}"
-export INSTALL_WATCHER INSTALL_DIRECTORY
+auditd_configure_01_install() {
+    INSTALL_WATCHER="${1:-BASH}"
+    INSTALL_DIRECTORY="${2:-}"
+    export INSTALL_WATCHER INSTALL_DIRECTORY
+    source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
+    source "${INSTALL_DIRECTORY}/config/global.conf"
+}
 
-source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
-source "${INSTALL_DIRECTORY}/config/global.conf"
+auditd_configure_01_install "$@"
+
+read_audit_fragment() {
+    local name="$1"
+    local fragment
+    for fragment in \
+        "${CONFIG_BASE_DIRECTORY:-}/config/service/auditd/${name}" \
+        "${INSTALL_DIRECTORY:-}/config/service/auditd/${name}"; do
+        if [[ -n "${fragment}" && -f "${fragment}" ]]; then
+            printf '%s\n' "${fragment}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+add_one_audit_never() {
+    local rules="$1"
+    local path="$2"
+    if grep -q "dir=${path}" "${rules}"; then
+        return 0
+    fi
+    printf '%s\n' "-a never,exit -F dir=${path}" >>"${rules}"
+}
+
+add_audit_never() {
+    local rules="$1"
+    local file path
+    file="$(read_audit_fragment auditd-exclude.list || true)"
+    [[ -n "${file}" ]] || return 0
+    while read -r path; do
+        [[ -n "${path}" && "${path}" != \#* ]] || continue
+        add_one_audit_never "${rules}" "${path}"
+    done <"${file}"
+}
 
 write_audit_watch() {
     local path="$1" key="$2" field="directory"
@@ -26,7 +63,11 @@ write_audit_watch() {
 }
 
 write_audit_list() {
-    local profile path key
+    local profile path key file
+    file="$(read_audit_fragment auditd-watches.list || true)"
+    if [[ -z "${file}" ]]; then
+        file="$(locate_config_file service/auditd/watches.list)"
+    fi
     while read -r profile path key; do
         [[ -n "${profile}" && "${profile}" != \#* ]] || continue
         case "${profile}" in
@@ -36,8 +77,15 @@ write_audit_list() {
         esac
         path="${path//__HF_BASE__/${CONFIG_BASE_DIRECTORY}}"
         write_audit_watch "${path}" "${key}"
-    done <"$(locate_config_file service/auditd/watches.list)"
+    done <"${file}"
 }
+
+write_audit_prelude() {
+    local rules="/etc/audit/rules.d/00-liltress-workstation.rules"
+    grep -v '^#' "$(locate_config_file service/auditd/prelude.rules)" >"${rules}"
+    add_audit_never "${rules}"
+}
+
 require_root
 get_current_user
 
@@ -45,7 +93,7 @@ log_info "${INSTALL_WATCHER}" "configure.configuration-of-auditd"
 
 install -d -m 750 /etc/audit/rules.d
 rm -f /etc/audit/rules.d/"${PROJECT_SLUG}".rules
-grep -v '^#' "$(locate_config_file service/auditd/prelude.rules)" >/etc/audit/rules.d/00-liltress-workstation.rules
+write_audit_prelude
 {
     write_audit_list
     for account_path in \

@@ -134,7 +134,7 @@ run_launch_verify() {
             run_launch_exec "${root}" "${root}/script/verify/boot.sh" "$@"
             ;;
         chkrootkit)
-            run_launch_exec "${root}" "${root}/script/verify/chkrootkit-fp.sh" "$@"
+            run_launch_exec "${root}" "${root}/script/verify/chkrootkit-false-positive.sh" "$@"
             ;;
         matrix | livekit | wireguard)
             profile="$(printf '%s' "${sub}" | tr '[:lower:]' '[:upper:]')"
@@ -168,13 +168,13 @@ run_launch_maintain_scan() {
             run_launch_exec "${root}" "${root}/service/debsums/ignore-log.sh" "$@"
             ;;
         scan-skip)
-            run_launch_exec "${root}" "${root}/script/scan-skip.sh" "$@"
+            run_launch_exec "${root}" "${root}/script/maintain/scan-skip.sh" "$@"
             ;;
         exclude)
-            if [[ ! -f "${root}/script/exclusions.sh" ]]; then
+            if [[ ! -f "${root}/script/maintain/exclusions.sh" ]]; then
                 return 1
             fi
-            run_launch_exec "${root}" "${root}/script/exclusions.sh" "$@"
+            run_launch_exec "${root}" "${root}/script/maintain/exclusions.sh" "$@"
             ;;
         *)
             return 1
@@ -307,7 +307,7 @@ run_launch_script() {
             ;;
         logs)
             launch_known=1
-            exec bash "${root}/script/log-collect.sh" "$@"
+            exec bash "${root}/script/host/log-collect.sh" "$@"
             ;;
     esac
     return 0

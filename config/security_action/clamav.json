@@ -1,0 +1,22 @@
+{
+  "clamav": [
+    {
+      "id": "clamav-infected-01",
+      "category": "infected",
+      "action": "quarantine",
+      "when": "immediate"
+    },
+    {
+      "id": "clamav-infected-02",
+      "category": "infected",
+      "action": "reinstall",
+      "when": "propose"
+    },
+    {
+      "id": "clamav-review-01",
+      "category": "review",
+      "action": "review",
+      "when": "propose"
+    }
+  ]
+}

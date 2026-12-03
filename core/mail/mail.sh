@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/mail/mail.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -168,7 +168,7 @@ render_mail() {
         TEXT_REDACTED_KEY="${mail_redacted_key}" \
         TEXT_TEMPLATE_UNREADABLE="${mail_unreadable}" \
         TEXT_TEMPLATE_NO_PRE="${mail_no_pre}" \
-        python3 "$(locate_python_directory)/mail-render.py"
+        python3 "$(locate_python_directory)/mail/render.py"
 }
 
 apply_postfix() {

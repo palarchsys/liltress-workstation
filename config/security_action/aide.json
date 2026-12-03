@@ -1,0 +1,22 @@
+{
+  "aide": [
+    {
+      "id": "aide-changed-01",
+      "category": "changed",
+      "action": "refresh-db",
+      "when": "immediate"
+    },
+    {
+      "id": "aide-changed-02",
+      "category": "changed",
+      "action": "reinstall",
+      "when": "propose"
+    },
+    {
+      "id": "aide-review-01",
+      "category": "review",
+      "action": "review",
+      "when": "propose"
+    }
+  ]
+}

@@ -123,7 +123,7 @@ check_alert_boot_script() {
 check_alert_skip() {
     local skip_list="${BASE}/config/service/clamav/scan-skip.paths"
     [[ -f "${skip_list}" ]] || skip_list="${BASE}/cron/scan-skip.paths"
-    if [[ -x "${BASE}/script/scan-skip.sh" && -f "${skip_list}" ]]; then
+    if [[ -x "${BASE}/script/maintain/scan-skip.sh" && -f "${skip_list}" ]]; then
         record_pass "commande scan-skip.sh et liste des chemins"
     else
         record_fail "scan-skip.sh ou scan-skip.paths absent"

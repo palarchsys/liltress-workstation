@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-skip-lib.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -17,7 +17,7 @@
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../../core/boot/python.sh"
 
 render_scan_skip_path() {
-    python3 "$(locate_python_directory)/scan-skip-path.py" norm "$1"
+    python3 "$(locate_python_directory)/scan/skip-path.py" norm "$1"
 }
 
 check_scan_skip_forbidden() {

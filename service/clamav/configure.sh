@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/clamav/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -199,6 +199,21 @@ run_clamonacc() {
     log_success "${INSTALL_WATCHER}" "configure.clamav-launched-in-monitoring-continues-on" "${zone_label}"
 }
 
+read_onaccess_mounts() {
+    local file="${CONFIG_BASE_DIRECTORY}/config/service/clamav/clamonacc-mounts.list"
+    local path
+    [[ -f "${file}" ]] || return 0
+    ONACCESS_MOUNTS=0
+    while IFS= read -r path || [[ -n "${path}" ]]; do
+        case "${path}" in
+            /media | /mnt)
+                ONACCESS_MOUNTS=1
+                return 0
+                ;;
+        esac
+    done <"${file}"
+}
+
 clamav_configure_01_run_01_restart() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
@@ -208,6 +223,7 @@ clamav_configure_01_run_01_restart() {
     # shellcheck disable=SC1091
     # shellcheck source=../../config/service/clamav/onaccess.conf
     source "$(locate_config_file service/clamav/onaccess.conf)"
+    read_onaccess_mounts
     require_root
     refresh_clamav_signatures
     set_clamav_directories

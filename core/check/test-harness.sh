@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/check/test-harness.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -88,7 +88,7 @@ t_check_envsubst_leftover() {
 t_begin() {
     local name
     name="$(log_run_name test "${T_ROOT}")"
-    T_OUTPUT="${T_ROOT}/log/test/${name}"
+    T_OUTPUT="${T_ROOT}/script/develop/output/${name}"
     ARTIFACTS="${T_OUTPUT}/artifacts"
     T_SUITE_DIRECTORY="${T_OUTPUT}/suites"
     RUN_LOG="${T_OUTPUT}/run.log"
@@ -126,7 +126,7 @@ t_begin() {
 
 t_run_suite() {
     local suite suite_name
-    for suite in "${T_TEST_DIRECTORY}/suites/"[0-9][0-9]_*.sh; do
+    for suite in "${T_TEST_DIRECTORY}/suites/"[0-9][0-9]-*.sh; do
         [[ -f "${suite}" ]] || continue
         suite_name="$(basename "${suite}" .sh)"
         export T_SUITE_LOG="${T_SUITE_DIRECTORY}/${suite_name}.log"
@@ -221,7 +221,7 @@ t_finish() {
         write_test_files
     } >"${T_OUTPUT}/summary.md"
 
-    python3 "$(locate_python_directory)/test-summary.py" "${T_OUTPUT}/summary.json" "${TOTAL_PASS}" "${TOTAL_FAIL}" "${TOTAL_WARN}" "${TOTAL_SKIP}" "${PROFILE}" "${T_RESULT_TSV}"
+    python3 "$(locate_python_directory)/census/test-summary.py" "${T_OUTPUT}/summary.json" "${TOTAL_PASS}" "${TOTAL_FAIL}" "${TOTAL_WARN}" "${TOTAL_SKIP}" "${PROFILE}" "${T_RESULT_TSV}"
 
     t_log ""
     t_log "════════════════════════════════════════════════════════════════"

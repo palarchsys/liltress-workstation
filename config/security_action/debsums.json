@@ -1,0 +1,16 @@
+{
+  "debsums": [
+    {
+      "id": "debsums-changed-01",
+      "category": "changed",
+      "action": "reinstall",
+      "when": "propose"
+    },
+    {
+      "id": "debsums-review-01",
+      "category": "review",
+      "action": "review",
+      "when": "propose"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-chkrootkit.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -67,9 +67,11 @@ chkrootkit_scan_01_run_01_locate() {
     if [[ ! -f "${IGNORE}" && -f "${HERE}/../../../config/service/chkrootkit/patterns.ignore" ]]; then
         IGNORE="${HERE}/../../../config/service/chkrootkit/patterns.ignore"
     fi
+    read_chkrootkit_ignore
 }
 
 chkrootkit_scan_01_run_02_get() {
+    local skip
     if [[ ! -f "${IGNORE}" && -f "${HERE}/chkrootkit.ignore" ]]; then
         IGNORE="${HERE}/chkrootkit.ignore"
     fi
@@ -84,22 +86,73 @@ chkrootkit_scan_01_run_02_get() {
     read_host_mode
     read_spare_names
     set +e
+    skip="$(read_chkrootkit_skip)"
     if [[ "${HOST_MODE}" == "server" ]]; then
-        RAW="${LOG_FILE}.raw"
-        sudo /usr/sbin/chkrootkit -x -q 2>&1 | tee "${RAW}" >/dev/null
-        rc="${PIPESTATUS[0]}"
-        python3 "$(locate_python_directory)/chkrootkit-filter.py" server "${RAW}" "${LOG_FILE}" "${IGNORE}" || true
+        rc="$(run_server_chkrootkit "${skip}")"
+        python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" server "${RAW}" "${LOG_FILE}" "${IGNORE}" || true
         rm -f "${RAW}"
     else
-        chkrootkit -q -s 'NetworkManager|wpa_supplicant|systemd-networkd' >"${LOG_FILE}" 2>&1
+        run_workstation_chkrootkit "${skip}"
         rc=$?
     fi
     set -e
     crashed=0
 }
 
+read_chkrootkit_ignore() {
+    local fragment="${BASE}/config/service/chkrootkit/chkrootkit.ignore"
+    if [[ -f "${fragment}" ]]; then
+        IGNORE="${fragment}"
+    fi
+}
+
+read_chkrootkit_skip() {
+    local file="${BASE}/config/service/chkrootkit/chkrootkit-skip.list"
+    local line="" joined=""
+    if [[ ! -f "${file}" ]]; then
+        if [[ "${HOST_MODE:-}" != "server" ]]; then
+            printf '%s\n' "NetworkManager|wpa_supplicant|systemd-networkd"
+        fi
+        return 0
+    fi
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        case "${line}" in
+            "" | \#*) continue ;;
+        esac
+        if [[ -n "${joined}" ]]; then
+            joined="${joined}|${line}"
+        else
+            joined="${line}"
+        fi
+    done <"${file}"
+    printf '%s\n' "${joined}"
+}
+
+run_server_chkrootkit() {
+    local skip="$1"
+    local status=0
+    RAW="${LOG_FILE}.raw"
+    if [[ -n "${skip}" ]]; then
+        sudo /usr/sbin/chkrootkit -x -q -s "${skip}" 2>&1 | tee "${RAW}" >/dev/null
+        status="${PIPESTATUS[0]}"
+    else
+        sudo /usr/sbin/chkrootkit -x -q 2>&1 | tee "${RAW}" >/dev/null
+        status="${PIPESTATUS[0]}"
+    fi
+    printf '%s\n' "${status}"
+}
+
+run_workstation_chkrootkit() {
+    local skip="$1"
+    if [[ -n "${skip}" ]]; then
+        chkrootkit -q -s "${skip}" >"${LOG_FILE}" 2>&1
+        return 0
+    fi
+    chkrootkit -q >"${LOG_FILE}" 2>&1
+}
+
 read_chkrootkit_fragment() {
-    local file="${BASE}/config/service/exclusions/generated/chkrootkit.ignore"
+    local file="${BASE}/config/service/chkrootkit/chkrootkit.ignore"
     local line
     [[ -f "${file}" ]] || return 0
     while IFS= read -r line || [[ -n "${line}" ]]; do
@@ -115,10 +168,10 @@ read_chkrootkit_fragment() {
 
 run_chkrootkit_filter() {
     if [[ -n "${1:-}" ]]; then
-        python3 "$(locate_python_directory)/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}" "$1"
+        python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}" "$1"
         return 0
     fi
-    python3 "$(locate_python_directory)/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}"
+    python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}"
 }
 
 # A workstation report is filtered when an ignore list or a fragment exists.

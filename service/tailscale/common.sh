@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/tailscale/common.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -22,7 +22,7 @@ check_tailscale_route() {
     ip link show tailscale0 >/dev/null 2>&1 || return 1
     ip route show default 2>/dev/null | grep -q 'dev tailscale0' && return 1
     ip -6 route show default 2>/dev/null | grep -q 'dev tailscale0' && return 1
-    python3 "$(locate_python_directory)/tailscale-prefs.py"
+    python3 "$(locate_python_directory)/host/tailscale-prefs.py"
 }
 
 # The CLI writes this notice on stdout. UFW already owns the firewall.

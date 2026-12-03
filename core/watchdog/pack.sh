@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/pack.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -26,7 +26,7 @@ write_watchdog_pack() {
     dest="${base}/log/alert-${phase}-${stamp}.zip"
     excludes="$(read_watchdog_exclude | awk 'NR > 1 { printf ":" } { printf "%s", $0 }')"
     WATCHDOG_EXCLUDES="${excludes}" \
-        python3 "$(locate_python_directory)/alert-pack.py" "${phase}" "${state_directory}" "${log_directory}" "${dest}"
+        python3 "$(locate_python_directory)/alert/pack.py" "${phase}" "${state_directory}" "${log_directory}" "${dest}"
     chmod 600 "${dest}" 2>/dev/null || true
     printf '%s\n' "${dest}"
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/quarantine.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -333,7 +333,7 @@ record_quarantine_log() {
     while IFS= read -r path; do
         record_quarantine_hit "${source}" "${path}" "$@"
     done < <(
-        python3 "$(locate_python_directory)/alert-quarantine.py" "${source}" "${log}"
+        python3 "$(locate_python_directory)/alert/quarantine.py" "${source}" "${log}"
     )
     return 0
 }

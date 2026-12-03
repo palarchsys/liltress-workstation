@@ -1,8 +1,13 @@
 # =============================================================================
 # File       : config/service/rkhunter/rkhunter.conf.local
-# Updated at : 2026-11-26
+# Updated at : 2026-11-29
 # Creator    : palarchsys
 # =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# Note       : The content is generated automatically by script/maintain/render-exclusions.sh.
+# -----------------------------------------------------------------------------
 
 UPDATE_MIRRORS=1
 MIRRORS_MODE=0
@@ -11,11 +16,3 @@ WEB_CMD=""
 ALLOW_SSH_ROOT_USER=unset
 UPDATE_LANG="en"
 SCRIPTWHITELIST=/usr/bin/lwp-request
-ALLOWDEVFILE=/dev/shm/sem.haveged_sem
-ALLOWDEVFILE=/dev/shm/*
-ALLOWDEVFILE=/dev/shm/*/*
-ALLOWDEVFILE=/dev/shm/*/*/*
-ALLOWDEVFILE=/dev/log
-ALLOWHIDDENFILE=/etc/.resolv.conf.systemd-resolved.bak
-ALLOWHIDDENFILE=/etc/.updated
-ALLOWHIDDENDIR=/snap

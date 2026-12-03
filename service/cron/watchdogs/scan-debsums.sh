@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-debsums.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -52,9 +52,9 @@ if [[ "${rc}" -ge 128 ]]; then
     crashed=1
 fi
 if [[ "${HOST_MODE}" == "server" ]]; then
-    python3 "$(locate_python_directory)/debsums-filter.py" server "${LOG_FILE}" "${BASE}"
+    python3 "$(locate_python_directory)/scan/debsums-filter.py" server "${LOG_FILE}" "${BASE}"
 else
-    python3 "$(locate_python_directory)/debsums-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}" "${BASE}"
+    python3 "$(locate_python_directory)/scan/debsums-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}" "${BASE}"
 fi
 if [[ "${crashed}" -eq 0 && -s "${LOG_FILE}" ]]; then
     summary="$(reset_debsums_log "${LOG_FILE}")"

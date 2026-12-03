@@ -1,0 +1,10 @@
+{
+  "clamav": [
+    {
+      "id": "clamav-infected-01",
+      "category": "infected",
+      "action": "quarantine",
+      "when": "immediate"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/exec.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -303,7 +303,7 @@ run_install_plan() {
         fi
         run_plan_target "${root}" "${profile}" "${kind}" "${target}" "${envspec}"
     done < <(
-        python3 "$(locate_python_directory)/install-plan.py" steps "${plan}"
+        python3 "$(locate_python_directory)/install/plan.py" steps "${plan}"
     )
 }
 

@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/log.txt
-# Updated at : 2026-11-25
+# Updated at : 2026-11-29
 # Creator    : palarchsys
 # =============================================================================
 
@@ -483,7 +483,7 @@ Retirada del perfil {1}
 rkhunter --update rc={1} (proseguido): {2}
 
 [log.run-this-script-with-sudo-sudo-bash-verify-chkro]
-Ejecute este script con sudo: sudo bash script/verify/chkrootkit-fp.sh
+Ejecute este script con sudo: sudo bash script/verify/chkrootkit-false-positive.sh
 
 [log.snapd]
 snapd
@@ -495,10 +495,10 @@ snapd instalado
 inicio: {1}
 
 [log.sudo-bash-bin-scan-skip-sh-add-chemin]
- sudo bash {1}/script/scan-skip.sh add /chemin
+ sudo bash {1}/script/maintain/scan-skip.sh add /chemin
 
 [log.sudo-bash-bin-scan-skip-sh-del-chemin]
- sudo bash {1}/script/scan-skip.sh del /chemin
+ sudo bash {1}/script/maintain/scan-skip.sh del /chemin
 
 [log.systemd-coredump-masked]
 systemd-coredump oculto
@@ -510,7 +510,7 @@ El control puede tomar varios minutos.
 El último upgrade puede reactivar systemd-coredump.
 
 [log.usage-sudo-bash-bin-scan-skip-sh-list]
-Uso: sudo bash {1}/script/scan-skip.sh list
+Uso: sudo bash {1}/script/maintain/scan-skip.sh list
 
 [log.user]
 - user: {1}
@@ -1471,7 +1471,7 @@ wg show wg0 a falló
 
 [log.exclusion-usage]
 sudo "./liltress" maintain exclude list [--tool TOOL]
-sudo "./liltress" maintain exclude add --path PATH --tools clamav,aide --reason TEXT
+sudo "./liltress" maintain exclude add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
 sudo "./liltress" maintain exclude del ID
 sudo "./liltress" maintain exclude apply
 sudo "./liltress" maintain exclude review [--older-than 90d]
@@ -1487,6 +1487,15 @@ Ruta rechazada.
 
 [log.exclusion-tools]
 Herramienta rechazada.
+
+[log.exclusion-action]
+Acción rechazada.
+
+[log.exclusion-spec]
+Especificación rechazada.
+
+[log.exclusion-forced]
+Exclusión forzada, no se puede cambiar.
 
 [log.exclusion-reason]
 Motivo rechazado.

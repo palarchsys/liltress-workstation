@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/decide.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -15,7 +15,7 @@
 
 show_exclusion_alert() {
     local seen="$1"
-    local extra="${BASE:-}/config/service/exclusions/generated/alert-exclude.list"
+    local extra="${BASE:-}/config/service/alert/alert-exclude.list"
     local line
     [[ -n "${BASE:-}" && -f "${extra}" && "${extra}" != "${seen}" ]] || return 0
     while IFS= read -r line || [[ -n "${line}" ]]; do
@@ -152,7 +152,7 @@ check_watchdog_phase() {
     action_json="${here}/../../config/service/alert/action.json"
     WATCHDOG_STATUS="$(
         WATCHDOG_EXCLUDES="${excludes}" \
-            python3 "${here}/../../python/alert-decide.py" "${phase}" "${log_directory}" "${since}" "${repair_file}" "${catalog}" "${apt_history}" "${dpkg_log}" "${state_directory}" "${action_json}"
+            python3 "${here}/../../python/alert/decide.py" "${phase}" "${log_directory}" "${since}" "${repair_file}" "${catalog}" "${apt_history}" "${dpkg_log}" "${state_directory}" "${action_json}"
     )" || WATCHDOG_STATUS="real"
     export WATCHDOG_STATUS
     printf '%s\n' "${WATCHDOG_STATUS}"

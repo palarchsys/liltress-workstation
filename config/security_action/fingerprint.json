@@ -1,0 +1,10 @@
+{
+  "fingerprint": [
+    {
+      "id": "fingerprint-changed-01",
+      "category": "changed",
+      "action": "review",
+      "when": "propose"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : .gitignore
-# Updated at : 2026-11-21
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -21,6 +21,21 @@ log/
 # Journaux, alertes et quarantaine. Les scripts restent dans service/cron/.
 /cron/
 
+# Fragments rendus depuis config/target. Ils ne sont pas versionnés.
+/config/service/clamav/clamav-prune.paths
+/config/service/clamav/clamav-roots.paths
+/config/service/clamav/clamonacc-skip.paths
+/config/service/clamav/clamonacc-mounts.list
+/config/service/aide/aide.rules
+/config/service/aide/aide-roots.list
+/config/service/auditd/auditd-watches.list
+/config/service/auditd/auditd-exclude.list
+/config/service/integrity/fingerprint.list
+/config/service/rkhunter/rkhunter-allow.conf
+/config/service/chkrootkit/chkrootkit.ignore
+/config/service/chkrootkit/chkrootkit-skip.list
+/config/service/alert/alert-exclude.list
+
 # Rapports du banc statique.
 test/output/
 
@@ -39,8 +54,8 @@ verify-report-*.tsv
 /python
 /system/purge/snapd.sh
 /system/sudoers/apply.sh
-/script/log-collect.sh
-/script/version-update.sh
+/script/host/log-collect.sh
+/script/maintain/version-update.sh
 /service/rkhunter/refresh-db.sh
 /service/acct/install.sh
 /service/aide/init-db.sh
@@ -69,11 +84,11 @@ verify-report-*.tsv
 /service/usbguard/install.sh
 /system/apt/install.sh
 /system/base/install.sh
-/script/project-tree.sh
+/script/host/project-tree.sh
 /service/cron/enable.sh
 /service/cron/watchdogs/chain.sh
 /service/cron/watchdogs/mail-alert.html
-/script/scan-skip.sh
+/script/maintain/scan-skip.sh
 /service/cron/watchdogs/apply-scan-skip.sh
 /service/cron/watchdogs/arm-onaccess.sh
 /service/cron/watchdogs/arm-periodic-scan.sh
@@ -121,7 +136,10 @@ AGENTS.md
 *.swp
 *~
 
-/script/test/run.sh
-/script/host/monitor-host.sh
+/script/develop/run.sh
+/script/develop/output/
+/script/host/monitor.sh
+/script/maintain/exclusions.sh
+/script/maintain/render-exclusions.sh
 /script/config/common.sh
 /log/

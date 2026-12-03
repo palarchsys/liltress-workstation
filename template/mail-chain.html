@@ -1,0 +1,98 @@
+<!--
+  Chain report. TITLE, MAIL_SUBTITLE, ALERTS, DONE, PROPOSED and REPORT are replaced at send time.
+-->
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>${TITLE}</title>
+  </head>
+  <body style="margin: 0; background-color: #1e1e1e; color: #cccccc; font-family: Arial, Helvetica, sans-serif">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#1e1e1e">
+      <tr>
+        <td align="center" style="padding: 24px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 760px">
+            <tr>
+              <td style="padding: 14px 16px; border: 1px solid #e5b684; font-size: 22px">${TITLE}</td>
+            </tr>
+            <tr>
+              <td style="padding: 12px 0; color: #44aae6">${MAIL_SUBTITLE}</td>
+            </tr>
+            <!--BLOCK ALERTS-->
+            <tr>
+              <td style="padding: 12px 16px 4px; color: #e5b684; font-size: 16px">Alertes</td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 4px 16px 14px;
+                  border: 1px solid #e5b684;
+                  white-space: pre-wrap;
+                  font-family: monospace;
+                  font-size: 13px;
+                "
+              >
+                ${ALERTS}
+              </td>
+            </tr>
+            <!--END ALERTS-->
+            <!--BLOCK DONE-->
+            <tr>
+              <td style="padding: 12px 16px 4px; color: #e5b684; font-size: 16px">Actions menées</td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 4px 16px 14px;
+                  border: 1px solid #e5b684;
+                  white-space: pre-wrap;
+                  font-family: monospace;
+                  font-size: 13px;
+                "
+              >
+                ${DONE}
+              </td>
+            </tr>
+            <!--END DONE-->
+            <!--BLOCK PROPOSED-->
+            <tr>
+              <td style="padding: 12px 16px 4px; color: #e5b684; font-size: 16px">Actions proposées</td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 4px 16px 14px;
+                  border: 1px solid #e5b684;
+                  white-space: pre-wrap;
+                  font-family: monospace;
+                  font-size: 13px;
+                "
+              >
+                ${PROPOSED}
+              </td>
+            </tr>
+            <!--END PROPOSED-->
+            <!--BLOCK REPORT-->
+            <tr>
+              <td style="padding: 12px 16px 4px; color: #e5b684; font-size: 16px">Journal</td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 4px 16px 14px;
+                  border: 1px solid #e5b684;
+                  white-space: pre-wrap;
+                  font-family: monospace;
+                  font-size: 13px;
+                "
+              >
+                ${REPORT}
+              </td>
+            </tr>
+            <!--END REPORT-->
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

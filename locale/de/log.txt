@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/log.txt
-# Updated at : 2026-11-25
+# Updated at : 2026-11-29
 # Creator    : palarchsys
 # =============================================================================
 
@@ -483,7 +483,7 @@ Entfernung des Profil {1}
 rkhunter --update rc={1} (fortgesetzt): {2}
 
 [log.run-this-script-with-sudo-sudo-bash-verify-chkro]
-Starten Sie dieses Skript mit sudo: sudo bash script/verify/chkrootkit-fp.sh
+Starten Sie dieses Skript mit sudo: sudo bash script/verify/chkrootkit-false-positive.sh
 
 [log.snapd]
 snapd
@@ -495,10 +495,10 @@ snapd installiert
 Start: {1}
 
 [log.sudo-bash-bin-scan-skip-sh-add-chemin]
- sudo bash {1}/script/scan-skip.sh add /chemin
+ sudo bash {1}/script/maintain/scan-skip.sh add /chemin
 
 [log.sudo-bash-bin-scan-skip-sh-del-chemin]
- sudo bash {1}/script/scan-skip.sh del /chemin
+ sudo bash {1}/script/maintain/scan-skip.sh del /chemin
 
 [log.systemd-coredump-masked]
 systemd-coredump maskiert
@@ -510,7 +510,7 @@ Der Prüfung kann nehmen mehrere Minuten.
 Der letzte upgrade kann wieder aktivieren systemd-coredump.
 
 [log.usage-sudo-bash-bin-scan-skip-sh-list]
-Verwendung: sudo bash {1}/script/scan-skip.sh list
+Verwendung: sudo bash {1}/script/maintain/scan-skip.sh list
 
 [log.user]
 - user: {1}
@@ -1471,7 +1471,7 @@ wg show wg0 a fehlgeschlagen
 
 [log.exclusion-usage]
 sudo "./liltress" maintain exclude list [--tool TOOL]
-sudo "./liltress" maintain exclude add --path PATH --tools clamav,aide --reason TEXT
+sudo "./liltress" maintain exclude add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
 sudo "./liltress" maintain exclude del ID
 sudo "./liltress" maintain exclude apply
 sudo "./liltress" maintain exclude review [--older-than 90d]
@@ -1487,6 +1487,15 @@ Pfad abgelehnt.
 
 [log.exclusion-tools]
 Werkzeug abgelehnt.
+
+[log.exclusion-action]
+Aktion abgelehnt.
+
+[log.exclusion-spec]
+Angabe abgelehnt.
+
+[log.exclusion-forced]
+Erzwungener Ausschluss, er bleibt unverändert.
 
 [log.exclusion-reason]
 Grund abgelehnt.

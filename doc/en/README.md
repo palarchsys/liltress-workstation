@@ -62,7 +62,7 @@ A failed check runs `script/configure.sh`.
 sudo git clone https://github.com/palarchsys/liltress-workstation /opt/liltress-workstation
 cd /opt/liltress-workstation
 sudo ./liltress configure
-sudo bash /opt/liltress-workstation/script/version-update.sh
+sudo bash /opt/liltress-workstation/script/maintain/version-update.sh
 sudo "./liltress" verify boot
 ```
 

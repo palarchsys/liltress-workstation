@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/debsums/ignore-log.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -57,7 +57,7 @@ debsums_ignore_log_01_run_02_get() {
         exit 1
     fi
 
-    python3 "$(locate_python_directory)/debsums-filter.py" ignore "${BASE}" "$1"
+    python3 "$(locate_python_directory)/scan/debsums-filter.py" ignore "${BASE}" "$1"
 }
 
 debsums_ignore_log_01_run_03_run() {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/remedy.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-03
 # Creator    : palarchsys
 # =============================================================================
 
@@ -22,7 +22,7 @@ get_watchdog_case_actions() {
     local catalog=""
     catalog="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../config/service/alert/action.json"
     [[ -f "${catalog}" ]] || return 0
-    python3 "$(locate_python_directory)/alert-remedy.py" "${catalog}" "${tool}" "${class_id}" "${branch}"
+    python3 "$(locate_python_directory)/alert/remedy.py" "${catalog}" "${tool}" "${class_id}" "${branch}"
 }
 
 check_watchdog_case() {
