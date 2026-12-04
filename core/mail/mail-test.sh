@@ -12,26 +12,6 @@
 # -----------------------------------------------------------------------------
 
 
-mail_test_mail_run_01_run() {
-    set -euo pipefail
-    script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-    for candidate in \
-        "${script_directory}/log.sh" \
-        "${script_directory}/../core/log/log.sh" \
-        "${script_directory}/../log/log.sh" \
-        "${script_directory}/../core/log/log.sh" \
-        "${CONFIG_BASE_DIRECTORY:-}/core/log/log.sh" \
-        "${INSTALL_DIRECTORY:-}/core/log/log.sh" \
-        "${INSTALL_DIRECTORY:-}/core/log/log.sh"; do
-        if [[ -n "${candidate}" && -f "${candidate}" ]]; then
-            # shellcheck disable=SC1090
-            source "${candidate}"
-            break
-        fi
-    done
-    # The recipient can live in the secret file.
-}
-
 load_mail_test_secrets() {
     if [[ -z "${WATCHDOG_MAIL:-}" && -r "${base}/config/secrets.conf" ]]; then
         # shellcheck disable=SC1091
@@ -136,6 +116,26 @@ send_mail_test() {
     deliver_mail_test "${base}"
 }
 
+mail_test_mail_run_01_run() {
+    set -euo pipefail
+    script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+    for candidate in \
+        "${script_directory}/log.sh" \
+        "${script_directory}/../core/log/log.sh" \
+        "${script_directory}/../log/log.sh" \
+        "${script_directory}/../core/log/log.sh" \
+        "${CONFIG_BASE_DIRECTORY:-}/core/log/log.sh" \
+        "${INSTALL_DIRECTORY:-}/core/log/log.sh" \
+        "${INSTALL_DIRECTORY:-}/core/log/log.sh"; do
+        if [[ -n "${candidate}" && -f "${candidate}" ]]; then
+            # shellcheck disable=SC1090
+            source "${candidate}"
+            break
+        fi
+    done
+    # The recipient can live in the secret file.
+}
+
 mail_test_mail_run_02_read() {
     if [[ "$(basename -- "${script_directory}")" == "bin" ]]; then
         base="$(dirname -- "${script_directory}")"
@@ -156,6 +156,9 @@ mail_test_mail_run_02_read() {
     send_mail_test
 }
 
-mail_test_mail_run_01_run "$@"
+mail_test_mail_run() {
+    mail_test_mail_run_01_run "$@"
+    mail_test_mail_run_02_read "$@"
+}
 
-mail_test_mail_run_02_read "$@"
+mail_test_mail_run "$@"

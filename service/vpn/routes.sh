@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/routes.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -85,52 +85,6 @@ add_vpn_rule_from() {
     fi
 }
 
-apply_vpn_bypass_routes() {
-    local cidr
-    local -a cidrs=()
-    load_vpn_settings
-    ensure_vpn_table
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_BYPASS_TO}"
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_BYPASS_FROM}"
-    mapfile -t cidrs < <(list_vpn_bypass)
-    for cidr in "${cidrs[@]}"; do
-        [[ -n "${cidr}" ]] || continue
-        add_vpn_rule_to "${VPN_RULE_PRIO_BYPASS_TO}" "${cidr}"
-        add_vpn_rule_from "${VPN_RULE_PRIO_BYPASS_FROM}" "${cidr}"
-    done
-    apply_vpn_ssh
-    apply_vpn_lan_routes
-}
-
-apply_vpn_endpoint_routes() {
-    local name="$1" ep4 ep6 ip table
-    load_vpn_settings
-    ensure_vpn_table
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_ENDPOINT}"
-    table="$(get_vpn_route_lookup)"
-    ep4="$(get_vpn_meta "${name}" endpoint4 2>/dev/null || true)"
-    ep6="$(get_vpn_meta "${name}" endpoint6 2>/dev/null || true)"
-    for ip in ${ep4}; do
-        get_vpn_ipv4_parts "${ip}" >/dev/null 2>&1 || continue
-        ip -4 rule add priority "${VPN_RULE_PRIO_ENDPOINT}" to "${ip}/32" lookup "${table}"
-    done
-    for ip in ${ep6}; do
-        get_vpn_v6_groups "${ip}" >/dev/null 2>&1 || continue
-        ip -6 rule add priority "${VPN_RULE_PRIO_ENDPOINT}" to "${ip}/128" lookup "${table}"
-    done
-}
-
-apply_vpn_tunnel_routes() {
-    clear_vpn_tunnel_routes
-}
-
-clear_vpn_tunnel_routes() {
-    load_vpn_settings
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_TUNNEL}"
-    ip route flush table "${VPN_TABLE_ID}" >/dev/null 2>&1 || true
-    ip -6 route flush table "${VPN_TABLE_ID}" >/dev/null 2>&1 || true
-}
-
 apply_vpn_ssh() {
     local table
     load_vpn_settings
@@ -139,17 +93,6 @@ apply_vpn_ssh() {
     clear_vpn_rule_prio "${VPN_RULE_PRIO_SSH}"
     ip -4 rule add priority "${VPN_RULE_PRIO_SSH}" fwmark "${VPN_SSH_MARK}" lookup "${table}"
     ip -6 rule add priority "${VPN_RULE_PRIO_SSH}" fwmark "${VPN_SSH_MARK}" lookup "${table}"
-}
-
-clear_vpn_routes() {
-    load_vpn_settings
-    clear_vpn_tunnel_routes
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_ENDPOINT}"
-    clear_vpn_rule_prio 41
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_SSH}"
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_BYPASS_TO}"
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_BYPASS_FROM}"
-    clear_vpn_rule_prio "${VPN_RULE_PRIO_LAN}"
 }
 
 # The physical card is the default that is not a tunnel.
@@ -186,6 +129,63 @@ apply_vpn_lan_routes() {
         [[ -n "${cidr}" ]] || continue
         ip -4 rule add priority "${VPN_RULE_PRIO_LAN}" to "${cidr}" lookup main
     done < <(list_vpn_lan_prefixes)
+}
+
+apply_vpn_bypass_routes() {
+    local cidr
+    local -a cidrs=()
+    load_vpn_settings
+    ensure_vpn_table
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_BYPASS_TO}"
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_BYPASS_FROM}"
+    mapfile -t cidrs < <(list_vpn_bypass)
+    for cidr in "${cidrs[@]}"; do
+        [[ -n "${cidr}" ]] || continue
+        add_vpn_rule_to "${VPN_RULE_PRIO_BYPASS_TO}" "${cidr}"
+        add_vpn_rule_from "${VPN_RULE_PRIO_BYPASS_FROM}" "${cidr}"
+    done
+    apply_vpn_ssh
+    apply_vpn_lan_routes
+}
+
+apply_vpn_endpoint_routes() {
+    local name="$1" ep4 ep6 ip table
+    load_vpn_settings
+    ensure_vpn_table
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_ENDPOINT}"
+    table="$(get_vpn_route_lookup)"
+    ep4="$(get_vpn_meta "${name}" endpoint4 2>/dev/null || true)"
+    ep6="$(get_vpn_meta "${name}" endpoint6 2>/dev/null || true)"
+    for ip in ${ep4}; do
+        get_vpn_ipv4_parts "${ip}" >/dev/null 2>&1 || continue
+        ip -4 rule add priority "${VPN_RULE_PRIO_ENDPOINT}" to "${ip}/32" lookup "${table}"
+    done
+    for ip in ${ep6}; do
+        get_vpn_v6_groups "${ip}" >/dev/null 2>&1 || continue
+        ip -6 rule add priority "${VPN_RULE_PRIO_ENDPOINT}" to "${ip}/128" lookup "${table}"
+    done
+}
+
+clear_vpn_tunnel_routes() {
+    load_vpn_settings
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_TUNNEL}"
+    ip route flush table "${VPN_TABLE_ID}" >/dev/null 2>&1 || true
+    ip -6 route flush table "${VPN_TABLE_ID}" >/dev/null 2>&1 || true
+}
+
+apply_vpn_tunnel_routes() {
+    clear_vpn_tunnel_routes
+}
+
+clear_vpn_routes() {
+    load_vpn_settings
+    clear_vpn_tunnel_routes
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_ENDPOINT}"
+    clear_vpn_rule_prio 41
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_SSH}"
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_BYPASS_TO}"
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_BYPASS_FROM}"
+    clear_vpn_rule_prio "${VPN_RULE_PRIO_LAN}"
 }
 
 # Take the first default that is not a tunnel device.

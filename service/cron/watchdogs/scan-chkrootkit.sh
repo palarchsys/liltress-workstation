@@ -46,59 +46,6 @@ read_spare_names() {
     SPARE_NAMES=(systemd sshd unbound fail2ban)
 }
 
-chkrootkit_scan_run_01_locate() {
-    set -euo pipefail
-    # shellcheck disable=SC1091
-    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
-    LOG_FILE="${LOG_DIR}/chkrootkit-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/chkrootkit-${STAMP}.txt"
-    HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-    if [[ -f "${BASE}/core/host/fs.sh" ]]; then
-        # shellcheck disable=SC1091
-        source "${BASE}/core/host/fs.sh"
-    elif [[ -f "${HERE}/../../../core/host/fs.sh" ]]; then
-        # shellcheck disable=SC1091
-        source "${HERE}/../../../core/host/fs.sh"
-    fi
-    IGNORE=""
-    if declare -F locate_config_file >/dev/null 2>&1; then
-        IGNORE="$(locate_config_file service/chkrootkit/patterns.ignore || true)"
-    fi
-    if [[ ! -f "${IGNORE}" && -f "${HERE}/../../../config/service/chkrootkit/patterns.ignore" ]]; then
-        IGNORE="${HERE}/../../../config/service/chkrootkit/patterns.ignore"
-    fi
-    read_chkrootkit_ignore
-}
-
-chkrootkit_scan_run_02_get() {
-    local skip
-    if [[ ! -f "${IGNORE}" && -f "${HERE}/chkrootkit.ignore" ]]; then
-        IGNORE="${HERE}/chkrootkit.ignore"
-    fi
-    if [[ ! -f "${IGNORE}" ]]; then
-        IGNORE="${BASE}/config/service/chkrootkit/patterns.ignore"
-    fi
-    LOCAL_IGNORE="${BASE}/cron/chkrootkit.local.ignore"
-    if ! command -v chkrootkit >/dev/null; then
-        log_pass "$(get_text watchdog.chkrootkit-absent-skip)"
-        exit 0
-    fi
-    read_host_mode
-    read_spare_names
-    set +e
-    skip="$(read_chkrootkit_skip)"
-    if [[ "${HOST_MODE}" == "server" ]]; then
-        rc="$(run_server_chkrootkit "${skip}")"
-        python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" server "${RAW}" "${LOG_FILE}" "${IGNORE}" || true
-        rm -f "${RAW}"
-    else
-        run_workstation_chkrootkit "${skip}"
-        rc=$?
-    fi
-    set -e
-    crashed=0
-}
-
 read_chkrootkit_ignore() {
     local fragment="${BASE}/config/service/chkrootkit/chkrootkit.ignore"
     if [[ -f "${fragment}" ]]; then
@@ -180,6 +127,59 @@ apply_chkrootkit_ignore() {
     if [[ "${HOST_MODE}" != "server" && (-f "${IGNORE}" || -f "${LOCAL_IGNORE}" || -n "${fragment}") ]]; then
         run_chkrootkit_filter "${fragment}"
     fi
+}
+
+chkrootkit_scan_run_01_locate() {
+    set -euo pipefail
+    # shellcheck disable=SC1091
+    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
+    LOG_FILE="${LOG_DIR}/chkrootkit-${STAMP}.log"
+    ALERT_FILE="${ALERT_DIR}/chkrootkit-${STAMP}.txt"
+    HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+    if [[ -f "${BASE}/core/host/fs.sh" ]]; then
+        # shellcheck disable=SC1091
+        source "${BASE}/core/host/fs.sh"
+    elif [[ -f "${HERE}/../../../core/host/fs.sh" ]]; then
+        # shellcheck disable=SC1091
+        source "${HERE}/../../../core/host/fs.sh"
+    fi
+    IGNORE=""
+    if declare -F locate_config_file >/dev/null 2>&1; then
+        IGNORE="$(locate_config_file service/chkrootkit/patterns.ignore || true)"
+    fi
+    if [[ ! -f "${IGNORE}" && -f "${HERE}/../../../config/service/chkrootkit/patterns.ignore" ]]; then
+        IGNORE="${HERE}/../../../config/service/chkrootkit/patterns.ignore"
+    fi
+    read_chkrootkit_ignore
+}
+
+chkrootkit_scan_run_02_get() {
+    local skip
+    if [[ ! -f "${IGNORE}" && -f "${HERE}/chkrootkit.ignore" ]]; then
+        IGNORE="${HERE}/chkrootkit.ignore"
+    fi
+    if [[ ! -f "${IGNORE}" ]]; then
+        IGNORE="${BASE}/config/service/chkrootkit/patterns.ignore"
+    fi
+    LOCAL_IGNORE="${BASE}/cron/chkrootkit.local.ignore"
+    if ! command -v chkrootkit >/dev/null; then
+        log_pass "$(get_text watchdog.chkrootkit-absent-skip)"
+        exit 0
+    fi
+    read_host_mode
+    read_spare_names
+    set +e
+    skip="$(read_chkrootkit_skip)"
+    if [[ "${HOST_MODE}" == "server" ]]; then
+        rc="$(run_server_chkrootkit "${skip}")"
+        python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" server "${RAW}" "${LOG_FILE}" "${IGNORE}" || true
+        rm -f "${RAW}"
+    else
+        run_workstation_chkrootkit "${skip}"
+        rc=$?
+    fi
+    set -e
+    crashed=0
 }
 
 chkrootkit_scan_run_03_get() {

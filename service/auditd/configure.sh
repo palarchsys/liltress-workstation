@@ -20,8 +20,6 @@ auditd_configure_install() {
     source "${INSTALL_DIRECTORY}/config/global.conf"
 }
 
-auditd_configure_install "$@"
-
 read_audit_fragment() {
     local name="$1"
     local fragment
@@ -86,6 +84,7 @@ write_audit_prelude() {
     add_audit_never "${rules}"
 }
 
+auditd_configure_install "$@"
 require_root
 get_current_user
 

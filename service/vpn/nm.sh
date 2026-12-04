@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/nm.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -132,6 +132,94 @@ check_vpn_nm_boot() {
         fi
     fi
     return 1
+}
+
+# Only true, yes, and 1 stay true.
+read_vpn_nm_autoconnect_want() {
+    local raw="$1"
+    if [[ "${raw}" == "true" || "${raw}" == "yes" || "${raw}" == "1" ]]; then
+        want="true"
+    else
+        want="false"
+    fi
+}
+
+# A new section may need the flag on the previous one.
+read_vpn_nm_autoconnect_head() {
+    local line="$1"
+    if [[ "${section}" == "[connection]" && "${seen}" -eq 0 ]]; then
+        printf 'autoconnect=%s\n' "${want}" >>"${tmp}"
+        seen=1
+    fi
+    section="${line}"
+    printf '%s\n' "${line}" >>"${tmp}"
+}
+
+# Replace an existing flag. Other lines stay.
+read_vpn_nm_autoconnect_row() {
+    local line="$1"
+    if [[ "${section}" == "[connection]" && "${line}" == autoconnect=* ]]; then
+        printf 'autoconnect=%s\n' "${want}" >>"${tmp}"
+        seen=1
+        return 0
+    fi
+    printf '%s\n' "${line}" >>"${tmp}"
+    return 1
+}
+
+# A connection block at the end still needs the flag.
+read_vpn_nm_autoconnect_tail() {
+    if [[ "${section}" == "[connection]" && "${seen}" -eq 0 ]]; then
+        printf 'autoconnect=%s\n' "${want}" >>"${tmp}"
+    fi
+}
+
+# The daemon hears the same flag when profiles are system-wide.
+apply_vpn_nm_autoconnect_live() {
+    local name="$1"
+    if [[ -z "${VPN_NM_DIR:-}" ]] && command -v nmcli >/dev/null 2>&1; then
+        if [[ "${want}" == "true" ]]; then
+            nmcli connection modify id "${name}" connection.autoconnect yes >/dev/null 2>&1 || true
+        else
+            nmcli connection modify id "${name}" connection.autoconnect no >/dev/null 2>&1 || true
+        fi
+    fi
+}
+
+# Change the boot flag inside one saved profile.
+set_vpn_nm_autoconnect() {
+    local name="$1" want="$2" file tmp line section="" seen=0
+    read_vpn_nm_autoconnect_want "${want}"
+    file="$(get_vpn_nm_connection_path "${name}")"
+    [[ -f "${file}" ]] || return 1
+    tmp="$(mktemp "${file}.XXXXXX")"
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        if [[ "${line}" == \[*\] ]]; then
+            read_vpn_nm_autoconnect_head "${line}"
+            continue
+        fi
+        read_vpn_nm_autoconnect_row "${line}" && continue
+    done <"${file}"
+    read_vpn_nm_autoconnect_tail
+    cat "${tmp}" >"${file}"
+    rm -f "${tmp}"
+    chmod 600 "${file}"
+    apply_vpn_nm_autoconnect_live "${name}"
+}
+
+# Each saved profile name, one per line.
+run_vpn_nm_each() {
+    local file name directory glob
+    directory="${VPN_NM_DIR:-/etc/NetworkManager/system-connections}"
+    [[ -d "${directory}" ]] || return 0
+    glob="$(shopt -p nullglob)"
+    shopt -s nullglob
+    for file in "${directory}"/liltress-*.nmconnection; do
+        name="$(get_vpn_nm_name "${file}")"
+        [[ -n "${name}" ]] || continue
+        printf '%s\n' "${name}"
+    done
+    eval "${glob}"
 }
 
 # Each saved profile gets the boot choice above.
@@ -694,94 +782,6 @@ install_vpn_nm_connection() {
     fi
 }
 
-# Only true, yes, and 1 stay true.
-read_vpn_nm_autoconnect_want() {
-    local raw="$1"
-    if [[ "${raw}" == "true" || "${raw}" == "yes" || "${raw}" == "1" ]]; then
-        want="true"
-    else
-        want="false"
-    fi
-}
-
-# A new section may need the flag on the previous one.
-read_vpn_nm_autoconnect_head() {
-    local line="$1"
-    if [[ "${section}" == "[connection]" && "${seen}" -eq 0 ]]; then
-        printf 'autoconnect=%s\n' "${want}" >>"${tmp}"
-        seen=1
-    fi
-    section="${line}"
-    printf '%s\n' "${line}" >>"${tmp}"
-}
-
-# Replace an existing flag. Other lines stay.
-read_vpn_nm_autoconnect_row() {
-    local line="$1"
-    if [[ "${section}" == "[connection]" && "${line}" == autoconnect=* ]]; then
-        printf 'autoconnect=%s\n' "${want}" >>"${tmp}"
-        seen=1
-        return 0
-    fi
-    printf '%s\n' "${line}" >>"${tmp}"
-    return 1
-}
-
-# A connection block at the end still needs the flag.
-read_vpn_nm_autoconnect_tail() {
-    if [[ "${section}" == "[connection]" && "${seen}" -eq 0 ]]; then
-        printf 'autoconnect=%s\n' "${want}" >>"${tmp}"
-    fi
-}
-
-# The daemon hears the same flag when profiles are system-wide.
-apply_vpn_nm_autoconnect_live() {
-    local name="$1"
-    if [[ -z "${VPN_NM_DIR:-}" ]] && command -v nmcli >/dev/null 2>&1; then
-        if [[ "${want}" == "true" ]]; then
-            nmcli connection modify id "${name}" connection.autoconnect yes >/dev/null 2>&1 || true
-        else
-            nmcli connection modify id "${name}" connection.autoconnect no >/dev/null 2>&1 || true
-        fi
-    fi
-}
-
-# Change the boot flag inside one saved profile.
-set_vpn_nm_autoconnect() {
-    local name="$1" want="$2" file tmp line section="" seen=0
-    read_vpn_nm_autoconnect_want "${want}"
-    file="$(get_vpn_nm_connection_path "${name}")"
-    [[ -f "${file}" ]] || return 1
-    tmp="$(mktemp "${file}.XXXXXX")"
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        if [[ "${line}" == \[*\] ]]; then
-            read_vpn_nm_autoconnect_head "${line}"
-            continue
-        fi
-        read_vpn_nm_autoconnect_row "${line}" && continue
-    done <"${file}"
-    read_vpn_nm_autoconnect_tail
-    cat "${tmp}" >"${file}"
-    rm -f "${tmp}"
-    chmod 600 "${file}"
-    apply_vpn_nm_autoconnect_live "${name}"
-}
-
-# Each saved profile name, one per line.
-run_vpn_nm_each() {
-    local file name directory glob
-    directory="${VPN_NM_DIR:-/etc/NetworkManager/system-connections}"
-    [[ -d "${directory}" ]] || return 0
-    glob="$(shopt -p nullglob)"
-    shopt -s nullglob
-    for file in "${directory}"/liltress-*.nmconnection; do
-        name="$(get_vpn_nm_name "${file}")"
-        [[ -n "${name}" ]] || continue
-        printf '%s\n' "${name}"
-    done
-    eval "${glob}"
-}
-
 # Same boot flag on every saved profile.
 set_vpn_nm_autoconnect_all() {
     local want="$1" name
@@ -922,6 +922,28 @@ apply_vpn_link_tunnel() {
     fi
 }
 
+# The interface may already be gone. A missing device is not a failure.
+set_vpn_iface_mtu() {
+    local iface="$1"
+    [[ -n "${iface}" ]] || return 0
+    ip link show "${iface}" >/dev/null 2>&1 || return 0
+    ip link set dev "${iface}" mtu "${VPN_TUN_MTU}" >/dev/null 2>&1 || true
+}
+
+# 1228-byte packets passed. 1400-byte packets did not.
+apply_vpn_tunnel_mtu() {
+    local profile="${1:-}" iface
+    load_vpn_settings
+    if [[ -n "${profile}" ]]; then
+        iface="$(get_vpn_meta "${profile}" iface 2>/dev/null || true)"
+        [[ -n "${iface}" ]] || iface="${VPN_IFACE_OVPN}"
+        set_vpn_iface_mtu "${iface}"
+        return 0
+    fi
+    set_vpn_iface_mtu "${VPN_IFACE_OVPN}"
+    set_vpn_iface_mtu "${VPN_IFACE_WG}"
+}
+
 # After the tunnel is up, routes and boot flags follow.
 finish_vpn_link_up() {
     local name="$1"
@@ -1035,26 +1057,11 @@ apply_vpn_nm_pre_up() {
     apply_vpn_nft "${profile}" 0 || true
 }
 
-# The interface may already be gone. A missing device is not a failure.
-set_vpn_iface_mtu() {
-    local iface="$1"
-    [[ -n "${iface}" ]] || return 0
-    ip link show "${iface}" >/dev/null 2>&1 || return 0
-    ip link set dev "${iface}" mtu "${VPN_TUN_MTU}" >/dev/null 2>&1 || true
-}
-
-# 1228-byte packets passed. 1400-byte packets did not.
-apply_vpn_tunnel_mtu() {
-    local profile="${1:-}" iface
-    load_vpn_settings
-    if [[ -n "${profile}" ]]; then
-        iface="$(get_vpn_meta "${profile}" iface 2>/dev/null || true)"
-        [[ -n "${iface}" ]] || iface="${VPN_IFACE_OVPN}"
-        set_vpn_iface_mtu "${iface}"
-        return 0
+# Integrity follows the tunnel when that helper is loaded.
+refresh_vpn_nm_integrity() {
+    if declare -F refresh_vpn_integrity >/dev/null 2>&1; then
+        refresh_vpn_integrity || true
     fi
-    set_vpn_iface_mtu "${VPN_IFACE_OVPN}"
-    set_vpn_iface_mtu "${VPN_IFACE_WG}"
 }
 
 # The tunnel is up, so the active name and the filter follow.
@@ -1070,13 +1077,6 @@ apply_vpn_nm_up() {
     restart_vpn_services || true
     record_vpn_log mode-on "${profile}" ok "nm"
     refresh_vpn_nm_integrity
-}
-
-# Integrity follows the tunnel when that helper is loaded.
-refresh_vpn_nm_integrity() {
-    if declare -F refresh_vpn_integrity >/dev/null 2>&1; then
-        refresh_vpn_integrity || true
-    fi
 }
 
 # Turn the tunnel off when no other profile remains.

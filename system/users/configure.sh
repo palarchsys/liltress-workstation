@@ -12,6 +12,13 @@
 # -----------------------------------------------------------------------------
 
 
+apply_password() {
+    local user="$1" pw="$2"
+    if ! echo "${user}:${pw}" | chpasswd -c YESCRYPT 2>/dev/null; then
+        echo "${user}:${pw}" | chpasswd
+    fi
+}
+
 users_configure_run_01_run() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
@@ -21,13 +28,6 @@ users_configure_run_01_run() {
     require_root
     log_info "${INSTALL_WATCHER}" "configure.change-of-the-password-root"
     ROOT_PASSWORD=$(openssl rand -hex 32)
-}
-
-apply_password() {
-    local user="$1" pw="$2"
-    if ! echo "${user}:${pw}" | chpasswd -c YESCRYPT 2>/dev/null; then
-        echo "${user}:${pw}" | chpasswd
-    fi
 }
 
 users_configure_run_02_apply() {
@@ -65,6 +65,9 @@ EOF
     unset MAIN_PASSWORD
 }
 
-users_configure_run_01_run "$@"
+users_configure_run() {
+    users_configure_run_01_run "$@"
+    users_configure_run_02_apply "$@"
+}
 
-users_configure_run_02_apply "$@"
+users_configure_run "$@"

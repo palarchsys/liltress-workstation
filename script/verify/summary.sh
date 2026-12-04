@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/summary.sh
-# Updated at : 2026-11-15
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,14 @@
 # Purpose    : Announce how many probes passed, warned, and failed.
 # -----------------------------------------------------------------------------
 
+
+log_check_count() {
+    local label="$1"
+    local value="$2"
+    local line=""
+    printf -v line '%-15s: %s' "${label}" "${value}"
+    log_info "${INSTALL_WATCHER}" "verify.workstation.info.5" "${line}"
+}
 
 INSTALL_WATCHER="${1:-BASH}"
 INSTALL_DIRECTORY="${2:-}"
@@ -30,15 +38,6 @@ FAIL=0
 REPORT=""
 # shellcheck disable=SC1090
 source "${status_file}"
-
-log_check_count() {
-    local label="$1"
-    local value="$2"
-    local line=""
-    printf -v line '%-15s: %s' "${label}" "${value}"
-    log_info "${INSTALL_WATCHER}" "verify.workstation.info.5" "${line}"
-}
-
 log_check_count "$(get_text log.check-success)" "${PASS}"
 log_check_count "$(get_text log.check-warnings)" "${WARN}"
 log_check_count "$(get_text log.check-fails)" "${FAIL}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/exec.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -256,6 +256,32 @@ pass_plan_condition() {
     return 0
 }
 
+run_install_step_env() {
+    local root="$1"
+    local profile="$2"
+    local step="$3"
+    local envspec="$4"
+    local pair="" key="" val=""
+    (
+        local IFS=','
+        for pair in ${envspec}; do
+            key="${pair%%=*}"
+            val="${pair#*=}"
+            case "${key}" in
+                *) exit 1 ;;
+            esac
+            printf -v "${key}" '%s' "${val}"
+            # shellcheck disable=SC2163
+            export "${key}"
+        done
+        if [[ -n "${profile}" ]]; then
+            run_step "${root}" "${profile}" "${step}"
+        else
+            run_step "${root}" "${step}"
+        fi
+    ) || exit $?
+}
+
 run_plan_target() {
     local root="$1"
     local profile="$2"
@@ -305,30 +331,4 @@ run_install_plan() {
     done < <(
         python3 "$(locate_python_directory)/install/plan.py" steps "${plan}"
     )
-}
-
-run_install_step_env() {
-    local root="$1"
-    local profile="$2"
-    local step="$3"
-    local envspec="$4"
-    local pair="" key="" val=""
-    (
-        local IFS=','
-        for pair in ${envspec}; do
-            key="${pair%%=*}"
-            val="${pair#*=}"
-            case "${key}" in
-                *) exit 1 ;;
-            esac
-            printf -v "${key}" '%s' "${val}"
-            # shellcheck disable=SC2163
-            export "${key}"
-        done
-        if [[ -n "${profile}" ]]; then
-            run_step "${root}" "${profile}" "${step}"
-        else
-            run_step "${root}" "${step}"
-        fi
-    ) || exit $?
 }

@@ -15,6 +15,85 @@
 # shellcheck disable=SC1091
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../core/boot/python.sh"
 
+get_millisecond() {
+    python3 "$(locate_python_directory)/host/boot-duration.py" "$1"
+}
+
+get_latest_log() {
+    local name="$1" directory found=""
+    for directory in "/var/lib/liltress-workstation/watchdog/security_logs" "${BASE}/cron/security_logs"; do
+        [[ -d "${directory}" ]] || continue
+        found="$(find "${directory}" -maxdepth 1 -type f -name "${name}-*.log" -newermt "$(uptime -s)" -printf '%T@ %p\n' 2>/dev/null \
+            | sort -n | tail -1 | cut -d' ' -f2-)"
+        [[ -n "${found}" ]] && break
+    done
+    printf '%s\n' "${found}"
+}
+
+record_boot_mark() {
+    case "$1" in
+        OK) ok_n=$((ok_n + 1)) ;;
+        ECART) ecart_n=$((ecart_n + 1)) ;;
+        EN_COURS) cours_n=$((cours_n + 1)) ;;
+    esac
+    printf "$(get_text log.10s "$1")"$'\n' "$2"
+}
+
+get_journal_mark() {
+    local unit="$1"
+    local rows last started when
+    rows="$(journalctl -b -u "${unit}" --no-pager -o cat --output-fields=MESSAGE_ID \
+        MESSAGE_ID=39f53479d3a045ac8e11786248231fbf \
+        + -u "${unit}" MESSAGE_ID=be02cf6855d2428ba40df7e9d022f03d \
+        + -u "${unit}" MESSAGE_ID=d9b373ed55a64feb8242e02dbe79a49c \
+        2>/dev/null || true)"
+    last="$(printf '%s\n' "${rows}" | grep -E '^[0-9a-f]{32}$' | tail -1 || true)"
+    if [[ "${last}" == "39f53479d3a045ac8e11786248231fbf" ]]; then
+        started="$(journalctl -b -u "${unit}" --no-pager -o short-iso -n 1 \
+            MESSAGE_ID=7d4958e842da4a758f6c1cdc7b36dcc5 2>/dev/null | head -1 || true)"
+        when="journal"
+        if [[ "${started}" =~ ^[0-9]{4}- ]]; then
+            when="${started%% *}"
+        fi
+        record_boot_mark OK "${unit} result=success début=${when} (journal)"
+        return 0
+    fi
+    if [[ "${last}" == "be02cf6855d2428ba40df7e9d022f03d" || "${last}" == "d9b373ed55a64feb8242e02dbe79a49c" ]]; then
+        record_boot_mark ECART "${unit} échec dans le journal de ce démarrage"
+        return 0
+    fi
+    if [[ "${chain_state}" == "active" || "${chain_state}" == "activating" ]]; then
+        record_boot_mark EN_COURS "${unit} pas encore lancé par la chaîne"
+        return 0
+    fi
+    record_boot_mark ECART "${unit} pas lancé depuis ce démarrage"
+}
+
+check_boot_unit() {
+    local unit="$1"
+    local state result when epoch
+    state="$(systemctl show -p ActiveState --value "${unit}")"
+    if [[ "${state}" == "active" || "${state}" == "activating" ]]; then
+        record_boot_mark EN_COURS "${unit} état=${state}"
+        return 0
+    fi
+    result="$(systemctl show -p Result --value "${unit}")"
+    when="$(systemctl show -p ExecMainStartTimestamp --value "${unit}")"
+    epoch=0
+    if [[ -n "${when}" && "${when}" != "n/a" ]]; then
+        epoch="$(date -d "${when}" +%s 2>/dev/null || echo 0)"
+    fi
+    if [[ "${epoch}" -lt "${boot_epoch}" ]]; then
+        get_journal_mark "${unit}"
+        return 0
+    fi
+    if [[ "${result}" == "success" ]]; then
+        record_boot_mark OK "${unit} result=success début=${when}"
+    else
+        record_boot_mark ECART "${unit} result=${result:-?} début=${when}"
+    fi
+}
+
 workstation_boot_check_run_01_get() {
     set -u
     BASE="${BASE:-/opt/liltress-workstation}"
@@ -42,35 +121,6 @@ workstation_boot_check_run_01_get() {
     ok_n=0
     ecart_n=0
     cours_n=0
-}
-
-record_boot_mark() {
-    case "$1" in
-        OK) ok_n=$((ok_n + 1)) ;;
-        ECART) ecart_n=$((ecart_n + 1)) ;;
-        EN_COURS) cours_n=$((cours_n + 1)) ;;
-    esac
-    printf "$(get_text log.10s "$1")"$'\n' "$2"
-}
-
-get_millisecond() {
-    python3 "$(locate_python_directory)/host/boot-duration.py" "$1"
-}
-
-workstation_boot_check_run_02_show() {
-    unit_file="/etc/systemd/system/${unit}.service"
-    file_quota="$(grep -E '^CPUQuota=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
-    file_nice="$(grep -E '^Nice=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
-    file_io="$(grep -E '^IOSchedulingClass=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
-    show_quota="$(systemctl show -p CPUQuotaPerSecUSec --value "${unit}.service")"
-    got_ms="$(get_millisecond "${show_quota}")"
-    show_io="$(systemctl show -p IOSchedulingClass --value "${unit}.service")"
-    if [[ "${file_quota}" == "${want_pct}%" && "${file_nice}" == "${nice_want}" && "${file_io}" == "idle" &&
-        "${got_ms}" == "${want_ms}" && ("${show_io}" == "idle" || "${show_io}" == "3") ]]; then
-        record_boot_mark OK "${unit} CPUQuota=${file_quota} effectif=${show_quota}"
-    else
-        record_boot_mark ECART "${unit} fichier=${file_quota:-absent} effectif=${show_quota:-absent} attendu=${want_pct}%"
-    fi
 }
 
 workstation_boot_check_run_03_get() {
@@ -156,6 +206,22 @@ workstation_boot_check_run_06_record() {
     printf '\n===== minuteries =====\n'
 }
 
+workstation_boot_check_run_02_show() {
+    unit_file="/etc/systemd/system/${unit}.service"
+    file_quota="$(grep -E '^CPUQuota=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
+    file_nice="$(grep -E '^Nice=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
+    file_io="$(grep -E '^IOSchedulingClass=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
+    show_quota="$(systemctl show -p CPUQuotaPerSecUSec --value "${unit}.service")"
+    got_ms="$(get_millisecond "${show_quota}")"
+    show_io="$(systemctl show -p IOSchedulingClass --value "${unit}.service")"
+    if [[ "${file_quota}" == "${want_pct}%" && "${file_nice}" == "${nice_want}" && "${file_io}" == "idle" &&
+        "${got_ms}" == "${want_ms}" && ("${show_io}" == "idle" || "${show_io}" == "3") ]]; then
+        record_boot_mark OK "${unit} CPUQuota=${file_quota} effectif=${show_quota}"
+    else
+        record_boot_mark ECART "${unit} fichier=${file_quota:-absent} effectif=${show_quota:-absent} attendu=${want_pct}%"
+    fi
+}
+
 workstation_boot_check_run_07_scan() {
     for timer in w-boot-chain w-periodic-scan w-reboot-notice; do
         enabled="$(systemctl is-enabled "${timer}.timer" 2>/dev/null || echo absent)"
@@ -215,77 +281,11 @@ workstation_boot_check_run_09_run() {
     workstation_boot_check_run_08_record "$@"
 }
 
-get_journal_mark() {
-    local unit="$1"
-    local rows last started when
-    rows="$(journalctl -b -u "${unit}" --no-pager -o cat --output-fields=MESSAGE_ID \
-        MESSAGE_ID=39f53479d3a045ac8e11786248231fbf \
-        + -u "${unit}" MESSAGE_ID=be02cf6855d2428ba40df7e9d022f03d \
-        + -u "${unit}" MESSAGE_ID=d9b373ed55a64feb8242e02dbe79a49c \
-        2>/dev/null || true)"
-    last="$(printf '%s\n' "${rows}" | grep -E '^[0-9a-f]{32}$' | tail -1 || true)"
-    if [[ "${last}" == "39f53479d3a045ac8e11786248231fbf" ]]; then
-        started="$(journalctl -b -u "${unit}" --no-pager -o short-iso -n 1 \
-            MESSAGE_ID=7d4958e842da4a758f6c1cdc7b36dcc5 2>/dev/null | head -1 || true)"
-        when="journal"
-        if [[ "${started}" =~ ^[0-9]{4}- ]]; then
-            when="${started%% *}"
-        fi
-        record_boot_mark OK "${unit} result=success début=${when} (journal)"
-        return 0
-    fi
-    if [[ "${last}" == "be02cf6855d2428ba40df7e9d022f03d" || "${last}" == "d9b373ed55a64feb8242e02dbe79a49c" ]]; then
-        record_boot_mark ECART "${unit} échec dans le journal de ce démarrage"
-        return 0
-    fi
-    if [[ "${chain_state}" == "active" || "${chain_state}" == "activating" ]]; then
-        record_boot_mark EN_COURS "${unit} pas encore lancé par la chaîne"
-        return 0
-    fi
-    record_boot_mark ECART "${unit} pas lancé depuis ce démarrage"
-}
-
-check_boot_unit() {
-    local unit="$1"
-    local state result when epoch
-    state="$(systemctl show -p ActiveState --value "${unit}")"
-    if [[ "${state}" == "active" || "${state}" == "activating" ]]; then
-        record_boot_mark EN_COURS "${unit} état=${state}"
-        return 0
-    fi
-    result="$(systemctl show -p Result --value "${unit}")"
-    when="$(systemctl show -p ExecMainStartTimestamp --value "${unit}")"
-    epoch=0
-    if [[ -n "${when}" && "${when}" != "n/a" ]]; then
-        epoch="$(date -d "${when}" +%s 2>/dev/null || echo 0)"
-    fi
-    if [[ "${epoch}" -lt "${boot_epoch}" ]]; then
-        get_journal_mark "${unit}"
-        return 0
-    fi
-    if [[ "${result}" == "success" ]]; then
-        record_boot_mark OK "${unit} result=success début=${when}"
-    else
-        record_boot_mark ECART "${unit} result=${result:-?} début=${when}"
-    fi
-}
-
 workstation_boot_check_run_10_check() {
     check_boot_unit w-boot-scan.service
     check_boot_unit w-periodic-scan.service
     check_boot_unit w-reboot-notice.service
     printf "$(get_text log.n-journals-since-this-start-n)"
-}
-
-get_latest_log() {
-    local name="$1" directory found=""
-    for directory in "/var/lib/liltress-workstation/watchdog/security_logs" "${BASE}/cron/security_logs"; do
-        [[ -d "${directory}" ]] || continue
-        found="$(find "${directory}" -maxdepth 1 -type f -name "${name}-*.log" -newermt "$(uptime -s)" -printf '%T@ %p\n' 2>/dev/null \
-            | sort -n | tail -1 | cut -d' ' -f2-)"
-        [[ -n "${found}" ]] && break
-    done
-    printf '%s\n' "${found}"
 }
 
 workstation_boot_check_run_11_get() {
@@ -329,10 +329,11 @@ workstation_boot_check_run_13_run() {
     workstation_boot_check_run_12_get "$@"
 }
 
-workstation_boot_check_run_01_get "$@"
+workstation_boot_check_run() {
+    workstation_boot_check_run_01_get "$@"
+    workstation_boot_check_run_09_run "$@"
+    workstation_boot_check_run_10_check "$@"
+    workstation_boot_check_run_13_run "$@"
+}
 
-workstation_boot_check_run_09_run "$@"
-
-workstation_boot_check_run_10_check "$@"
-
-workstation_boot_check_run_13_run "$@"
+workstation_boot_check_run "$@"

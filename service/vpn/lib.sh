@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/lib.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -85,6 +85,11 @@ record_vpn_log() {
 get_vpn_home() {
     local base="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
     printf '%s/vpn\n' "${base}"
+}
+
+# A short lowercase name with digits and hyphens.
+check_vpn_name() {
+    [[ "${1:-}" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]]
 }
 
 # One protocol directory contributes its saved names, in byte order.
@@ -267,11 +272,6 @@ load_vpn_settings() {
     check_vpn_setting_rules
     check_vpn_setting_direct
     apply_vpn_setting_state
-}
-
-# A short lowercase name with digits and hyphens.
-check_vpn_name() {
-    [[ "${1:-}" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]]
 }
 
 # The protocol directory when it is known, otherwise the first one that exists.

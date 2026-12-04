@@ -12,6 +12,17 @@
 # -----------------------------------------------------------------------------
 
 
+render_vpn_unit() {
+    local name="$1" src dest
+    src="$(locate_config_file "service/vpn/${name}")" || log_error "${INSTALL_WATCHER}" "vpn.profile.invalid" "${name}"
+    dest="/etc/systemd/system/${name}"
+    if [[ -f "${dest}" ]]; then
+        copy_backup "${dest}"
+    fi
+    sed "s|@ROOT@|${INSTALL_DIRECTORY}|g" "${src}" >"${dest}"
+    chmod 644 "${dest}"
+}
+
 vpn_configure_run_01_run() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
@@ -29,17 +40,6 @@ vpn_configure_run_01_run() {
     # shellcheck disable=SC1091
     source "${INSTALL_DIRECTORY}/service/vpn/state.sh"
     require_root
-}
-
-render_vpn_unit() {
-    local name="$1" src dest
-    src="$(locate_config_file "service/vpn/${name}")" || log_error "${INSTALL_WATCHER}" "vpn.profile.invalid" "${name}"
-    dest="/etc/systemd/system/${name}"
-    if [[ -f "${dest}" ]]; then
-        copy_backup "${dest}"
-    fi
-    sed "s|@ROOT@|${INSTALL_DIRECTORY}|g" "${src}" >"${dest}"
-    chmod 644 "${dest}"
 }
 
 vpn_configure_run_02_get() {
@@ -76,6 +76,9 @@ vpn_configure_run_02_get() {
     log_success "${INSTALL_WATCHER}" "vpn.configure.ok"
 }
 
-vpn_configure_run_01_run "$@"
+vpn_configure_run() {
+    vpn_configure_run_01_run "$@"
+    vpn_configure_run_02_get "$@"
+}
 
-vpn_configure_run_02_get "$@"
+vpn_configure_run "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/config/check.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -204,26 +204,6 @@ EOF
     umask "${old_umask}"
 }
 
-# A backtick, a command substitution, or a stray dollar is refused.
-scan_config_dollar() {
-    local file="$1" label="$2" stripped
-    if grep -q '`' "${file}"; then
-        log_config_error "$(get_text configure.backtick-forbidden "${label}")"
-    fi
-    if grep -q '\$(' "${file}"; then
-        log_config_error "$(get_text configure.command-subst-forbidden "${label}")"
-    fi
-    stripped="$(sed -E \
-        -e 's/\$\{INSTALL_DIRECTORY:-\}//g' \
-        -e 's/\$\{INSTALL_DIRECTORY\}//g' \
-        -e 's/\$\{PROJECT_SLUG\}//g' \
-        -e 's/\$\{CONFIG_BASE_DIRECTORY\}//g' \
-        "${file}")"
-    if grep -q '\$' <<<"${stripped}"; then
-        log_config_error "$(get_text configure.dollar-outside-r-f-rences-autoris-es-w-project-s "${label}")"
-    fi
-}
-
 # The title, the slug, the version, and the language are confirmed.
 check_prepared_project() {
     local label_g="$1"
@@ -332,19 +312,6 @@ check_prepared_mail() {
     fi
 }
 
-# Every prepared value is confirmed in the same order.
-validate_values() {
-    local label_g="global.conf" label_s="secrets.conf"
-    check_prepared_project "${label_g}"
-    check_prepared_notice "${label_g}"
-    check_prepared_ssh "${label_g}"
-    check_prepared_lock "${label_g}"
-    check_prepared_watch "${label_g}"
-    check_prepared_layout "${label_g}"
-    check_prepared_token "${label_s}"
-    check_prepared_mail "${label_s}"
-}
-
 # Missing files stop the command.
 require_config_files() {
     local global_file="$1" user_file="$2" secret_file="$3"
@@ -371,6 +338,26 @@ check_config_syntax() {
     fi
     if ! bash -n "${secret_file}" 2>/dev/null; then
         log_config_error "$(get_text configure.secrets-conf-syntax-shell-invalid-example-liltre)"
+    fi
+}
+
+# A backtick, a command substitution, or a stray dollar is refused.
+scan_config_dollar() {
+    local file="$1" label="$2" stripped
+    if grep -q '`' "${file}"; then
+        log_config_error "$(get_text configure.backtick-forbidden "${label}")"
+    fi
+    if grep -q '\$(' "${file}"; then
+        log_config_error "$(get_text configure.command-subst-forbidden "${label}")"
+    fi
+    stripped="$(sed -E \
+        -e 's/\$\{INSTALL_DIRECTORY:-\}//g' \
+        -e 's/\$\{INSTALL_DIRECTORY\}//g' \
+        -e 's/\$\{PROJECT_SLUG\}//g' \
+        -e 's/\$\{CONFIG_BASE_DIRECTORY\}//g' \
+        "${file}")"
+    if grep -q '\$' <<<"${stripped}"; then
+        log_config_error "$(get_text configure.dollar-outside-r-f-rences-autoris-es-w-project-s "${label}")"
     fi
 }
 
@@ -412,6 +399,19 @@ load_config_files() {
     source "${secret_file}"
     set -u
     CONFIG_ROOT="${root}"
+}
+
+# Every prepared value is confirmed in the same order.
+validate_values() {
+    local label_g="global.conf" label_s="secrets.conf"
+    check_prepared_project "${label_g}"
+    check_prepared_notice "${label_g}"
+    check_prepared_ssh "${label_g}"
+    check_prepared_lock "${label_g}"
+    check_prepared_watch "${label_g}"
+    check_prepared_layout "${label_g}"
+    check_prepared_token "${label_s}"
+    check_prepared_mail "${label_s}"
 }
 
 # The three files are accepted only when every value is safe.

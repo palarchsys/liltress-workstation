@@ -13,48 +13,8 @@
 # -----------------------------------------------------------------------------
 
 
-product_install_run_01_get() {
-    set -euo pipefail
-
-    INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
-    export INSTALL_WATCHER
-
-    REPO_URL="${REPO_URL:-https://github.com/palarchsys/liltress-workstation}"
-    BRANCH="${BRANCH:-main}"
-    INSTALL_ROOT="${INSTALL_ROOT:-/opt/liltress-workstation}"
-
-    if [[ "${EUID}" -ne 0 ]]; then
-        if declare -F get_text >/dev/null 2>&1; then
-            printf '%s\n' "$(get_text install.this-script-must-be-executed-as-root-sudo)" >&2
-        else
-            printf '%s\n' "This script must be run as root (sudo)." >&2
-        fi
-        exit 1
-    fi
-
-}
-
 check_install_root() {
     [[ -n "${INSTALL_ROOT}" && "${INSTALL_ROOT}" == /opt/* && "${INSTALL_ROOT}" != "/opt" && "${INSTALL_ROOT}" != "/" && "${INSTALL_ROOT}" != *..* && "${INSTALL_ROOT}" != *[[:space:]]* ]]
-}
-
-product_install_run_02_check() {
-    if ! check_install_root; then
-        if declare -F get_text >/dev/null 2>&1; then
-            printf '%s\n' "$(get_text install.root-of-install-rejected "${INSTALL_ROOT}")" >&2
-        else
-            printf '%s\n' "Install root rejected: ${INSTALL_ROOT}" >&2
-        fi
-        exit 1
-    fi
-
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get install -y -qq ca-certificates git >/dev/null 2>&1
-
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
-    mkdir -p "${tmp}/keep"
-
 }
 
 write_prepared_files() {
@@ -105,25 +65,6 @@ write_runtime_files() {
     take_kept_cron "${root}"
 }
 
-reset_kept_files() {
-    if [[ -f "${tmp}/keep/global.conf" ]]; then
-        cp -a "${tmp}/keep/global.conf" "${INSTALL_ROOT}/config/global.conf"
-    fi
-    if [[ -f "${tmp}/keep/user.conf" ]]; then
-        cp -a "${tmp}/keep/user.conf" "${INSTALL_ROOT}/config/user.conf"
-    fi
-    if [[ -f "${tmp}/keep/secrets.conf" ]]; then
-        cp -a "${tmp}/keep/secrets.conf" "${INSTALL_ROOT}/config/secrets.conf"
-        chmod 600 "${INSTALL_ROOT}/config/secrets.conf"
-    fi
-    if [[ -f "${tmp}/keep/scan-skip.paths" ]]; then
-        mkdir -p "${INSTALL_ROOT}/config/service/clamav"
-        cp -a "${tmp}/keep/scan-skip.paths" "${INSTALL_ROOT}/config/service/clamav/scan-skip.paths"
-        chmod 644 "${INSTALL_ROOT}/config/service/clamav/scan-skip.paths"
-    fi
-    apply_kept_runtime
-}
-
 # Saved runtime directories return beside the configuration files.
 apply_kept_runtime() {
     local name
@@ -142,6 +83,25 @@ apply_kept_runtime() {
             fi
         done
     fi
+}
+
+reset_kept_files() {
+    if [[ -f "${tmp}/keep/global.conf" ]]; then
+        cp -a "${tmp}/keep/global.conf" "${INSTALL_ROOT}/config/global.conf"
+    fi
+    if [[ -f "${tmp}/keep/user.conf" ]]; then
+        cp -a "${tmp}/keep/user.conf" "${INSTALL_ROOT}/config/user.conf"
+    fi
+    if [[ -f "${tmp}/keep/secrets.conf" ]]; then
+        cp -a "${tmp}/keep/secrets.conf" "${INSTALL_ROOT}/config/secrets.conf"
+        chmod 600 "${INSTALL_ROOT}/config/secrets.conf"
+    fi
+    if [[ -f "${tmp}/keep/scan-skip.paths" ]]; then
+        mkdir -p "${INSTALL_ROOT}/config/service/clamav"
+        cp -a "${tmp}/keep/scan-skip.paths" "${INSTALL_ROOT}/config/service/clamav/scan-skip.paths"
+        chmod 644 "${INSTALL_ROOT}/config/service/clamav/scan-skip.paths"
+    fi
+    apply_kept_runtime
 }
 
 # Any answer other than O stops. An open frame is closed first.
@@ -220,6 +180,46 @@ run_launch_configurator() {
     exec bash "${INSTALL_ROOT}/script/configure.sh"
 }
 
+product_install_run_01_get() {
+    set -euo pipefail
+
+    INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
+    export INSTALL_WATCHER
+
+    REPO_URL="${REPO_URL:-https://github.com/palarchsys/liltress-workstation}"
+    BRANCH="${BRANCH:-main}"
+    INSTALL_ROOT="${INSTALL_ROOT:-/opt/liltress-workstation}"
+
+    if [[ "${EUID}" -ne 0 ]]; then
+        if declare -F get_text >/dev/null 2>&1; then
+            printf '%s\n' "$(get_text install.this-script-must-be-executed-as-root-sudo)" >&2
+        else
+            printf '%s\n' "This script must be run as root (sudo)." >&2
+        fi
+        exit 1
+    fi
+
+}
+
+product_install_run_02_check() {
+    if ! check_install_root; then
+        if declare -F get_text >/dev/null 2>&1; then
+            printf '%s\n' "$(get_text install.root-of-install-rejected "${INSTALL_ROOT}")" >&2
+        else
+            printf '%s\n' "Install root rejected: ${INSTALL_ROOT}" >&2
+        fi
+        exit 1
+    fi
+
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get install -y -qq ca-certificates git >/dev/null 2>&1
+
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    mkdir -p "${tmp}/keep"
+
+}
+
 product_install_run_03_write() {
     mkdir -p "${INSTALL_ROOT}"
     write_prepared_files "${INSTALL_ROOT}"
@@ -287,7 +287,12 @@ product_install_run_04_read() {
     fi
     run_launch_configurator
 }
-product_install_run_01_get "$@"
-product_install_run_02_check "$@"
-product_install_run_03_write "$@"
-product_install_run_04_read "$@"
+
+product_install_run() {
+    product_install_run_01_get "$@"
+    product_install_run_02_check "$@"
+    product_install_run_03_write "$@"
+    product_install_run_04_read "$@"
+}
+
+product_install_run "$@"

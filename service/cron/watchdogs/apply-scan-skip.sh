@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/apply-scan-skip.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -13,13 +13,6 @@
 # Note       : Each OnAccessExcludePath value matches that directory only.
 # -----------------------------------------------------------------------------
 
-
-# shellcheck disable=SC1091
-source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../../core/boot/python.sh"
-set -euo pipefail
-HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck disable=SC1091
-source "${HERE}/scan-skip-lib.sh"
 
 restart_scan_skip_service() {
     local unit
@@ -116,6 +109,12 @@ load_fixed_excludes() {
     fi
 }
 
+# shellcheck disable=SC1091
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../../core/boot/python.sh"
+set -euo pipefail
+HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
+source "${HERE}/scan-skip-lib.sh"
 if [[ -n "${SCAN_SKIP_HOME:-}" ]]; then
     ensure_scan_skip_file "${SCAN_SKIP_HOME}"
 fi

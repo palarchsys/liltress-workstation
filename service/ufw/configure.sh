@@ -12,6 +12,25 @@
 # -----------------------------------------------------------------------------
 
 
+remove_ufw_marked() {
+    local nums n
+    mapfile -t nums < <(LANG=C LC_ALL=C LANGUAGE=C ufw status numbered \
+        | awk -v open="${UFW_SSH_COMMENT_OPEN}" -v lan="${UFW_SSH_COMMENT_LAN}" '
+            index($0, open) || index($0, lan) {
+                if (match($0, /\[[[:space:]]*[0-9]+\]/)) {
+                    token = substr($0, RSTART, RLENGTH)
+                    gsub(/[^0-9]/, "", token)
+                    print token
+                }
+            }
+        ' \
+        | sort -nr)
+    for n in "${nums[@]+"${nums[@]}"}"; do
+        [[ -n "${n}" ]] || continue
+        run_silent "${INSTALL_WATCHER}" "configure.ufw.error" ufw --force delete "${n}"
+    done
+}
+
 ufw_configure_run_01_get() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
@@ -65,25 +84,6 @@ ufw_configure_run_02_get() {
 ufw_configure_run_03_run() {
     ufw_configure_run_01_get "$@"
     ufw_configure_run_02_get "$@"
-}
-
-remove_ufw_marked() {
-    local nums n
-    mapfile -t nums < <(LANG=C LC_ALL=C LANGUAGE=C ufw status numbered \
-        | awk -v open="${UFW_SSH_COMMENT_OPEN}" -v lan="${UFW_SSH_COMMENT_LAN}" '
-            index($0, open) || index($0, lan) {
-                if (match($0, /\[[[:space:]]*[0-9]+\]/)) {
-                    token = substr($0, RSTART, RLENGTH)
-                    gsub(/[^0-9]/, "", token)
-                    print token
-                }
-            }
-        ' \
-        | sort -nr)
-    for n in "${nums[@]+"${nums[@]}"}"; do
-        [[ -n "${n}" ]] || continue
-        run_silent "${INSTALL_WATCHER}" "configure.ufw.error" ufw --force delete "${n}"
-    done
 }
 
 ufw_configure_run_04_show() {
@@ -152,6 +152,9 @@ ufw_configure_run_07_run() {
     ufw_configure_run_06_remove "$@"
 }
 
-ufw_configure_run_03_run "$@"
+ufw_configure_run() {
+    ufw_configure_run_03_run "$@"
+    ufw_configure_run_07_run "$@"
+}
 
-ufw_configure_run_07_run "$@"
+ufw_configure_run "$@"

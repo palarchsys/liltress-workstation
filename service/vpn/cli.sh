@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/cli.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -108,6 +108,13 @@ show_vpn_default() {
     printf '%s\n' "$(get_text vpn.status.default-none)"
 }
 
+# NetworkManager follows the new default when that tool is present.
+apply_vpn_default_autoconnect() {
+    if declare -F apply_vpn_nm_autoconnect >/dev/null 2>&1; then
+        apply_vpn_nm_autoconnect || true
+    fi
+}
+
 set_vpn_default() {
     local name="${1:-}"
     [[ -n "${name}" ]] || show_vpn_usage
@@ -133,13 +140,6 @@ set_vpn_default() {
     refresh_vpn_integrity
     record_vpn_log default "${name}" ok ""
     log_success "${INSTALL_WATCHER}" "vpn.default.set" "${name}"
-}
-
-# NetworkManager follows the new default when that tool is present.
-apply_vpn_default_autoconnect() {
-    if declare -F apply_vpn_nm_autoconnect >/dev/null 2>&1; then
-        apply_vpn_nm_autoconnect || true
-    fi
 }
 
 clear_vpn_default() {

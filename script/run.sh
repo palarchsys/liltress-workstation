@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/run.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,42 +11,6 @@
 # Note       : An unprepared configuration stops before any change.
 # -----------------------------------------------------------------------------
 
-
-# shellcheck disable=SC2155
-
-INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
-export INSTALL_WATCHER
-
-INSTALL_DIRECTORY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." &>/dev/null && pwd)"
-export INSTALL_DIRECTORY
-
-# shellcheck disable=SC1091
-source "${INSTALL_DIRECTORY}/script/config/check.sh"
-if ! require_prepared_config "${INSTALL_DIRECTORY}"; then
-    printf "$(get_text log.ninstallation-rejected-prepare-the-two-files-n)" >&2
-    printf "$(get_text log.bash-liltress-configures "${INSTALL_DIRECTORY}")" >&2
-    printf "$(get_text log.bash-liltress-check "${INSTALL_DIRECTORY}")" >&2
-    exit 1
-fi
-readonly INSTALL_DIRECTORY
-
-# shellcheck disable=SC1091
-source "${INSTALL_DIRECTORY}/config/global.conf"
-# shellcheck disable=SC1091
-source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
-
-require_root
-chmod 755 "${INSTALL_DIRECTORY}/liltress"
-get_operating_system
-get_current_user
-get_ssh_port
-
-init_install_log
-record_account_snapshot
-trap install_exit EXIT
-
-# shellcheck disable=SC1091
-source "${INSTALL_DIRECTORY}/service/unbound/dns.sh"
 
 # A pending kernel or service change requests a reboot.
 show_reboot_notice() {
@@ -90,6 +54,42 @@ run_install_action() {
             ;;
     esac
 }
+
+# shellcheck disable=SC2155
+
+INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
+export INSTALL_WATCHER
+
+INSTALL_DIRECTORY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." &>/dev/null && pwd)"
+export INSTALL_DIRECTORY
+
+# shellcheck disable=SC1091
+source "${INSTALL_DIRECTORY}/script/config/check.sh"
+if ! require_prepared_config "${INSTALL_DIRECTORY}"; then
+    printf "$(get_text log.ninstallation-rejected-prepare-the-two-files-n)" >&2
+    printf "$(get_text log.bash-liltress-configures "${INSTALL_DIRECTORY}")" >&2
+    printf "$(get_text log.bash-liltress-check "${INSTALL_DIRECTORY}")" >&2
+    exit 1
+fi
+readonly INSTALL_DIRECTORY
+
+# shellcheck disable=SC1091
+source "${INSTALL_DIRECTORY}/config/global.conf"
+# shellcheck disable=SC1091
+source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
+
+require_root
+chmod 755 "${INSTALL_DIRECTORY}/liltress"
+get_operating_system
+get_current_user
+get_ssh_port
+
+init_install_log
+record_account_snapshot
+trap install_exit EXIT
+
+# shellcheck disable=SC1091
+source "${INSTALL_DIRECTORY}/service/unbound/dns.sh"
 clear_dns_override
 
 run_install_plan "${INSTALL_DIRECTORY}" "${INSTALL_DIRECTORY}/config/installer/installation.json"

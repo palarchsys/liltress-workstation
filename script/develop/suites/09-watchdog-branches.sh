@@ -1029,9 +1029,9 @@ done
 t_section "langue"
 if grep -q 'LANGUAGE="fr"' "${T_ROOT}/config/user.conf" \
     && awk '
-        /^if \[\[ "\$\{1:-\}" == "--check" \]\]; then/ { check = NR }
-        /^ask_language$/ { ask = NR }
-        /prompt / && !prompt { prompt = NR }
+        /^[[:space:]]*if \[\[ "\$\{1:-\}" == "--check" \]\]; then/ { check = NR }
+        /^[[:space:]]*ask_language$/ { ask = NR }
+        ask && /prompt / && !prompt { prompt = NR }
         END { exit !(check && ask && prompt && check < ask && ask < prompt) }
       ' "${T_ROOT}/script/configure.sh"
 then

@@ -40,54 +40,6 @@ read_logger_tag() {
     printf '%s\n' "${tag}"
 }
 
-clamav_response_watchdog_run_01_run() {
-    set -euo pipefail
-    HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-    if [[ -r "${HERE}/watchdog.conf" ]]; then
-        # shellcheck disable=SC1091
-        source "${HERE}/watchdog.conf"
-    fi
-    if [[ -z "${BASE:-}" && -z "${CONFIG_BASE_DIRECTORY:-}" && -n "${CONFIG_BASE_DIRECTORY+x}" ]]; then
-        exit 0
-    fi
-    # shellcheck disable=SC1091
-    source "${HERE}/common.sh"
-    if [[ -z "${BASE:-}" ]]; then
-        BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
-    fi
-    STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
-    LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
-    ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
-    mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
-    if [[ -z "${LOG_FILE:-}" ]]; then
-        LOG_FILE="${LOG_DIR}/clamav-response-${STAMP}.log"
-    fi
-}
-
-clamav_response_watchdog_run_02_read() {
-    if [[ -f "${BASE}/cron/egress.conf" ]]; then
-        # shellcheck disable=SC1091
-        source "${BASE}/cron/egress.conf"
-    fi
-    read_spare_names
-    file="${CLAMAV_EVENT_FILE:-${CLAM_VIRUSEVENT_FILENAME:-inconnu}}"
-    virus="${CLAMAV_EVENT_VIRUS:-${CLAM_VIRUSEVENT_VIRUSNAME:-inconnu}}"
-    kind="${CLAMAV_EVENT_KIND:-onaccess}"
-    case "${kind}" in
-        periodic) kind_label="scan périodique" ;;
-        *) kind_label="accès" ;;
-    esac
-    action_quarantine="quarantaine non appliquée"
-    action_process="processus non arrêté : aucun détenteur"
-    action_network="isolation non appliquée"
-    stored="inconnue"
-}
-
-clamav_response_watchdog_run_03_run() {
-    clamav_response_watchdog_run_01_run "$@"
-    clamav_response_watchdog_run_02_read "$@"
-}
-
 check_clamav_denied() {
     local comm="$1"
     local name
@@ -96,20 +48,6 @@ check_clamav_denied() {
         [[ "${comm}" == "${name}" || "${comm}" == "${name}"* ]] && return 0
     done
     return 1
-}
-
-# A failed move keeps the original path.
-apply_clamav_move() {
-    local source="$1"
-    local dest="$2"
-    local success="$3"
-    local failure="$4"
-    if mv -- "${source}" "${dest}"; then
-        action_quarantine="${success}"
-    else
-        stored="${source}"
-        action_quarantine="${failure}"
-    fi
 }
 
 # The directory belongs to the scanner account when that account exists.
@@ -122,45 +60,10 @@ ensure_clamav_directory() {
     fi
 }
 
-# A file already in the quarantine directory is kept or renamed.
-apply_clamav_copy() {
-    local quarantine="$1"
-    local base="$2"
-    local dest="$3"
-    if [[ "${file}" == "${quarantine}/"* && -e "${file}" ]]; then
-        if [[ "${base}" =~ ^[0-9]{8}-[0-9]{6}- ]]; then
-            stored="${file}"
-            action_quarantine="déjà en quarantaine"
-            return 0
-        fi
-        apply_clamav_move "${file}" "${dest}" "renommé en quarantaine" "renommage refusé"
-        return 0
-    fi
-    return 1
-}
-
-apply_clamav_quarantine() {
-    local quarantine base stamp dest
-    quarantine="${CLAMAV_QUARANTINE_DIR:-/var/lib/clamav/quarantine}"
-    ensure_clamav_directory "${quarantine}"
-    base="$(basename -- "${file}")"
-    [[ -n "${base}" && "${base}" != "/" ]] || base="inconnu"
-    stamp="$(date +%Y%m%d-%H%M%S-%N)"
-    dest="${quarantine}/${stamp}-${base}"
-    stored="${dest}"
-    if apply_clamav_copy "${quarantine}" "${base}" "${dest}"; then
-        return 0
-    fi
-    if [[ -e "${file}" ]]; then
-        apply_clamav_move "${file}" "${dest}" "déplacé en quarantaine" "déplacement refusé"
-        return 0
-    fi
-    if [[ -e "${quarantine}/${base}" ]]; then
-        apply_clamav_move "${quarantine}/${base}" "${dest}" "renommé en quarantaine" "renommage refusé"
-        return 0
-    fi
-    stored="absent"
-    action_quarantine="fichier déjà absent"
+# An empty, missing, or unnamed path has no holder.
+check_clamav_target() {
+    local target="$1"
+    [[ -n "${target}" && "${target}" != "absent" && "${target}" != "inconnue" && -e "${target}" ]]
 }
 
 read_clamav_holder() {
@@ -203,12 +106,6 @@ signal_clamav_pid() {
         action_process="processus ${pid} non arrêté : signal refusé"
     fi
     return 0
-}
-
-# An empty, missing, or unnamed path has no holder.
-check_clamav_target() {
-    local target="$1"
-    [[ -n "${target}" && "${target}" != "absent" && "${target}" != "inconnue" && -e "${target}" ]]
 }
 
 signal_clamav_holder() {
@@ -257,6 +154,109 @@ apply_net_isolate() {
     arm_isolate_timer "${sec}"
 }
 
+# A failed move keeps the original path.
+apply_clamav_move() {
+    local source="$1"
+    local dest="$2"
+    local success="$3"
+    local failure="$4"
+    if mv -- "${source}" "${dest}"; then
+        action_quarantine="${success}"
+    else
+        stored="${source}"
+        action_quarantine="${failure}"
+    fi
+}
+
+# A file already in the quarantine directory is kept or renamed.
+apply_clamav_copy() {
+    local quarantine="$1"
+    local base="$2"
+    local dest="$3"
+    if [[ "${file}" == "${quarantine}/"* && -e "${file}" ]]; then
+        if [[ "${base}" =~ ^[0-9]{8}-[0-9]{6}- ]]; then
+            stored="${file}"
+            action_quarantine="déjà en quarantaine"
+            return 0
+        fi
+        apply_clamav_move "${file}" "${dest}" "renommé en quarantaine" "renommage refusé"
+        return 0
+    fi
+    return 1
+}
+
+apply_clamav_quarantine() {
+    local quarantine base stamp dest
+    quarantine="${CLAMAV_QUARANTINE_DIR:-/var/lib/clamav/quarantine}"
+    ensure_clamav_directory "${quarantine}"
+    base="$(basename -- "${file}")"
+    [[ -n "${base}" && "${base}" != "/" ]] || base="inconnu"
+    stamp="$(date +%Y%m%d-%H%M%S-%N)"
+    dest="${quarantine}/${stamp}-${base}"
+    stored="${dest}"
+    if apply_clamav_copy "${quarantine}" "${base}" "${dest}"; then
+        return 0
+    fi
+    if [[ -e "${file}" ]]; then
+        apply_clamav_move "${file}" "${dest}" "déplacé en quarantaine" "déplacement refusé"
+        return 0
+    fi
+    if [[ -e "${quarantine}/${base}" ]]; then
+        apply_clamav_move "${quarantine}/${base}" "${dest}" "renommé en quarantaine" "renommage refusé"
+        return 0
+    fi
+    stored="absent"
+    action_quarantine="fichier déjà absent"
+}
+
+clamav_response_watchdog_run_01_run() {
+    set -euo pipefail
+    HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+    if [[ -r "${HERE}/watchdog.conf" ]]; then
+        # shellcheck disable=SC1091
+        source "${HERE}/watchdog.conf"
+    fi
+    if [[ -z "${BASE:-}" && -z "${CONFIG_BASE_DIRECTORY:-}" && -n "${CONFIG_BASE_DIRECTORY+x}" ]]; then
+        exit 0
+    fi
+    # shellcheck disable=SC1091
+    source "${HERE}/common.sh"
+    if [[ -z "${BASE:-}" ]]; then
+        BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
+    fi
+    STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
+    LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
+    ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
+    mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
+    if [[ -z "${LOG_FILE:-}" ]]; then
+        LOG_FILE="${LOG_DIR}/clamav-response-${STAMP}.log"
+    fi
+}
+
+clamav_response_watchdog_run_02_read() {
+    if [[ -f "${BASE}/cron/egress.conf" ]]; then
+        # shellcheck disable=SC1091
+        source "${BASE}/cron/egress.conf"
+    fi
+    read_spare_names
+    file="${CLAMAV_EVENT_FILE:-${CLAM_VIRUSEVENT_FILENAME:-inconnu}}"
+    virus="${CLAMAV_EVENT_VIRUS:-${CLAM_VIRUSEVENT_VIRUSNAME:-inconnu}}"
+    kind="${CLAMAV_EVENT_KIND:-onaccess}"
+    case "${kind}" in
+        periodic) kind_label="scan périodique" ;;
+        *) kind_label="accès" ;;
+    esac
+    action_quarantine="quarantaine non appliquée"
+    action_process="processus non arrêté : aucun détenteur"
+    action_network="isolation non appliquée"
+    stored="inconnue"
+}
+
+clamav_response_watchdog_run_03_run() {
+    clamav_response_watchdog_run_01_run "$@"
+    clamav_response_watchdog_run_02_read "$@"
+}
+
 clamav_response_watchdog_run_04_apply() {
     apply_clamav_quarantine
     if declare -F record_quarantine_origin >/dev/null 2>&1; then
@@ -287,6 +287,9 @@ clamav_response_watchdog_run_04_apply() {
         "ClamAV ${virus} type=${kind_label} origine=${file} quarantaine=${stored} actions=${action_quarantine}"
 }
 
-clamav_response_watchdog_run_03_run "$@"
+clamav_response_watchdog_run() {
+    clamav_response_watchdog_run_03_run "$@"
+    clamav_response_watchdog_run_04_apply "$@"
+}
 
-clamav_response_watchdog_run_04_apply "$@"
+clamav_response_watchdog_run "$@"

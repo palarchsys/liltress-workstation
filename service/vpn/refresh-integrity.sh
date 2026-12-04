@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/refresh-integrity.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,29 +11,6 @@
 # Note       : A stamp records that this visit ran.
 # -----------------------------------------------------------------------------
 
-
-set -euo pipefail
-
-if [[ "${VPN_SKIP_INTEGRITY:-0}" == "1" ]]; then
-    exit 0
-fi
-
-if [[ -n "${VPN_INTEGRITY_MARK:-}" ]]; then
-    printf 'ran\n' >>"${VPN_INTEGRITY_MARK}"
-fi
-
-if [[ "${EUID}" -ne 0 ]]; then
-    exit 0
-fi
-
-here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd -- "${here}/../.." && pwd)"
-# shellcheck disable=SC1091
-source "${root}/core/boot/lib.sh"
-# shellcheck disable=SC1091
-source "${root}/config/global.conf"
-# shellcheck disable=SC1091
-source "${root}/core/watchdog/base.sh"
 
 refresh_aide_database() {
     if [[ -f /etc/aide/aide.conf && -f "${root}/service/aide/refresh-db.sh" ]]; then
@@ -82,6 +59,29 @@ refresh_path_stamp() {
     chmod 600 "${stamp}"
     wrote=1
 }
+
+set -euo pipefail
+
+if [[ "${VPN_SKIP_INTEGRITY:-0}" == "1" ]]; then
+    exit 0
+fi
+
+if [[ -n "${VPN_INTEGRITY_MARK:-}" ]]; then
+    printf 'ran\n' >>"${VPN_INTEGRITY_MARK}"
+fi
+
+if [[ "${EUID}" -ne 0 ]]; then
+    exit 0
+fi
+
+here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd -- "${here}/../.." && pwd)"
+# shellcheck disable=SC1091
+source "${root}/core/boot/lib.sh"
+# shellcheck disable=SC1091
+source "${root}/config/global.conf"
+# shellcheck disable=SC1091
+source "${root}/core/watchdog/base.sh"
 
 INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
 log_info "${INSTALL_WATCHER}" "vpn.integrity.start"

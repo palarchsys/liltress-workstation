@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/develop/suites/02-file-graph.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -18,6 +18,60 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../../core/boot/p
 
 t_get_plan_pos() {
     python3 "$(locate_python_directory)/install/plan.py" index "${T_ROOT}/config/installer/installation.json" "$1"
+}
+
+t_check_config_parts() {
+    local domain="$1" sub="$2" base="$3" stem token
+    [[ "${domain}" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || return 1
+    if [[ -n "${sub}" ]]; then
+        [[ "${sub}" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || return 1
+    fi
+    [[ "${base}" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*\.(conf|list|paths|rules|ignore|yaml|json|service|timer|path|cron|keys|acl)$ ]] || return 1
+    stem="${base%%.*}"
+    token="${stem%%-*}"
+    [[ "${token}" != "${domain}" ]]
+}
+
+t_check_config_name() {
+    local rel="$1"
+    local domain sub base
+    case "${rel}" in
+        global.conf|user.conf|secrets.conf) return 0 ;;
+        service/aide/aide.conf|service/fail2ban/jail.local|service/rkhunter/rkhunter.conf.local) return 0 ;;
+        system/pam/faillock|system/pam/faillock-preauth|system/sudoers/commands.csv) return 0 ;;
+        service/ssh/00-liltress-workstation.conf|service/ssh/99-liltress-workstation.conf) return 0 ;;
+        service/vpn/vpn.conf|service/vpn/bypass.cidrs) return 0 ;;
+        service/unattended-upgrades/20auto-upgrades|service/unattended-upgrades/51liltress-workstation) return 0 ;;
+        service/unbound/service.conf) return 0 ;;
+    esac
+    if [[ "${rel}" =~ ^service/cron/w-[a-z][a-z0-9]*(-[a-z0-9]+)*\.(service|timer|path)$ ]]; then
+        return 0
+    fi
+    IFS=/ read -r domain sub base <<< "${rel}"
+    if [[ -z "${base}" ]]; then
+        base="${sub}"
+        sub=""
+    elif [[ -n "${base}" && "${base}" == */* ]]; then
+        return 1
+    fi
+    # security_target and security_action keep the underscore named by the catalog law.
+    case "${domain}" in
+        security_target | security_action)
+            [[ -z "${sub}" ]] || return 1
+            t_check_config_parts "catalog" "" "${base}"
+            return $?
+            ;;
+    esac
+    t_check_config_parts "${domain}" "${sub}" "${base}"
+}
+
+t_check_section_mark() {
+    local file="$1"
+    awk '
+        /^# Shared$/ || /^# Server$/ || /^# Workstation$/ { bad = 1 }
+        /^[WS]_[A-Z0-9_]+=/ { bad = 1 }
+        END { exit bad ? 1 : 0 }
+    ' "${file}"
 }
 
 t_section "étapes de run.sh"
@@ -827,60 +881,6 @@ if grep -qF 'chmod "${log_mode}" "${root}/cron"' "${fs}" \
 else
     t_fail "graph.modes" "cron ou log redevient lisible par le compte local"
 fi
-
-t_check_config_parts() {
-    local domain="$1" sub="$2" base="$3" stem token
-    [[ "${domain}" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || return 1
-    if [[ -n "${sub}" ]]; then
-        [[ "${sub}" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || return 1
-    fi
-    [[ "${base}" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*\.(conf|list|paths|rules|ignore|yaml|json|service|timer|path|cron|keys|acl)$ ]] || return 1
-    stem="${base%%.*}"
-    token="${stem%%-*}"
-    [[ "${token}" != "${domain}" ]]
-}
-
-t_check_config_name() {
-    local rel="$1"
-    local domain sub base
-    case "${rel}" in
-        global.conf|user.conf|secrets.conf) return 0 ;;
-        service/aide/aide.conf|service/fail2ban/jail.local|service/rkhunter/rkhunter.conf.local) return 0 ;;
-        system/pam/faillock|system/pam/faillock-preauth|system/sudoers/commands.csv) return 0 ;;
-        service/ssh/00-liltress-workstation.conf|service/ssh/99-liltress-workstation.conf) return 0 ;;
-        service/vpn/vpn.conf|service/vpn/bypass.cidrs) return 0 ;;
-        service/unattended-upgrades/20auto-upgrades|service/unattended-upgrades/51liltress-workstation) return 0 ;;
-        service/unbound/service.conf) return 0 ;;
-    esac
-    if [[ "${rel}" =~ ^service/cron/w-[a-z][a-z0-9]*(-[a-z0-9]+)*\.(service|timer|path)$ ]]; then
-        return 0
-    fi
-    IFS=/ read -r domain sub base <<< "${rel}"
-    if [[ -z "${base}" ]]; then
-        base="${sub}"
-        sub=""
-    elif [[ -n "${base}" && "${base}" == */* ]]; then
-        return 1
-    fi
-    # security_target and security_action keep the underscore named by the catalog law.
-    case "${domain}" in
-        security_target | security_action)
-            [[ -z "${sub}" ]] || return 1
-            t_check_config_parts "catalog" "" "${base}"
-            return $?
-            ;;
-    esac
-    t_check_config_parts "${domain}" "${sub}" "${base}"
-}
-
-t_check_section_mark() {
-    local file="$1"
-    awk '
-        /^# Shared$/ || /^# Server$/ || /^# Workstation$/ { bad = 1 }
-        /^[WS]_[A-Z0-9_]+=/ { bad = 1 }
-        END { exit bad ? 1 : 0 }
-    ' "${file}"
-}
 
 t_section "noms des fichiers de configuration"
 config_bad=""

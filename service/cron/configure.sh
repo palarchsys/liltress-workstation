@@ -12,6 +12,28 @@
 # -----------------------------------------------------------------------------
 
 
+render_unit() {
+    local rel="$1"
+    local src dest
+    src="$(locate_config_file "service/cron/${rel}")" || log_error "${INSTALL_WATCHER}" "configure.unit-absent" "${rel}"
+    dest="/etc/systemd/system/${rel}"
+    sed \
+        -e "s|\\\${WATCHDOG_LIMIT_NICE}|${WATCHDOG_LIMIT_NICE}|g" \
+        -e "s|\\\${cpu_quota}|${cpu_quota}|g" \
+        -e "s|\\\${CONFIG_BASE_DIRECTORY}|${CONFIG_BASE_DIRECTORY}|g" \
+        -e "s|\\\${systemctl_bin}|${systemctl_bin}|g" \
+        -e "s|\\\${BOOT_ON_BOOT_SEC}|${BOOT_ON_BOOT_SEC}|g" \
+        -e "s|\\\${BOOT_ACCURACY}|${BOOT_ACCURACY}|g" \
+        -e "s|\\\${TIMER_PERSISTENT}|${TIMER_PERSISTENT}|g" \
+        -e "s|\\\${REBOOT_EVERY}|${REBOOT_EVERY}|g" \
+        -e "s|\\\${REBOOT_ACCURACY}|${REBOOT_ACCURACY}|g" \
+        -e "s|\\\${PERIODIC_EVERY}|${PERIODIC_EVERY}|g" \
+        -e "s|\\\${PERIODIC_ON_BOOT_SEC}|${PERIODIC_ON_BOOT_SEC}|g" \
+        -e "s|\\\${PERIODIC_ACCURACY}|${PERIODIC_ACCURACY}|g" \
+        "${src}" >"${dest}"
+    chmod 644 "${dest}"
+}
+
 cron_configure_run_01_get() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
@@ -57,28 +79,6 @@ cron_configure_run_02_install() {
 cron_configure_run_03_run() {
     cron_configure_run_01_get "$@"
     cron_configure_run_02_install "$@"
-}
-
-render_unit() {
-    local rel="$1"
-    local src dest
-    src="$(locate_config_file "service/cron/${rel}")" || log_error "${INSTALL_WATCHER}" "configure.unit-absent" "${rel}"
-    dest="/etc/systemd/system/${rel}"
-    sed \
-        -e "s|\\\${WATCHDOG_LIMIT_NICE}|${WATCHDOG_LIMIT_NICE}|g" \
-        -e "s|\\\${cpu_quota}|${cpu_quota}|g" \
-        -e "s|\\\${CONFIG_BASE_DIRECTORY}|${CONFIG_BASE_DIRECTORY}|g" \
-        -e "s|\\\${systemctl_bin}|${systemctl_bin}|g" \
-        -e "s|\\\${BOOT_ON_BOOT_SEC}|${BOOT_ON_BOOT_SEC}|g" \
-        -e "s|\\\${BOOT_ACCURACY}|${BOOT_ACCURACY}|g" \
-        -e "s|\\\${TIMER_PERSISTENT}|${TIMER_PERSISTENT}|g" \
-        -e "s|\\\${REBOOT_EVERY}|${REBOOT_EVERY}|g" \
-        -e "s|\\\${REBOOT_ACCURACY}|${REBOOT_ACCURACY}|g" \
-        -e "s|\\\${PERIODIC_EVERY}|${PERIODIC_EVERY}|g" \
-        -e "s|\\\${PERIODIC_ON_BOOT_SEC}|${PERIODIC_ON_BOOT_SEC}|g" \
-        -e "s|\\\${PERIODIC_ACCURACY}|${PERIODIC_ACCURACY}|g" \
-        "${src}" >"${dest}"
-    chmod 644 "${dest}"
 }
 
 cron_configure_run_04_render() {
@@ -129,6 +129,9 @@ cron_configure_run_06_run() {
     cron_configure_run_05_scan "$@"
 }
 
-cron_configure_run_03_run "$@"
+cron_configure_run() {
+    cron_configure_run_03_run "$@"
+    cron_configure_run_06_run "$@"
+}
 
-cron_configure_run_06_run "$@"
+cron_configure_run "$@"

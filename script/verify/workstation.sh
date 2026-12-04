@@ -12,12 +12,32 @@
 # -----------------------------------------------------------------------------
 
 
-INSTALL_WATCHER="${1:-BASH}"
-INSTALL_DIRECTORY="${2:-}"
-export INSTALL_WATCHER INSTALL_DIRECTORY
+report_warn() {
+    WARNN=$((WARNN + 1))
+    log_warn "${INSTALL_WATCHER}" "verify.workstation.warn" "WARN  $*"
+    echo "- WARN  $*" >>"${REPORT}"
+}
 
-source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
-source "${INSTALL_DIRECTORY}/config/global.conf"
+check_onaccess_mounts() {
+    mount_ok=1
+    if [[ -d /media ]] && ! grep -q '^OnAccessIncludePath /media$' "${clam_conf}"; then
+        mount_ok=0
+    fi
+    if [[ -d /mnt ]] && ! grep -q '^OnAccessIncludePath /mnt$' "${clam_conf}"; then
+        mount_ok=0
+    fi
+}
+
+# A named service missing from pro status is only a warning.
+check_verify_pro_services() {
+    local seen="$1" svc
+    for svc in esm-infra esm-apps livepatch; do
+        case " ${seen} " in
+            *" ${svc} "*) ;;
+            *) report_warn "${svc} absent de pro status" ;;
+        esac
+    done
+}
 
 report_pass() {
     PASS=$((PASS + 1))
@@ -35,10 +55,45 @@ report_fail() {
     echo "- FAIL  $*" >>"${REPORT}"
 }
 
-report_warn() {
-    WARNN=$((WARNN + 1))
-    log_warn "${INSTALL_WATCHER}" "verify.workstation.warn" "WARN  $*"
-    echo "- WARN  $*" >>"${REPORT}"
+# Mode 700 hides a compiler. Any other mode is recorded.
+check_verify_compilers() {
+    local mode
+    for b in gcc g++ cc make; do
+        if command -v "${b}" >/dev/null 2>&1; then
+            mode="$(stat -c '%a' "$(command -v "${b}")")"
+            if [[ "${mode}" == "700" ]]; then
+                report_fail "compilateur ${b} en 700"
+            else
+                report_pass "compilateur ${b} mode ${mode}"
+            fi
+        fi
+    done
+}
+
+# Both forwarding switches must be off together.
+check_verify_ssh_forwarding() {
+    local tcp_fwd="$1" agent_fwd="$2"
+    if [[ "${tcp_fwd}" == "no" && "${agent_fwd}" == "no" ]]; then
+        report_pass "relais SSH coupé"
+    else
+        report_fail "relais SSH ouvert (tcp ${tcp_fwd:-inconnu}, agent ${agent_fwd:-inconnu})"
+    fi
+}
+
+# Forwarded packets stay accepted so the tunnel can route.
+check_verify_ufw_forward() {
+    if grep -q '^DEFAULT_FORWARD_POLICY="ACCEPT"' /etc/default/ufw 2>/dev/null; then
+        report_pass "UFW DEFAULT_FORWARD_POLICY=ACCEPT"
+    else
+        report_fail "UFW forward policy n'est pas ACCEPT"
+    fi
+}
+
+# A listener on every address means Unbound left the machine.
+check_verify_unbound_public() {
+    if ss -H -lntu src 0.0.0.0:53 2>/dev/null | grep -q .; then
+        report_fail "Unbound écoute hors de la machine"
+    fi
 }
 
 workstation_verify_check_01_get() {
@@ -63,21 +118,6 @@ workstation_verify_check_01_get() {
     fi
 }
 
-# Mode 700 hides a compiler. Any other mode is recorded.
-check_verify_compilers() {
-    local mode
-    for b in gcc g++ cc make; do
-        if command -v "${b}" >/dev/null 2>&1; then
-            mode="$(stat -c '%a' "$(command -v "${b}")")"
-            if [[ "${mode}" == "700" ]]; then
-                report_fail "compilateur ${b} en 700"
-            else
-                report_pass "compilateur ${b} mode ${mode}"
-            fi
-        fi
-    done
-}
-
 workstation_verify_check_02_report() {
     if [[ -z "${user_hash}" || "${user_hash}" == "!" || "${user_hash}" == "*" ]]; then
         report_fail "compte ${CURRENT_USER} sans mot de passe utilisable"
@@ -95,16 +135,6 @@ workstation_verify_check_02_report() {
     check_verify_compilers
 
     root_login="$(get_sshd_value permitrootlogin)"
-}
-
-# Both forwarding switches must be off together.
-check_verify_ssh_forwarding() {
-    local tcp_fwd="$1" agent_fwd="$2"
-    if [[ "${tcp_fwd}" == "no" && "${agent_fwd}" == "no" ]]; then
-        report_pass "relais SSH coupé"
-    else
-        report_fail "relais SSH ouvert (tcp ${tcp_fwd:-inconnu}, agent ${agent_fwd:-inconnu})"
-    fi
 }
 
 workstation_verify_check_03_report() {
@@ -194,15 +224,6 @@ workstation_verify_check_06_report() {
         else
             report_fail "architecture i386 absente"
         fi
-    fi
-}
-
-# Forwarded packets stay accepted so the tunnel can route.
-check_verify_ufw_forward() {
-    if grep -q '^DEFAULT_FORWARD_POLICY="ACCEPT"' /etc/default/ufw 2>/dev/null; then
-        report_pass "UFW DEFAULT_FORWARD_POLICY=ACCEPT"
-    else
-        report_fail "UFW forward policy n'est pas ACCEPT"
     fi
 }
 
@@ -324,16 +345,6 @@ workstation_verify_check_13_report() {
     source "${INSTALL_DIRECTORY}/config/service/clamav/onaccess.conf"
 }
 
-check_onaccess_mounts() {
-    mount_ok=1
-    if [[ -d /media ]] && ! grep -q '^OnAccessIncludePath /media$' "${clam_conf}"; then
-        mount_ok=0
-    fi
-    if [[ -d /mnt ]] && ! grep -q '^OnAccessIncludePath /mnt$' "${clam_conf}"; then
-        mount_ok=0
-    fi
-}
-
 workstation_verify_check_14_check() {
     if [[ "${ONACCESS_MOUNTS}" == "1" ]]; then
         check_onaccess_mounts
@@ -413,13 +424,6 @@ workstation_verify_check_17_report() {
 
 }
 
-# A listener on every address means Unbound left the machine.
-check_verify_unbound_public() {
-    if ss -H -lntu src 0.0.0.0:53 2>/dev/null | grep -q .; then
-        report_fail "Unbound écoute hors de la machine"
-    fi
-}
-
 workstation_verify_check_18_report() {
     if systemctl is-enabled --quiet unbound 2>/dev/null && systemctl is-active --quiet unbound; then
         report_pass "Unbound actif au démarrage"
@@ -451,17 +455,6 @@ workstation_verify_check_19_report() {
         report_fail "systemd-resolved n'est pas pointé vers Unbound"
     fi
 
-}
-
-# A named service missing from pro status is only a warning.
-check_verify_pro_services() {
-    local seen="$1" svc
-    for svc in esm-infra esm-apps livepatch; do
-        case " ${seen} " in
-            *" ${svc} "*) ;;
-            *) report_warn "${svc} absent de pro status" ;;
-        esac
-    done
 }
 
 workstation_verify_check_20_report() {
@@ -609,6 +602,13 @@ workstation_verify_check() {
     workstation_verify_check_22_report
     workstation_verify_check_23_get
 }
+
+INSTALL_WATCHER="${1:-BASH}"
+INSTALL_DIRECTORY="${2:-}"
+export INSTALL_WATCHER INSTALL_DIRECTORY
+
+source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
+source "${INSTALL_DIRECTORY}/config/global.conf"
 require_root
 get_current_user
 get_ssh_port

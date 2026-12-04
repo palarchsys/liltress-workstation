@@ -12,15 +12,6 @@
 # -----------------------------------------------------------------------------
 
 
-common_watchdog_run_01_run() {
-    set -euo pipefail
-    if [[ -n "${LILTRESS_COMMON_LOADED:-}" ]]; then
-        return 0
-    fi
-    LILTRESS_COMMON_LOADED=1
-    # A watchdog.conf beside this file wins. Otherwise the nearest global.conf does.
-}
-
 # The nearest global.conf above this file supplies the product.
 load_common_global() {
     local directory="$1"
@@ -49,6 +40,17 @@ load_common_product() {
     load_common_global "${directory}"
 }
 
+log_pass() { printf '%s %s\n' "$(date -Iseconds)" "$*" | tee -a "${LOG_FILE}"; }
+
+common_watchdog_run_01_run() {
+    set -euo pipefail
+    if [[ -n "${LILTRESS_COMMON_LOADED:-}" ]]; then
+        return 0
+    fi
+    LILTRESS_COMMON_LOADED=1
+    # A watchdog.conf beside this file wins. Otherwise the nearest global.conf does.
+}
+
 common_watchdog_run_02_load() {
     load_common_product
     if [[ -z "${BASE:-}" ]]; then
@@ -68,8 +70,6 @@ common_watchdog_run_02_load() {
         source "${BASE}/config/secrets.conf"
     fi
 }
-
-log_pass() { printf '%s %s\n' "$(date -Iseconds)" "$*" | tee -a "${LOG_FILE}"; }
 
 common_watchdog_run_03_load() {
     here_watchdog="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -120,8 +120,10 @@ common_watchdog_run_06_run() {
     common_watchdog_run_05_load "$@"
 }
 
-common_watchdog_run_01_run "$@"
+common_watchdog_run() {
+    common_watchdog_run_01_run "$@"
+    common_watchdog_run_02_load "$@"
+    common_watchdog_run_06_run "$@"
+}
 
-common_watchdog_run_02_load "$@"
-
-common_watchdog_run_06_run "$@"
+common_watchdog_run "$@"

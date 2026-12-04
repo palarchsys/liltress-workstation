@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/develop/suites/10-vpn.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1057,11 +1057,15 @@ watch_hits="$(awk '/^run_vpn_watch\(\)/,/^}/' "${vpn_directory}/failover.sh" | g
 [[ "${forget_hits}" == "3" ]] || hook_ok=0
 [[ "${watch_hits}" == "0" ]] || hook_ok=0
 grep -q 'refresh-integrity.sh' "${vpn_directory}/lib.sh" || hook_ok=0
-stage_line="$(grep -n 'VPN_IMPORT_STAGE_ONLY' "${vpn_directory}/import.sh" | head -n 1 | cut -d: -f1)"
-ok_line="$(grep -n 'vpn.import.ok' "${vpn_directory}/import.sh" | head -n 1 | cut -d: -f1)"
-hook_line="$(grep -n 'refresh_vpn_integrity' "${vpn_directory}/import.sh" | head -n 1 | cut -d: -f1)"
-[[ -n "${stage_line}" && -n "${ok_line}" && -n "${hook_line}" ]] || hook_ok=0
-[[ "${stage_line}" -lt "${ok_line}" && "${ok_line}" -lt "${hook_line}" ]] || hook_ok=0
+# The callee is declared first. The stage gate stays before its call, and the refresh stays after the success line.
+stage_body="$(awk '/^finish_vpn_import\(\)/,/^}/' "${vpn_directory}/import.sh")"
+open_body="$(awk '/^finish_vpn_import_open\(\)/,/^}/' "${vpn_directory}/import.sh")"
+stage_line="$(printf '%s\n' "${stage_body}" | grep -n 'VPN_IMPORT_STAGE_ONLY' | head -n 1 | cut -d: -f1)"
+open_call="$(printf '%s\n' "${stage_body}" | grep -n 'finish_vpn_import_open' | head -n 1 | cut -d: -f1)"
+ok_line="$(printf '%s\n' "${open_body}" | grep -n 'vpn.import.ok' | head -n 1 | cut -d: -f1)"
+hook_line="$(printf '%s\n' "${open_body}" | grep -n 'refresh_vpn_integrity' | head -n 1 | cut -d: -f1)"
+[[ -n "${stage_line}" && -n "${open_call}" && -n "${ok_line}" && -n "${hook_line}" ]] || hook_ok=0
+[[ "${stage_line}" -lt "${open_call}" && "${ok_line}" -lt "${hook_line}" ]] || hook_ok=0
 if [[ "${EUID}" -ne 0 && ! -f /etc/aide/aide.conf ]]; then
     mark="${ARTIFACTS}/vpn-integrity-mark"
     rm -f "${mark}"

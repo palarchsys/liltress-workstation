@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/apparmor/detect-and-apply.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,12 +11,6 @@
 # Note       : The parser unload is written under cron/security_logs.
 # -----------------------------------------------------------------------------
 
-
-INSTALL_DIRECTORY="${1:-${INSTALL_DIRECTORY:-}}"
-export INSTALL_DIRECTORY
-
-source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
-source "${INSTALL_DIRECTORY}/config/global.conf"
 
 log_apparmor_detect() {
     local base="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
@@ -42,6 +36,12 @@ remove_unshipped_profile() {
     done
     shopt -u nullglob
 }
+
+INSTALL_DIRECTORY="${1:-${INSTALL_DIRECTORY:-}}"
+export INSTALL_DIRECTORY
+
+source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
+source "${INSTALL_DIRECTORY}/config/global.conf"
 require_root
 
 remove_unshipped_profile

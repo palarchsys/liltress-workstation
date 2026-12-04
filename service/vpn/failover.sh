@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/failover.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -97,6 +97,19 @@ check_vpn_failover_live() {
     [[ -n "${name}" ]] && check_vpn_profile_valid "${name}" && check_vpn_tunnel "${name}"
 }
 
+# The mode goes off and the network is cleared.
+run_vpn_mode_off() {
+    log_info "${INSTALL_WATCHER:-BASH}" "vpn.mode.start"
+    set_vpn_state_mode off
+    load_vpn_settings
+    apply_vpn_systemd || true
+    clear_vpn_network
+    restart_vpn_services
+    refresh_vpn_integrity
+    record_vpn_log mode-off "-" ok ""
+    log_success "${INSTALL_WATCHER:-BASH}" "vpn.mode.off"
+}
+
 # Zero profiles turn the mode off. Any profile left closes the network.
 finish_vpn_failover_none() {
     if [[ "$(get_vpn_profile_count)" == "0" ]]; then
@@ -156,54 +169,6 @@ run_vpn_failover_tries() {
     return 1
 }
 
-# Each candidate is attempted. The first success ends the pass.
-run_vpn_failover_names() {
-    local name
-    for name in "$@"; do
-        if check_vpn_encrypted "${name}" && ! check_vpn_passphrase; then
-            continue
-        fi
-        run_vpn_failover_tries "${name}" && return 0
-        clear_vpn_profile "${name}" "dead"
-    done
-    return 1
-}
-
-# One saved tunnel is brought up, or the network is closed.
-run_vpn_failover() {
-    local home lock name try raised count
-    local -a names=()
-    lock_vpn_failover || return 0
-    load_vpn_settings
-    if ! check_vpn_failover_wanted; then
-        clear_vpn_network
-        return 0
-    fi
-    if check_vpn_failover_live; then
-        return 0
-    fi
-    mapfile -t names < <(list_vpn_failover_names)
-    if ((${#names[@]} == 0)); then
-        finish_vpn_failover_none
-        return 0
-    fi
-    if declare -F set_vpn_nm_switch_on >/dev/null 2>&1; then
-        set_vpn_nm_switch_on
-    fi
-    record_vpn_log failover "-" start ""
-    log_info "${INSTALL_WATCHER:-BASH}" "vpn.failover.start"
-    run_vpn_failover_names "${names[@]}" && return 0
-    clear_vpn_failover_switch
-    finish_vpn_failover_none
-}
-
-# The hold ends when no candidate came up.
-clear_vpn_failover_switch() {
-    if declare -F set_vpn_nm_switch_off >/dev/null 2>&1; then
-        set_vpn_nm_switch_off
-    fi
-}
-
 # NetworkManager drops its copy when that helper is loaded.
 remove_vpn_nm_profile() {
     local name="$1"
@@ -241,6 +206,54 @@ clear_vpn_profile() {
     fi
     log_success "${INSTALL_WATCHER:-BASH}" "vpn.rm.ok" "${name}"
     refresh_vpn_integrity
+}
+
+# Each candidate is attempted. The first success ends the pass.
+run_vpn_failover_names() {
+    local name
+    for name in "$@"; do
+        if check_vpn_encrypted "${name}" && ! check_vpn_passphrase; then
+            continue
+        fi
+        run_vpn_failover_tries "${name}" && return 0
+        clear_vpn_profile "${name}" "dead"
+    done
+    return 1
+}
+
+# The hold ends when no candidate came up.
+clear_vpn_failover_switch() {
+    if declare -F set_vpn_nm_switch_off >/dev/null 2>&1; then
+        set_vpn_nm_switch_off
+    fi
+}
+
+# One saved tunnel is brought up, or the network is closed.
+run_vpn_failover() {
+    local home lock name try raised count
+    local -a names=()
+    lock_vpn_failover || return 0
+    load_vpn_settings
+    if ! check_vpn_failover_wanted; then
+        clear_vpn_network
+        return 0
+    fi
+    if check_vpn_failover_live; then
+        return 0
+    fi
+    mapfile -t names < <(list_vpn_failover_names)
+    if ((${#names[@]} == 0)); then
+        finish_vpn_failover_none
+        return 0
+    fi
+    if declare -F set_vpn_nm_switch_on >/dev/null 2>&1; then
+        set_vpn_nm_switch_on
+    fi
+    record_vpn_log failover "-" start ""
+    log_info "${INSTALL_WATCHER:-BASH}" "vpn.failover.start"
+    run_vpn_failover_names "${names[@]}" && return 0
+    clear_vpn_failover_switch
+    finish_vpn_failover_none
 }
 
 # An active removal promotes the next profile onto the live tunnel.
@@ -315,19 +328,6 @@ run_vpn_successor() {
     done
     finish_vpn_successor_none "${was_active}"
     return 1
-}
-
-# The mode goes off and the network is cleared.
-run_vpn_mode_off() {
-    log_info "${INSTALL_WATCHER:-BASH}" "vpn.mode.start"
-    set_vpn_state_mode off
-    load_vpn_settings
-    apply_vpn_systemd || true
-    clear_vpn_network
-    restart_vpn_services
-    refresh_vpn_integrity
-    record_vpn_log mode-off "-" ok ""
-    log_success "${INSTALL_WATCHER:-BASH}" "vpn.mode.off"
 }
 
 # No saved profile can be opened.

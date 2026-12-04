@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/import.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -119,6 +119,24 @@ fail_vpn_import_test() {
     return 0
 }
 
+finish_vpn_import_open() {
+    local name="$1" endpoint="$2" proto="$3"
+    record_vpn_log import "${name}" ok "${proto} ${endpoint}"
+    if declare -F log_success >/dev/null 2>&1; then
+        log_success "${INSTALL_WATCHER:-BASH}" "vpn.import.ok" "${name}" "${endpoint}"
+    fi
+    refresh_rc=0
+    (
+        refresh_vpn_integrity
+    ) || refresh_rc=$?
+    if declare -F set_vpn_nm_hold_off >/dev/null 2>&1; then
+        set_vpn_nm_hold_off
+    fi
+    if [[ "${refresh_rc}" -ne 0 ]]; then
+        exit "${refresh_rc}"
+    fi
+}
+
 finish_vpn_import() {
     local work="$1" name="$2" endpoint="$3" proto="$4"
     local dest
@@ -144,24 +162,6 @@ finish_vpn_import() {
         fi
     fi
     finish_vpn_import_open "${name}" "${endpoint}" "${proto}"
-}
-
-finish_vpn_import_open() {
-    local name="$1" endpoint="$2" proto="$3"
-    record_vpn_log import "${name}" ok "${proto} ${endpoint}"
-    if declare -F log_success >/dev/null 2>&1; then
-        log_success "${INSTALL_WATCHER:-BASH}" "vpn.import.ok" "${name}" "${endpoint}"
-    fi
-    refresh_rc=0
-    (
-        refresh_vpn_integrity
-    ) || refresh_rc=$?
-    if declare -F set_vpn_nm_hold_off >/dev/null 2>&1; then
-        set_vpn_nm_hold_off
-    fi
-    if [[ "${refresh_rc}" -ne 0 ]]; then
-        exit "${refresh_rc}"
-    fi
 }
 
 # shellcheck disable=SC2154
@@ -263,63 +263,12 @@ read_vpn_address_lists() {
     printf '%s\n' "${ep6}"
 }
 
-read_vpn_wg_has_ipv6() {
-    local file="$1" address has_ipv6=0
-    while IFS= read -r address; do
-        if check_vpn_addr_v6 "${address}"; then
-            has_ipv6=1
-        fi
-    done < <(list_vpn_wg_addresses "${file}")
-    printf '%s\n' "${has_ipv6}"
-}
-
-apply_vpn_wg_import() {
-    local work="$1" name="$2" brand="$3" port="$4" ep4="$5" ep6="$6"
-    local pinned chosen has_ipv6
-    if [[ -n "${ep4}" ]]; then
-        chosen="${ep4%% *}:${port}"
-        pinned="${ep4%% *}"
-    else
-        chosen="[${ep6%% *}]:${port}"
-        pinned="${ep6%% *}"
-    fi
-    write_vpn_wg_runtime "${work}/source" "${work}/runtime" "${chosen}"
-    chmod 600 "${work}/runtime"
-    has_ipv6="$(read_vpn_wg_has_ipv6 "${work}/runtime")"
-    write_vpn_meta "${work}" wireguard "${ep4}" "${ep6}" "${port}" udp \
-        "${VPN_IFACE_WG:-wg-liltress}" "${has_ipv6}" 0 "${brand}"
-    finish_vpn_import "${work}" "${name}" "${pinned}" wireguard
-}
-
-install_vpn_wireguard() {
-    local name="$1" src="$2" brand="${3:-}" work
-    local peers has_private has_public endpoint_line host port
-    local ep4 ep6
-    local -a rows=() header=() pair=()
-    check_vpn_import_name "${name}" || return 1
-    [[ -f "${src}" ]] || {
-        record_vpn_log import "${name}" fail "missing $(basename -- "${src}")"
-        log_error "${INSTALL_WATCHER:-BASH}" "vpn.import.missing" "${name}" "$(basename -- "${src}")"
-        return 1
-    }
-    work="$(mktemp -d "$(get_vpn_home)/.import.XXXXXX")"
-    chmod 700 "${work}"
-    cp -a "${src}" "${work}/source"
-    chmod 600 "${work}/source"
-    mapfile -t header < <(read_vpn_wg_header "${work}/source" "$(get_vpn_private_field)")
-    peers="${header[0]}"
-    has_private="${header[1]}"
-    has_public="${header[2]}"
-    endpoint_line="${header[3]}"
-    require_vpn_wg_peer "${work}" "${name}" "${peers}" || return 1
-    collect_vpn_wg_gaps "${work}" "${name}" "${has_private}" "${has_public}" "${endpoint_line}" || return 1
-    require_vpn_wg_endpoint "${work}" "${name}" "${endpoint_line}" || return 1
-    mapfile -t rows < <(list_vpn_host_rows "${host}")
-    log_vpn_import_dns "${work}" "${name}" "${host}" "${#rows[@]}"
-    mapfile -t pair < <(read_vpn_address_lists "${rows[@]}")
-    ep4="${pair[0]}"
-    ep6="${pair[1]}"
-    apply_vpn_wg_import "${work}" "${name}" "${brand}" "${port}" "${ep4}" "${ep6}"
+check_vpn_addr_v6() {
+    local addr="${1%%/*}"
+    [[ "${addr}" == *:* ]] || return 1
+    check_vpn_v6_cidr "${addr}" "fe80::/10" && return 1
+    check_vpn_v6_cidr "${addr}" "::1/128" && return 1
+    return 0
 }
 
 # Each comma-separated address is printed on its own row.
@@ -352,12 +301,14 @@ list_vpn_wg_addresses() {
     done <"${file}"
 }
 
-check_vpn_addr_v6() {
-    local addr="${1%%/*}"
-    [[ "${addr}" == *:* ]] || return 1
-    check_vpn_v6_cidr "${addr}" "fe80::/10" && return 1
-    check_vpn_v6_cidr "${addr}" "::1/128" && return 1
-    return 0
+read_vpn_wg_has_ipv6() {
+    local file="$1" address has_ipv6=0
+    while IFS= read -r address; do
+        if check_vpn_addr_v6 "${address}"; then
+            has_ipv6=1
+        fi
+    done < <(list_vpn_wg_addresses "${file}")
+    printf '%s\n' "${has_ipv6}"
 }
 
 finish_vpn_wg_section() {
@@ -439,6 +390,55 @@ write_vpn_wg_runtime() {
     done <"${src}"
     finish_vpn_wg_section "${dest}" "${endpoint}" "${section}" \
         "${wrote_table}" "${wrote_allowed}" "${wrote_endpoint}"
+}
+
+apply_vpn_wg_import() {
+    local work="$1" name="$2" brand="$3" port="$4" ep4="$5" ep6="$6"
+    local pinned chosen has_ipv6
+    if [[ -n "${ep4}" ]]; then
+        chosen="${ep4%% *}:${port}"
+        pinned="${ep4%% *}"
+    else
+        chosen="[${ep6%% *}]:${port}"
+        pinned="${ep6%% *}"
+    fi
+    write_vpn_wg_runtime "${work}/source" "${work}/runtime" "${chosen}"
+    chmod 600 "${work}/runtime"
+    has_ipv6="$(read_vpn_wg_has_ipv6 "${work}/runtime")"
+    write_vpn_meta "${work}" wireguard "${ep4}" "${ep6}" "${port}" udp \
+        "${VPN_IFACE_WG:-wg-liltress}" "${has_ipv6}" 0 "${brand}"
+    finish_vpn_import "${work}" "${name}" "${pinned}" wireguard
+}
+
+install_vpn_wireguard() {
+    local name="$1" src="$2" brand="${3:-}" work
+    local peers has_private has_public endpoint_line host port
+    local ep4 ep6
+    local -a rows=() header=() pair=()
+    check_vpn_import_name "${name}" || return 1
+    [[ -f "${src}" ]] || {
+        record_vpn_log import "${name}" fail "missing $(basename -- "${src}")"
+        log_error "${INSTALL_WATCHER:-BASH}" "vpn.import.missing" "${name}" "$(basename -- "${src}")"
+        return 1
+    }
+    work="$(mktemp -d "$(get_vpn_home)/.import.XXXXXX")"
+    chmod 700 "${work}"
+    cp -a "${src}" "${work}/source"
+    chmod 600 "${work}/source"
+    mapfile -t header < <(read_vpn_wg_header "${work}/source" "$(get_vpn_private_field)")
+    peers="${header[0]}"
+    has_private="${header[1]}"
+    has_public="${header[2]}"
+    endpoint_line="${header[3]}"
+    require_vpn_wg_peer "${work}" "${name}" "${peers}" || return 1
+    collect_vpn_wg_gaps "${work}" "${name}" "${has_private}" "${has_public}" "${endpoint_line}" || return 1
+    require_vpn_wg_endpoint "${work}" "${name}" "${endpoint_line}" || return 1
+    mapfile -t rows < <(list_vpn_host_rows "${host}")
+    log_vpn_import_dns "${work}" "${name}" "${host}" "${#rows[@]}"
+    mapfile -t pair < <(read_vpn_address_lists "${rows[@]}")
+    ep4="${pair[0]}"
+    ep6="${pair[1]}"
+    apply_vpn_wg_import "${work}" "${name}" "${brand}" "${port}" "${ep4}" "${ep6}"
 }
 
 get_vpn_ovpn_token() {

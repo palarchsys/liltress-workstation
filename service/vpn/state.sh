@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/state.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,9 +12,6 @@
 # Note       : Installed resolvers are restarted after a flush.
 # -----------------------------------------------------------------------------
 
-
-# shellcheck disable=SC1091
-source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../core/boot/python.sh"
 
 get_vpn_state_path() {
     printf '%s/vpn.json\n' "$(get_vpn_home)"
@@ -164,3 +161,6 @@ restart_vpn_services() {
     fi
     log_vpn_service_restart
 }
+
+# shellcheck disable=SC1091
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../core/boot/python.sh"

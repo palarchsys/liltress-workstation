@@ -13,23 +13,16 @@
 # -----------------------------------------------------------------------------
 
 
-workstation_configure_run_01_check() {
-    set -euo pipefail
-    INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
-    export INSTALL_WATCHER
-
-    DIR_SCRIPT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-    # shellcheck disable=SC1091
-    source "${DIR_SCRIPT}/script/config/check.sh"
-    # shellcheck disable=SC1091
-    source "${DIR_SCRIPT}/script/config/common.sh"
-    # shellcheck disable=SC1091
-    source "${DIR_SCRIPT}/core/boot/lib.sh"
-
-}
-
 show_usage() {
     printf '%s\n' "$(get_text configure.usage.workstation)"
+}
+
+# These kinds are typed twice, in clear.
+prompt_needs_confirm() {
+    case "$1" in
+        pro_token | secret | tailscale) return 0 ;;
+    esac
+    return 1
 }
 
 # A secret is typed twice, in clear. An empty entry keeps the saved text.
@@ -82,14 +75,6 @@ check_prompt_value() {
     esac
 }
 
-# These kinds are typed twice, in clear.
-prompt_needs_confirm() {
-    case "$1" in
-        pro_token | secret | tailscale) return 0 ;;
-    esac
-    return 1
-}
-
 prompt() {
     local field_name="$1" field_label="$2" field_example="$3" field_default="$4" field_kind="$5" field_hint="$6"
     local value="" attempt current=""
@@ -109,6 +94,65 @@ prompt() {
         log_warn "${INSTALL_WATCHER}" "configure.script.warn.2" "${field_hint}"
     done
     log_error "${INSTALL_WATCHER}" "configure.three-attempts-without-an-accepted-answer-exampl" "${field_label}" "${field_example}"
+}
+
+check_smtp_probe() {
+    local out="" rc=0 safe=""
+    if ! command -v swaks >/dev/null 2>&1; then
+        log_info "${INSTALL_WATCHER}" "configure.installation-of-swaks-for-the-attempt-of-send"
+        run_silent_apt "${INSTALL_WATCHER}" "install -y swaks" "configure.script.error.5"
+    fi
+    out="$(swaks \
+        --to "${POSTFIX_MAIL_ADDRESS}" \
+        --from "${POSTFIX_MAIL_ADDRESS}" \
+        --server "${POSTFIX_MAIL_SMTP}" \
+        --auth LOGIN \
+        --auth-user "${POSTFIX_SMTP_LOGIN}" \
+        --auth-password "${POSTFIX_MAIL_PASSWORD}" \
+        --tls \
+        --timeout 25 \
+        2>&1)" || rc=$?
+    safe="${out//${POSTFIX_MAIL_PASSWORD}/$(get_text mail.redacted)}"
+    if [[ "${rc}" -eq 0 ]] && printf '%s\n' "${safe}" | grep -qE '(^|[^0-9])250([^0-9]|$)'; then
+        return 0
+    fi
+    echo ""
+    log_warn "${INSTALL_WATCHER}" "configure.the-data-email-are-not-good"
+    printf '%s\n' "${safe}" | tail -n 12 >&2
+    return 1
+}
+
+ask_smtp_values() {
+    clear_mail
+    ask_smtp_host
+    ask_smtp_login
+    ask_smtp_secret
+    ask_smtp_from
+    WATCHDOG_MAIL="${POSTFIX_MAIL_ADDRESS}"
+    log_info "${INSTALL_WATCHER}" "configure.attempt-of-send-swaks-checks-server-login-passwo"
+    if check_smtp_probe; then
+        MAIL_ALERTS=1
+        log_success "${INSTALL_WATCHER}" "configure.attempt-of-send-accepted"
+        return 0
+    fi
+    clear_mail
+    log_info "${INSTALL_WATCHER}" "configure.return-to-the-choice-of-the-alerts"
+    return 1
+}
+
+workstation_configure_run_01_check() {
+    set -euo pipefail
+    INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
+    export INSTALL_WATCHER
+
+    DIR_SCRIPT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+    # shellcheck disable=SC1091
+    source "${DIR_SCRIPT}/script/config/check.sh"
+    # shellcheck disable=SC1091
+    source "${DIR_SCRIPT}/script/config/common.sh"
+    # shellcheck disable=SC1091
+    source "${DIR_SCRIPT}/core/boot/lib.sh"
+
 }
 
 workstation_configure_run_02_read() {
@@ -175,50 +219,6 @@ workstation_configure_run_04_load() {
     unset asked_language
 }
 
-check_smtp_probe() {
-    local out="" rc=0 safe=""
-    if ! command -v swaks >/dev/null 2>&1; then
-        log_info "${INSTALL_WATCHER}" "configure.installation-of-swaks-for-the-attempt-of-send"
-        run_silent_apt "${INSTALL_WATCHER}" "install -y swaks" "configure.script.error.5"
-    fi
-    out="$(swaks \
-        --to "${POSTFIX_MAIL_ADDRESS}" \
-        --from "${POSTFIX_MAIL_ADDRESS}" \
-        --server "${POSTFIX_MAIL_SMTP}" \
-        --auth LOGIN \
-        --auth-user "${POSTFIX_SMTP_LOGIN}" \
-        --auth-password "${POSTFIX_MAIL_PASSWORD}" \
-        --tls \
-        --timeout 25 \
-        2>&1)" || rc=$?
-    safe="${out//${POSTFIX_MAIL_PASSWORD}/$(get_text mail.redacted)}"
-    if [[ "${rc}" -eq 0 ]] && printf '%s\n' "${safe}" | grep -qE '(^|[^0-9])250([^0-9]|$)'; then
-        return 0
-    fi
-    echo ""
-    log_warn "${INSTALL_WATCHER}" "configure.the-data-email-are-not-good"
-    printf '%s\n' "${safe}" | tail -n 12 >&2
-    return 1
-}
-
-ask_smtp_values() {
-    clear_mail
-    ask_smtp_host
-    ask_smtp_login
-    ask_smtp_secret
-    ask_smtp_from
-    WATCHDOG_MAIL="${POSTFIX_MAIL_ADDRESS}"
-    log_info "${INSTALL_WATCHER}" "configure.attempt-of-send-swaks-checks-server-login-passwo"
-    if check_smtp_probe; then
-        MAIL_ALERTS=1
-        log_success "${INSTALL_WATCHER}" "configure.attempt-of-send-accepted"
-        return 0
-    fi
-    clear_mail
-    log_info "${INSTALL_WATCHER}" "configure.return-to-the-choice-of-the-alerts"
-    return 1
-}
-
 workstation_configure_run_06_get() {
     set_step_visible "$(get_text configure.enable-the-alerts-by-emails-y-n)"
     begin_step_tree "$(get_text configure.enable-the-alerts-by-emails-y-n)"
@@ -266,19 +266,26 @@ workstation_configure_run_07_pass() {
     show_section_close
     exec bash "${DIR_SCRIPT}/script/run.sh"
 }
-workstation_configure_run_01_check "$@"
-workstation_configure_run_02_read "$@"
-if [[ "${1:-}" == "--check" ]]; then
-    read_language_file "${DIR_SCRIPT}/config/global.conf"
-    log_info "${INSTALL_WATCHER}" "configure.configuration-check"
-    if require_prepared_config "${DIR_SCRIPT}"; then
-        log_success "${INSTALL_WATCHER}" "configure.configuration-conforms"
-        exit 0
+
+workstation_configure_run() {
+    workstation_configure_run_01_check "$@"
+    workstation_configure_run_02_read "$@"
+    if [[ "${1:-}" == "--check" ]]; then
+        read_language_file "${DIR_SCRIPT}/config/global.conf"
+        log_info "${INSTALL_WATCHER}" "configure.configuration-check"
+        if require_prepared_config "${DIR_SCRIPT}"; then
+            log_success "${INSTALL_WATCHER}" "configure.configuration-conforms"
+            exit 0
+        fi
+        exit 1
     fi
-    exit 1
-fi
-workstation_configure_run_03_read "$@"
-ask_language
+    workstation_configure_run_03_read "$@"
+    ask_language
+    workstation_configure_run_04_load "$@"
+    workstation_configure_run_05_prompt "$@"
+    workstation_configure_run_06_get "$@"
+    workstation_configure_run_07_pass "$@"
+}
 
 workstation_configure_run_05_prompt() {
     if [[ -f "${DIR_SCRIPT}/config/secrets.conf" ]]; then
@@ -350,7 +357,5 @@ ask_smtp_from() {
         email \
         "$(get_text configure.enter-the-address-email-sender)"
 }
-workstation_configure_run_04_load "$@"
-workstation_configure_run_05_prompt "$@"
-workstation_configure_run_06_get "$@"
-workstation_configure_run_07_pass "$@"
+
+workstation_configure_run "$@"
