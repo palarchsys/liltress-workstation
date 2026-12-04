@@ -1,25 +1,25 @@
 {
   "chkrootkit": [
     {
-      "id": "chkrootkit-review-01",
-      "category": "review",
+      "id": "chkrootkit-drift-01",
+      "category": "drift",
       "action": "refresh-db",
       "when": "immediate"
     },
     {
-      "id": "chkrootkit-review-02",
-      "category": "review",
+      "id": "chkrootkit-infected-01",
+      "category": "infected",
       "action": "quarantine",
       "when": "immediate"
     },
     {
-      "id": "chkrootkit-review-03",
-      "category": "review",
+      "id": "chkrootkit-changed-01",
+      "category": "changed",
       "action": "reinstall",
       "when": "propose"
     },
     {
-      "id": "chkrootkit-review-04",
+      "id": "chkrootkit-review-01",
       "category": "review",
       "action": "review",
       "when": "propose"

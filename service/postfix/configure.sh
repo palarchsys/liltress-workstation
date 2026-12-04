@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/postfix/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-postfix_configure_01_run_01_record() {
+postfix_configure_run_01_record() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
     export INSTALL_WATCHER INSTALL_DIRECTORY
@@ -47,7 +47,7 @@ postfix_configure_01_run_01_record() {
     log_success "${INSTALL_WATCHER}" "configure.card-sasl-saved-reading-root-only"
 }
 
-postfix_configure_01_run_02_apply() {
+postfix_configure_run_02_apply() {
     log_info "${INSTALL_WATCHER}" "configure.configuration-of-the-name-of-mail"
     printf '%s\n' "$(hostname -f)" >/etc/mailname
     chmod 644 /etc/mailname
@@ -66,9 +66,9 @@ postfix_configure_01_run_02_apply() {
     ask_install_test_mail
 }
 
-postfix_configure_01_run_03_run() {
-    postfix_configure_01_run_01_record "$@"
-    postfix_configure_01_run_02_apply "$@"
+postfix_configure_run() {
+    postfix_configure_run_01_record "$@"
+    postfix_configure_run_02_apply "$@"
 }
 
-postfix_configure_01_run_03_run "$@"
+postfix_configure_run "$@"

@@ -1,5 +1,5 @@
 {
-  "category": ["infected", "changed", "warning", "blocked", "review"],
+  "category": ["infected", "changed", "blocked", "drift", "review"],
   "action": ["quarantine", "hold-ip", "refresh-db", "reinstall", "review"],
   "when": ["immediate", "propose"]
 }

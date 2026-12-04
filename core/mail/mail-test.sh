@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/mail/mail-test.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-mail_test_mail_01_run_01_run() {
+mail_test_mail_run_01_run() {
     set -euo pipefail
     script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     for candidate in \
@@ -136,7 +136,7 @@ send_mail_test() {
     deliver_mail_test "${base}"
 }
 
-mail_test_mail_01_run_02_read() {
+mail_test_mail_run_02_read() {
     if [[ "$(basename -- "${script_directory}")" == "bin" ]]; then
         base="$(dirname -- "${script_directory}")"
     else
@@ -156,6 +156,6 @@ mail_test_mail_01_run_02_read() {
     send_mail_test
 }
 
-mail_test_mail_01_run_01_run "$@"
+mail_test_mail_run_01_run "$@"
 
-mail_test_mail_01_run_02_read "$@"
+mail_test_mail_run_02_read "$@"

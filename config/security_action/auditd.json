@@ -1,13 +1,13 @@
 {
   "auditd": [
     {
-      "id": "auditd-review-01",
-      "category": "review",
+      "id": "auditd-changed-01",
+      "category": "changed",
       "action": "reinstall",
       "when": "propose"
     },
     {
-      "id": "auditd-review-02",
+      "id": "auditd-review-01",
       "category": "review",
       "action": "review",
       "when": "propose"

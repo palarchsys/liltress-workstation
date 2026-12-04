@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/chkrootkit-false-positive.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-chkrootkit_fp_verify_01_run_01_load() {
+chkrootkit_fp_verify_run_01_load() {
     set +e
     _text_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     _text_hops=0
@@ -43,7 +43,7 @@ chkrootkit_fp_verify_01_run_01_load() {
     load_installed_text
 }
 
-chkrootkit_fp_verify_01_run_02_get() {
+chkrootkit_fp_verify_run_02_get() {
     if [[ "${EUID}" -ne 0 ]]; then
         echo "$(get_text log.run-this-script-with-sudo-sudo-bash-verify-chkro)" >&2
         exit 1
@@ -78,7 +78,7 @@ chkrootkit_fp_verify_01_run_02_get() {
     fi
 }
 
-chkrootkit_fp_verify_01_run_03_get() {
+chkrootkit_fp_verify_run_03_get() {
     {
         echo
         echo "$(get_text log.end)"
@@ -89,10 +89,10 @@ chkrootkit_fp_verify_01_run_03_get() {
     exit 0
 }
 
-chkrootkit_fp_verify_01_run_04_run() {
-    chkrootkit_fp_verify_01_run_01_load "$@"
-    chkrootkit_fp_verify_01_run_02_get "$@"
-    chkrootkit_fp_verify_01_run_03_get "$@"
+chkrootkit_fp_verify_run() {
+    chkrootkit_fp_verify_run_01_load "$@"
+    chkrootkit_fp_verify_run_02_get "$@"
+    chkrootkit_fp_verify_run_03_get "$@"
 }
 
-chkrootkit_fp_verify_01_run_04_run "$@"
+chkrootkit_fp_verify_run "$@"

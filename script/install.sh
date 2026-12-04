@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/install.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -13,7 +13,7 @@
 # -----------------------------------------------------------------------------
 
 
-product_install_01_run_01_get() {
+product_install_run_01_get() {
     set -euo pipefail
 
     INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
@@ -38,7 +38,7 @@ check_install_root() {
     [[ -n "${INSTALL_ROOT}" && "${INSTALL_ROOT}" == /opt/* && "${INSTALL_ROOT}" != "/opt" && "${INSTALL_ROOT}" != "/" && "${INSTALL_ROOT}" != *..* && "${INSTALL_ROOT}" != *[[:space:]]* ]]
 }
 
-product_install_01_run_02_check() {
+product_install_run_02_check() {
     if ! check_install_root; then
         if declare -F get_text >/dev/null 2>&1; then
             printf '%s\n' "$(get_text install.root-of-install-rejected "${INSTALL_ROOT}")" >&2
@@ -220,7 +220,7 @@ run_launch_configurator() {
     exec bash "${INSTALL_ROOT}/script/configure.sh"
 }
 
-product_install_01_run_03_write() {
+product_install_run_03_write() {
     mkdir -p "${INSTALL_ROOT}"
     write_prepared_files "${INSTALL_ROOT}"
     write_saved_scan_skip "${INSTALL_ROOT}"
@@ -259,7 +259,7 @@ product_install_01_run_03_write() {
     trap 'rm -rf "$tmp"' EXIT
 }
 
-product_install_01_run_04_read() {
+product_install_run_04_read() {
     rm -rf "${INSTALL_ROOT:?}/src"
     chmod 755 "${INSTALL_ROOT}/liltress"
     INSTALL_DIRECTORY="${INSTALL_ROOT}" bash -c '
@@ -287,7 +287,7 @@ product_install_01_run_04_read() {
     fi
     run_launch_configurator
 }
-product_install_01_run_01_get "$@"
-product_install_01_run_02_check "$@"
-product_install_01_run_03_write "$@"
-product_install_01_run_04_read "$@"
+product_install_run_01_get "$@"
+product_install_run_02_check "$@"
+product_install_run_03_write "$@"
+product_install_run_04_read "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-vpn_configure_01_run_01_run() {
+vpn_configure_run_01_run() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
     export INSTALL_WATCHER INSTALL_DIRECTORY
@@ -42,7 +42,7 @@ render_vpn_unit() {
     chmod 644 "${dest}"
 }
 
-vpn_configure_01_run_02_get() {
+vpn_configure_run_02_get() {
     home="$(get_vpn_home)"
     install -d -m 755 "${home}"
     install -d -m 700 "${home}/wireguard" "${home}/openvpn"
@@ -76,6 +76,6 @@ vpn_configure_01_run_02_get() {
     log_success "${INSTALL_WATCHER}" "vpn.configure.ok"
 }
 
-vpn_configure_01_run_01_run "$@"
+vpn_configure_run_01_run "$@"
 
-vpn_configure_01_run_02_get "$@"
+vpn_configure_run_02_get "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/workstation.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -41,7 +41,7 @@ report_warn() {
     echo "- WARN  $*" >>"${REPORT}"
 }
 
-workstation_verify_01_check_01_get() {
+workstation_verify_check_01_get() {
     mkdir -p "$(dirname "${REPORT}")"
     {
         echo "$(get_text log.liltress-workstation-check-workstation)"
@@ -78,7 +78,7 @@ check_verify_compilers() {
     done
 }
 
-workstation_verify_01_check_02_report() {
+workstation_verify_check_02_report() {
     if [[ -z "${user_hash}" || "${user_hash}" == "!" || "${user_hash}" == "*" ]]; then
         report_fail "compte ${CURRENT_USER} sans mot de passe utilisable"
     else
@@ -107,7 +107,7 @@ check_verify_ssh_forwarding() {
     fi
 }
 
-workstation_verify_01_check_03_report() {
+workstation_verify_check_03_report() {
     if [[ "${root_login}" == "no" ]]; then
         report_pass "PermitRootLogin no"
     else
@@ -139,7 +139,7 @@ workstation_verify_01_check_03_report() {
     fi
 }
 
-workstation_verify_01_check_04_report() {
+workstation_verify_check_04_report() {
     ufw_rules="$(LANG=C LC_ALL=C LANGUAGE=C ufw status 2>/dev/null || true)"
     if grep -qF 'OpenSSH via Tailscale only' <<<"${ufw_rules}"; then
         report_pass "SSH ouvert seulement via Tailscale"
@@ -161,7 +161,7 @@ workstation_verify_01_check_04_report() {
     fi
 }
 
-workstation_verify_01_check_05_report() {
+workstation_verify_check_05_report() {
     if [[ "$(sysctl -n kernel.yama.ptrace_scope 2>/dev/null || echo missing)" == "1" ]]; then
         report_pass "ptrace_scope=1"
     else
@@ -176,7 +176,7 @@ workstation_verify_01_check_05_report() {
     fi
 }
 
-workstation_verify_01_check_06_report() {
+workstation_verify_check_06_report() {
     if [[ -n "$(sysctl -n kernel.unprivileged_userns_clone 2>/dev/null || true)" &&
     "$(sysctl -n kernel.unprivileged_userns_clone 2>/dev/null || echo 1)" == "0" ]]; then
         report_fail "unprivileged_userns_clone=0"
@@ -206,7 +206,7 @@ check_verify_ufw_forward() {
     fi
 }
 
-workstation_verify_01_check_07_report() {
+workstation_verify_check_07_report() {
     if [[ -f /etc/sudoers.d/liltress-workstation-umask ]] \
         && visudo -cf /etc/sudoers.d/liltress-workstation-umask >/dev/null \
         && grep -q 'umask_override' /etc/sudoers.d/liltress-workstation-umask; then
@@ -224,7 +224,7 @@ workstation_verify_01_check_07_report() {
     check_verify_ufw_forward
 }
 
-workstation_verify_01_check_08_report() {
+workstation_verify_check_08_report() {
     if [[ "${MAIL_ALERTS:-0}" == "1" ]]; then
         if systemctl is-active --quiet postfix; then
             report_pass "Postfix actif"
@@ -248,7 +248,7 @@ workstation_verify_01_check_08_report() {
 
 }
 
-workstation_verify_01_check_09_report() {
+workstation_verify_check_09_report() {
     for svc in apparmor fail2ban auditd clamav-daemon clamav-freshclam unattended-upgrades unbound; do
         if systemctl is-enabled --quiet "${svc}" 2>/dev/null || systemctl is-active --quiet "${svc}" 2>/dev/null; then
             report_pass "service ${svc} enabled/active"
@@ -265,7 +265,7 @@ workstation_verify_01_check_09_report() {
     fi
 }
 
-workstation_verify_01_check_10_report() {
+workstation_verify_check_10_report() {
     if systemctl is-enabled --quiet w-boot-chain.timer 2>/dev/null; then
         report_pass "chaîne de sécurité au démarrage"
     else
@@ -284,7 +284,7 @@ workstation_verify_01_check_10_report() {
     boot_bin="${CONFIG_BASE_DIRECTORY}/service/cron/watchdogs/boot-scan.sh"
 }
 
-workstation_verify_01_check_11_arm() {
+workstation_verify_check_11_arm() {
     if [[ -f "${boot_bin}" ]] \
         && grep -q 'chain-periodic.sh' "${boot_bin}" \
         && grep -q 'arm-onaccess.sh' "${boot_bin}" \
@@ -297,7 +297,7 @@ workstation_verify_01_check_11_arm() {
     clam_conf="/etc/clamav/clamd.conf"
 }
 
-workstation_verify_01_check_12_report() {
+workstation_verify_check_12_report() {
     if [[ -f "${clam_conf}" ]] \
         && grep -q '^OnAccessIncludePath /tmp$' "${clam_conf}" \
         && grep -q '^OnAccessIncludePath /var/tmp$' "${clam_conf}" \
@@ -310,7 +310,7 @@ workstation_verify_01_check_12_report() {
     fi
 }
 
-workstation_verify_01_check_13_report() {
+workstation_verify_check_13_report() {
     if [[ -f "${clam_conf}" ]] \
         && grep -q '/var/lib/clamav/quarantine' "${clam_conf}" \
         && grep -q '/var/lib/clamav/tmp' "${clam_conf}" \
@@ -334,7 +334,7 @@ check_onaccess_mounts() {
     fi
 }
 
-workstation_verify_01_check_14_check() {
+workstation_verify_check_14_check() {
     if [[ "${ONACCESS_MOUNTS}" == "1" ]]; then
         check_onaccess_mounts
         if [[ "${mount_ok}" == "1" ]]; then
@@ -350,7 +350,7 @@ workstation_verify_01_check_14_check() {
     fi
 }
 
-workstation_verify_01_check_15_report() {
+workstation_verify_check_15_report() {
     # shellcheck disable=SC1091
     source "${INSTALL_DIRECTORY}/config/service/ufw/egress.conf"
     response="${CONFIG_BASE_DIRECTORY}/service/cron/watchdogs/clamav-response.sh"
@@ -370,7 +370,7 @@ workstation_verify_01_check_15_report() {
     fi
 }
 
-workstation_verify_01_check_16_list() {
+workstation_verify_check_16_list() {
     if command -v cscli >/dev/null 2>&1; then
         crowd_list="$(cscli collections list 2>/dev/null || true)"
         for crowd_name in crowdsecurity/linux crowdsecurity/sshd crowdsecurity/postfix; do
@@ -394,7 +394,7 @@ workstation_verify_01_check_16_list() {
     usb_hub='allow with-interface equals { 09:*:* }'
 }
 
-workstation_verify_01_check_17_report() {
+workstation_verify_check_17_report() {
     if [[ ! -f "${usb_rules}" ]] || ! grep -qF "${usb_hid}" "${usb_rules}"; then
         report_warn "USBGuard sans autorisation clavier et souris"
     elif ! systemctl is-active --quiet usbguard; then
@@ -420,7 +420,7 @@ check_verify_unbound_public() {
     fi
 }
 
-workstation_verify_01_check_18_report() {
+workstation_verify_check_18_report() {
     if systemctl is-enabled --quiet unbound 2>/dev/null && systemctl is-active --quiet unbound; then
         report_pass "Unbound actif au démarrage"
     else
@@ -444,7 +444,7 @@ workstation_verify_01_check_18_report() {
     check_verify_unbound_public
 }
 
-workstation_verify_01_check_19_report() {
+workstation_verify_check_19_report() {
     if grep -q '^DNS=127.0.0.1' /etc/systemd/resolved.conf.d/90-liltress-workstation.conf 2>/dev/null; then
         report_pass "systemd-resolved pointe vers Unbound"
     else
@@ -464,7 +464,7 @@ check_verify_pro_services() {
     done
 }
 
-workstation_verify_01_check_20_report() {
+workstation_verify_check_20_report() {
     if ! command -v pro >/dev/null 2>&1; then
         report_fail "ubuntu-pro-client absent"
     elif check_ubuntu_pro; then
@@ -495,7 +495,7 @@ workstation_verify_01_check_20_report() {
 
 }
 
-workstation_verify_01_check_21_report() {
+workstation_verify_check_21_report() {
     if command -v lynis >/dev/null 2>&1; then
         report_pass "lynis installé"
         if [[ -f /etc/lynis/custom.prf ]]; then
@@ -520,7 +520,7 @@ workstation_verify_01_check_21_report() {
     fi
 }
 
-workstation_verify_01_check_22_report() {
+workstation_verify_check_22_report() {
     if command -v mokutil >/dev/null 2>&1 && mokutil --sb-state 2>/dev/null | grep -qi 'SecureBoot enabled'; then
         report_pass "Secure Boot actif"
     else
@@ -556,7 +556,7 @@ workstation_verify_01_check_22_report() {
 
 }
 
-workstation_verify_01_check_23_get() {
+workstation_verify_check_23_get() {
     {
         echo
         echo "$(get_text log.total)"
@@ -584,30 +584,30 @@ EOF
     fi
 }
 
-run_workstation_checks() {
-    workstation_verify_01_check_01_get
-    workstation_verify_01_check_02_report
-    workstation_verify_01_check_03_report
-    workstation_verify_01_check_04_report
-    workstation_verify_01_check_05_report
-    workstation_verify_01_check_06_report
-    workstation_verify_01_check_07_report
-    workstation_verify_01_check_08_report
-    workstation_verify_01_check_09_report
-    workstation_verify_01_check_10_report
-    workstation_verify_01_check_11_arm
-    workstation_verify_01_check_12_report
-    workstation_verify_01_check_13_report
-    workstation_verify_01_check_14_check
-    workstation_verify_01_check_15_report
-    workstation_verify_01_check_16_list
-    workstation_verify_01_check_17_report
-    workstation_verify_01_check_18_report
-    workstation_verify_01_check_19_report
-    workstation_verify_01_check_20_report
-    workstation_verify_01_check_21_report
-    workstation_verify_01_check_22_report
-    workstation_verify_01_check_23_get
+workstation_verify_check() {
+    workstation_verify_check_01_get
+    workstation_verify_check_02_report
+    workstation_verify_check_03_report
+    workstation_verify_check_04_report
+    workstation_verify_check_05_report
+    workstation_verify_check_06_report
+    workstation_verify_check_07_report
+    workstation_verify_check_08_report
+    workstation_verify_check_09_report
+    workstation_verify_check_10_report
+    workstation_verify_check_11_arm
+    workstation_verify_check_12_report
+    workstation_verify_check_13_report
+    workstation_verify_check_14_check
+    workstation_verify_check_15_report
+    workstation_verify_check_16_list
+    workstation_verify_check_17_report
+    workstation_verify_check_18_report
+    workstation_verify_check_19_report
+    workstation_verify_check_20_report
+    workstation_verify_check_21_report
+    workstation_verify_check_22_report
+    workstation_verify_check_23_get
 }
 require_root
 get_current_user
@@ -619,4 +619,4 @@ FAIL=0
 WARNN=0
 REPORT="${INSTALL_LOG_DIR:-.}/verify-report-WORKSTATION-$(date +%Y%m%d-%H%M%S).md"
 
-run_workstation_checks
+workstation_verify_check

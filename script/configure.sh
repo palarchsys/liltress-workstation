@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -13,7 +13,7 @@
 # -----------------------------------------------------------------------------
 
 
-workstation_configure_01_run_01_check() {
+workstation_configure_run_01_check() {
     set -euo pipefail
     INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
     export INSTALL_WATCHER
@@ -111,7 +111,7 @@ prompt() {
     log_error "${INSTALL_WATCHER}" "configure.three-attempts-without-an-accepted-answer-exampl" "${field_label}" "${field_example}"
 }
 
-workstation_configure_01_run_02_read() {
+workstation_configure_run_02_read() {
     if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
         read_language_file "${DIR_SCRIPT}/config/global.conf"
         show_usage
@@ -120,7 +120,7 @@ workstation_configure_01_run_02_read() {
 
 }
 
-workstation_configure_01_run_03_read() {
+workstation_configure_run_03_read() {
     if [[ -n "${1:-}" || $# -gt 0 ]]; then
         read_language_file "${DIR_SCRIPT}/config/global.conf"
         show_usage >&2
@@ -140,7 +140,7 @@ workstation_configure_01_run_03_read() {
 
 }
 
-workstation_configure_01_run_04_load() {
+workstation_configure_run_04_load() {
     asked_language="${LANGUAGE}"
 
     set_config_default
@@ -219,7 +219,7 @@ ask_smtp_values() {
     return 1
 }
 
-workstation_configure_01_run_06_get() {
+workstation_configure_run_06_get() {
     set_step_visible "$(get_text configure.enable-the-alerts-by-emails-y-n)"
     begin_step_tree "$(get_text configure.enable-the-alerts-by-emails-y-n)"
     log_info "${INSTALL_WATCHER}" "configure.enable-the-alerts-by-emails-y-n"
@@ -256,7 +256,7 @@ workstation_configure_01_run_06_get() {
 
 }
 
-workstation_configure_01_run_07_pass() {
+workstation_configure_run_07_pass() {
     if ! require_prepared_config "${DIR_SCRIPT}"; then
         log_error "${INSTALL_WATCHER}" "configure.the-files-written-pass-not-the-check"
     fi
@@ -266,8 +266,8 @@ workstation_configure_01_run_07_pass() {
     show_section_close
     exec bash "${DIR_SCRIPT}/script/run.sh"
 }
-workstation_configure_01_run_01_check "$@"
-workstation_configure_01_run_02_read "$@"
+workstation_configure_run_01_check "$@"
+workstation_configure_run_02_read "$@"
 if [[ "${1:-}" == "--check" ]]; then
     read_language_file "${DIR_SCRIPT}/config/global.conf"
     log_info "${INSTALL_WATCHER}" "configure.configuration-check"
@@ -277,10 +277,10 @@ if [[ "${1:-}" == "--check" ]]; then
     fi
     exit 1
 fi
-workstation_configure_01_run_03_read "$@"
+workstation_configure_run_03_read "$@"
 ask_language
 
-workstation_configure_01_run_05_prompt() {
+workstation_configure_run_05_prompt() {
     if [[ -f "${DIR_SCRIPT}/config/secrets.conf" ]]; then
         set +u
         # shellcheck disable=SC1091
@@ -350,7 +350,7 @@ ask_smtp_from() {
         email \
         "$(get_text configure.enter-the-address-email-sender)"
 }
-workstation_configure_01_run_04_load "$@"
-workstation_configure_01_run_05_prompt "$@"
-workstation_configure_01_run_06_get "$@"
-workstation_configure_01_run_07_pass "$@"
+workstation_configure_run_04_load "$@"
+workstation_configure_run_05_prompt "$@"
+workstation_configure_run_06_get "$@"
+workstation_configure_run_07_pass "$@"

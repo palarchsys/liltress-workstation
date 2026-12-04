@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-usbguard.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,7 +11,7 @@
 # -----------------------------------------------------------------------------
 
 
-usbguard_scan_01_run_01_run() {
+usbguard_scan_run_01_run() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     if [[ -r "${HERE}/watchdog.conf" ]]; then
@@ -28,7 +28,7 @@ usbguard_scan_01_run_01_run() {
     fi
 }
 
-usbguard_scan_01_run_02_get() {
+usbguard_scan_run_02_get() {
     [[ "${USBGUARD_ENABLE:-1}" == "1" ]] || exit 0
     hits="$(journalctl -u usbguard --since "70 minutes ago" --no-pager 2>/dev/null | grep -Ei 'block|deny|reject' || true)"
     [[ -n "${hits}" ]] || exit 0
@@ -44,9 +44,9 @@ usbguard_scan_01_run_02_get() {
     exit 0
 }
 
-usbguard_scan_01_run_03_run() {
-    usbguard_scan_01_run_01_run "$@"
-    usbguard_scan_01_run_02_get "$@"
+usbguard_scan_run() {
+    usbguard_scan_run_01_run "$@"
+    usbguard_scan_run_02_get "$@"
 }
 
-usbguard_scan_01_run_03_run "$@"
+usbguard_scan_run "$@"

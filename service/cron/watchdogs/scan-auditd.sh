@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-auditd.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -112,7 +112,7 @@ finish_audit_window() {
     printf '%s\n' "$(get_text watchdog.no-execution-temporary)"
 }
 
-auditd_scan_01_run_01_get() {
+auditd_scan_run_01_get() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     if [[ -r "${HERE}/watchdog.conf" ]]; then
@@ -142,7 +142,7 @@ auditd_scan_01_run_01_get() {
     ausearch_bin="$(read_ausearch_bin || true)"
 }
 
-auditd_scan_01_run_02_get() {
+auditd_scan_run_02_get() {
     if [[ -z "${ausearch_bin}" ]]; then
         printf '%s\n' "$(get_text watchdog.ausearch-absent)"
         exit 0
@@ -162,9 +162,9 @@ auditd_scan_01_run_02_get() {
     exit 0
 }
 
-auditd_scan_01_run_03_run() {
-    auditd_scan_01_run_01_get "$@"
-    auditd_scan_01_run_02_get "$@"
+auditd_scan_run() {
+    auditd_scan_run_01_get "$@"
+    auditd_scan_run_02_get "$@"
 }
 
-auditd_scan_01_run_03_run "$@"
+auditd_scan_run "$@"

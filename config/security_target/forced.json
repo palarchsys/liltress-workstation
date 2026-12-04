@@ -32,43 +32,31 @@
     },
     {
       "id": "clamav-exclude-06",
-      "path": "proc",
+      "path": "/proc",
       "action": "exclude",
       "added": "2026-11-29"
     },
     {
       "id": "clamav-exclude-07",
-      "path": "sys",
+      "path": "/sys",
       "action": "exclude",
       "added": "2026-11-29"
     },
     {
       "id": "clamav-exclude-08",
-      "path": "dev",
+      "path": "/dev",
       "action": "exclude",
       "added": "2026-11-29"
     },
     {
       "id": "clamav-exclude-09",
-      "path": "var/lib/libvirt",
+      "path": "/var/lib/libvirt",
       "action": "exclude",
       "added": "2026-11-29"
     },
     {
       "id": "clamav-exclude-10",
-      "path": "var/lib/docker",
-      "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "clamav-exclude-11",
-      "path": "libvirt",
-      "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "clamav-exclude-12",
-      "path": "snap-private-tmp",
+      "path": "/var/lib/docker",
       "action": "exclude",
       "added": "2026-11-29"
     },
@@ -496,12 +484,6 @@
       "id": "auditd-include-15",
       "path": "/etc/systemd/system",
       "action": "include",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "auditd-exclude-01",
-      "path": "/media",
-      "action": "exclude",
       "added": "2026-11-29"
     }
   ],

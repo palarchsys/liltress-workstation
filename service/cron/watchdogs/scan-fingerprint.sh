@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-fingerprint.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -95,7 +95,7 @@ refresh_fingerprint_stamp() {
     log_success "${INSTALL_WATCHER:-BASH}" "watchdog.fingerprint-stored"
 }
 
-fingerprint_scan_01_run_01_run() {
+fingerprint_scan_run_01_run() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     if [[ -r "${HERE}/watchdog.conf" ]]; then
@@ -121,7 +121,7 @@ fingerprint_scan_01_run_01_run() {
     fi
 }
 
-fingerprint_scan_01_run_02_refresh() {
+fingerprint_scan_run_02_refresh() {
     if [[ "${1:-}" == "refresh" ]]; then
         refresh_fingerprint_stamp
         exit 0
@@ -154,7 +154,7 @@ fingerprint_scan_01_run_02_refresh() {
     TITLE="$(get_text alert.mail.integrity.title)"
 }
 
-fingerprint_scan_01_run_03_get() {
+fingerprint_scan_run_03_get() {
     if declare -F get_mail_service_label >/dev/null 2>&1; then
         MAIL_SERVICE="$(get_mail_service_label fingerprint)"
     else
@@ -166,10 +166,10 @@ fingerprint_scan_01_run_03_get() {
     exit 0
 }
 
-fingerprint_scan_01_run_04_run() {
-    fingerprint_scan_01_run_01_run "$@"
-    fingerprint_scan_01_run_02_refresh "$@"
-    fingerprint_scan_01_run_03_get "$@"
+fingerprint_scan_run() {
+    fingerprint_scan_run_01_run "$@"
+    fingerprint_scan_run_02_refresh "$@"
+    fingerprint_scan_run_03_get "$@"
 }
 
-fingerprint_scan_01_run_04_run "$@"
+fingerprint_scan_run "$@"

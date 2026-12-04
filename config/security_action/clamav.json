@@ -7,8 +7,8 @@
       "when": "immediate"
     },
     {
-      "id": "clamav-infected-02",
-      "category": "infected",
+      "id": "clamav-changed-01",
+      "category": "changed",
       "action": "reinstall",
       "when": "propose"
     },

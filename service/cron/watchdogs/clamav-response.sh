@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/clamav-response.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -40,7 +40,7 @@ read_logger_tag() {
     printf '%s\n' "${tag}"
 }
 
-clamav_response_watchdog_01_run_01_run() {
+clamav_response_watchdog_run_01_run() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     if [[ -r "${HERE}/watchdog.conf" ]]; then
@@ -64,7 +64,7 @@ clamav_response_watchdog_01_run_01_run() {
     fi
 }
 
-clamav_response_watchdog_01_run_02_read() {
+clamav_response_watchdog_run_02_read() {
     if [[ -f "${BASE}/cron/egress.conf" ]]; then
         # shellcheck disable=SC1091
         source "${BASE}/cron/egress.conf"
@@ -83,9 +83,9 @@ clamav_response_watchdog_01_run_02_read() {
     stored="inconnue"
 }
 
-clamav_response_watchdog_01_run_03_run() {
-    clamav_response_watchdog_01_run_01_run "$@"
-    clamav_response_watchdog_01_run_02_read "$@"
+clamav_response_watchdog_run_03_run() {
+    clamav_response_watchdog_run_01_run "$@"
+    clamav_response_watchdog_run_02_read "$@"
 }
 
 check_clamav_denied() {
@@ -257,7 +257,7 @@ apply_net_isolate() {
     arm_isolate_timer "${sec}"
 }
 
-clamav_response_watchdog_01_run_04_apply() {
+clamav_response_watchdog_run_04_apply() {
     apply_clamav_quarantine
     if declare -F record_quarantine_origin >/dev/null 2>&1; then
         case "${action_quarantine}" in
@@ -287,6 +287,6 @@ clamav_response_watchdog_01_run_04_apply() {
         "ClamAV ${virus} type=${kind_label} origine=${file} quarantaine=${stored} actions=${action_quarantine}"
 }
 
-clamav_response_watchdog_01_run_03_run "$@"
+clamav_response_watchdog_run_03_run "$@"
 
-clamav_response_watchdog_01_run_04_apply "$@"
+clamav_response_watchdog_run_04_apply "$@"

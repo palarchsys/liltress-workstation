@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/reboot-notice.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-reboot_notice_watchdog_01_run_01_arm() {
+reboot_notice_watchdog_run_01_arm() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     # shellcheck disable=SC1091
@@ -38,7 +38,7 @@ reboot_notice_watchdog_01_run_01_arm() {
     fi
 }
 
-reboot_notice_watchdog_01_run_02_get() {
+reboot_notice_watchdog_run_02_get() {
     if [[ ! -f /var/run/reboot-required && -z "${extra}" ]]; then
         log_pass "$(get_text watchdog.no-restart-useful)"
         exit 0
@@ -60,9 +60,9 @@ reboot_notice_watchdog_01_run_02_get() {
     chmod 600 "${seen}"
 }
 
-reboot_notice_watchdog_01_run_03_run() {
-    reboot_notice_watchdog_01_run_01_arm "$@"
-    reboot_notice_watchdog_01_run_02_get "$@"
+reboot_notice_watchdog_run() {
+    reboot_notice_watchdog_run_01_arm "$@"
+    reboot_notice_watchdog_run_02_get "$@"
 }
 
-reboot_notice_watchdog_01_run_03_run "$@"
+reboot_notice_watchdog_run "$@"

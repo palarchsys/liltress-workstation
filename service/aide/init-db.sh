@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/aide/init-db.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,7 +11,7 @@
 # -----------------------------------------------------------------------------
 
 
-aide_init_db_01_run_01_take() {
+aide_init_db_run_01_take() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
     export INSTALL_WATCHER INSTALL_DIRECTORY
@@ -35,7 +35,7 @@ aide_init_db_01_run_01_take() {
     set_tree_modes || log_error "${INSTALL_WATCHER}" "configure.secrets-conf-mode" "600"
 }
 
-aide_init_db_01_run_02_init() {
+aide_init_db_run_02_init() {
     if ! aide --config="/etc/aide/aide.conf" --init >"${aide_log}" 2>&1; then
         log_warn "${INSTALL_WATCHER}" "log.help-init-a-returned-an-error-detail" "${aide_log}"
     fi
@@ -50,9 +50,9 @@ aide_init_db_01_run_02_init() {
     log_success "${INSTALL_WATCHER}" "log.baseline-help-saved"
 }
 
-aide_init_db_01_run_03_run() {
-    aide_init_db_01_run_01_take "$@"
-    aide_init_db_01_run_02_init "$@"
+aide_init_db_run() {
+    aide_init_db_run_01_take "$@"
+    aide_init_db_run_02_init "$@"
 }
 
-aide_init_db_01_run_03_run "$@"
+aide_init_db_run "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/aide/refresh-db.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,7 +11,7 @@
 # -----------------------------------------------------------------------------
 
 
-aide_refresh_db_01_run_01_load() {
+aide_refresh_db_run_01_load() {
     set -euo pipefail
     _text_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     _text_hops=0
@@ -42,7 +42,7 @@ aide_refresh_db_01_run_01_load() {
     load_installed_text
 }
 
-aide_refresh_db_01_run_02_get() {
+aide_refresh_db_run_02_get() {
     if [[ "${EUID}" -ne 0 ]]; then
         printf "$(get_text log.run-this-command-with-sudo-n)" >&2
         exit 1
@@ -72,7 +72,7 @@ aide_refresh_db_01_run_02_get() {
     fi
 }
 
-aide_refresh_db_01_run_03_wait() {
+aide_refresh_db_run_03_wait() {
     if [[ "${waited}" -eq 1 && -f "${stamp_path}" ]]; then
         stamp_value="$(tr -d '[:space:]' <"${stamp_path}")"
         if [[ "${stamp_value}" =~ ^[0-9]+$ && "${stamp_value}" -ge "${wait_start}" ]]; then
@@ -97,7 +97,7 @@ aide_refresh_db_01_run_03_wait() {
     printf '%s\n' "$(date +%s)" >"${stamp_path}"
 }
 
-aide_refresh_db_01_run_04_get() {
+aide_refresh_db_run_04_get() {
     chmod 600 "${stamp_path}" 2>/dev/null || true
     if [[ "${aide_rc}" -ne 0 ]]; then
         printf '%s\n' "$(get_text log.help-init-a-returned-an-error-detail "${aide_rc}")"
@@ -105,11 +105,11 @@ aide_refresh_db_01_run_04_get() {
     printf '%s\n' "$(get_text log.baseline-help-saved)"
 }
 
-aide_refresh_db_01_run_05_run() {
-    aide_refresh_db_01_run_01_load "$@"
-    aide_refresh_db_01_run_02_get "$@"
-    aide_refresh_db_01_run_03_wait "$@"
-    aide_refresh_db_01_run_04_get "$@"
+aide_refresh_db_run() {
+    aide_refresh_db_run_01_load "$@"
+    aide_refresh_db_run_02_get "$@"
+    aide_refresh_db_run_03_wait "$@"
+    aide_refresh_db_run_04_get "$@"
 }
 
-aide_refresh_db_01_run_05_run "$@"
+aide_refresh_db_run "$@"

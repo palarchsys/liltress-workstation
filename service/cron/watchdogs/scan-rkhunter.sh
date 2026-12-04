@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-rkhunter.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -40,7 +40,7 @@ ensure_rkhunter_allows() {
     done
 }
 
-rkhunter_scan_01_run_01_get() {
+rkhunter_scan_run_01_get() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     # shellcheck disable=SC1091
@@ -67,7 +67,7 @@ rkhunter_scan_01_run_01_get() {
     rm -f "${confirmed_tmp}"
 }
 
-rkhunter_scan_01_run_02_check() {
+rkhunter_scan_run_02_check() {
     if [[ "${check_rc}" -ge 128 ]]; then
         log_alert "$(get_crash_sentence "rkhunter" "${check_rc}")"
     elif [[ "${check_rc}" -ne 0 || "${CONFIRMED_COUNT:-0}" -gt 0 ]]; then
@@ -84,9 +84,9 @@ rkhunter_scan_01_run_02_check() {
     exit 0
 }
 
-rkhunter_scan_01_run_03_run() {
-    rkhunter_scan_01_run_01_get "$@"
-    rkhunter_scan_01_run_02_check "$@"
+rkhunter_scan_run() {
+    rkhunter_scan_run_01_get "$@"
+    rkhunter_scan_run_02_check "$@"
 }
 
-rkhunter_scan_01_run_03_run "$@"
+rkhunter_scan_run "$@"

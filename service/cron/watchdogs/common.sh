@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/common.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-common_watchdog_01_run_01_run() {
+common_watchdog_run_01_run() {
     set -euo pipefail
     if [[ -n "${LILTRESS_COMMON_LOADED:-}" ]]; then
         return 0
@@ -49,7 +49,7 @@ load_common_product() {
     load_common_global "${directory}"
 }
 
-common_watchdog_01_run_02_load() {
+common_watchdog_run_02_load() {
     load_common_product
     if [[ -z "${BASE:-}" ]]; then
         BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
@@ -71,7 +71,7 @@ common_watchdog_01_run_02_load() {
 
 log_pass() { printf '%s %s\n' "$(date -Iseconds)" "$*" | tee -a "${LOG_FILE}"; }
 
-common_watchdog_01_run_03_load() {
+common_watchdog_run_03_load() {
     here_watchdog="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     for candidate_watchdog in \
         "${BASE:-}/core/watchdog/load.sh" \
@@ -86,7 +86,7 @@ common_watchdog_01_run_03_load() {
     done
 }
 
-common_watchdog_01_run_04_load() {
+common_watchdog_run_04_load() {
     if ! declare -F load_shared_watchdog >/dev/null 2>&1; then
         directory_watchdog="${here_watchdog}"
         hops_watchdog=0
@@ -102,7 +102,7 @@ common_watchdog_01_run_04_load() {
     fi
 }
 
-common_watchdog_01_run_05_load() {
+common_watchdog_run_05_load() {
     if declare -F load_shared_watchdog >/dev/null 2>&1; then
         load_shared_watchdog "${here_watchdog}" || exit 1
     else
@@ -114,14 +114,14 @@ common_watchdog_01_run_05_load() {
     fi
 }
 
-common_watchdog_01_run_06_run() {
-    common_watchdog_01_run_03_load "$@"
-    common_watchdog_01_run_04_load "$@"
-    common_watchdog_01_run_05_load "$@"
+common_watchdog_run_06_run() {
+    common_watchdog_run_03_load "$@"
+    common_watchdog_run_04_load "$@"
+    common_watchdog_run_05_load "$@"
 }
 
-common_watchdog_01_run_01_run "$@"
+common_watchdog_run_01_run "$@"
 
-common_watchdog_01_run_02_load "$@"
+common_watchdog_run_02_load "$@"
 
-common_watchdog_01_run_06_run "$@"
+common_watchdog_run_06_run "$@"

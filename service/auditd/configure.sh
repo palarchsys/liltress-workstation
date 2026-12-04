@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/auditd/configure.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-auditd_configure_01_install() {
+auditd_configure_install() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
     export INSTALL_WATCHER INSTALL_DIRECTORY
@@ -20,7 +20,7 @@ auditd_configure_01_install() {
     source "${INSTALL_DIRECTORY}/config/global.conf"
 }
 
-auditd_configure_01_install "$@"
+auditd_configure_install "$@"
 
 read_audit_fragment() {
     local name="$1"

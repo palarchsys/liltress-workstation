@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/usbguard/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-usbguard_configure_01_run_01_get() {
+usbguard_configure_run_01_get() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
     export INSTALL_WATCHER INSTALL_DIRECTORY
@@ -47,7 +47,7 @@ usbguard_configure_01_run_01_get() {
     chmod 600 "${daemon_conf}"
 }
 
-usbguard_configure_01_run_02_locate() {
+usbguard_configure_run_02_locate() {
     ipc="/etc/usbguard/IPCAccessControl.d/${CURRENT_USER}"
     grep -v '^#' "$(locate_config_file service/usbguard/ipc.acl)" >"${ipc}"
     chmod 600 "${ipc}"
@@ -60,9 +60,9 @@ usbguard_configure_01_run_02_locate() {
     fi
 }
 
-usbguard_configure_01_run_03_run() {
-    usbguard_configure_01_run_01_get "$@"
-    usbguard_configure_01_run_02_locate "$@"
+usbguard_configure_run() {
+    usbguard_configure_run_01_get "$@"
+    usbguard_configure_run_02_locate "$@"
 }
 
-usbguard_configure_01_run_03_run "$@"
+usbguard_configure_run "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/exclusions.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -31,7 +31,7 @@ PAIRS = {
     "clamav": {"exclude", "include"},
     "clamonacc": {"exclude", "include"},
     "aide": {"exclude", "include"},
-    "auditd": {"exclude", "include"},
+    "auditd": {"include"},
     "fingerprint": {"include"},
     "rkhunter": {"include"},
     "chkrootkit": {"exclude"},
@@ -84,6 +84,10 @@ def check_process(path):
     fail("path")
 
 
+def path_mark(path):
+    return any(mark in path for mark in "^$\\[()|")
+
+
 def check_target(entry):
     if entry["spec"] == "patterns.ignore":
         check_pattern(entry["path"])
@@ -91,9 +95,8 @@ def check_target(entry):
     if entry["spec"] == "option -s":
         check_process(entry["path"])
         return
-    if entry["tool"] == "clamav":
-        if path_ok(entry["path"]):
-            return
+    # AIDE rules are expressions. ClamAV stores a filesystem path.
+    if entry["tool"] == "clamav" and path_mark(entry["path"]):
         fail("path")
     if absolute_ok(entry["path"]):
         return

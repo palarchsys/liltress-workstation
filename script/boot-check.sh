@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/boot-check.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -15,7 +15,7 @@
 # shellcheck disable=SC1091
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../core/boot/python.sh"
 
-workstation_boot_check_01_run_01_get() {
+workstation_boot_check_run_01_get() {
     set -u
     BASE="${BASE:-/opt/liltress-workstation}"
     if [[ -f "${BASE}/bin/log.sh" ]]; then
@@ -57,7 +57,7 @@ get_millisecond() {
     python3 "$(locate_python_directory)/host/boot-duration.py" "$1"
 }
 
-workstation_boot_check_01_run_02_show() {
+workstation_boot_check_run_02_show() {
     unit_file="/etc/systemd/system/${unit}.service"
     file_quota="$(grep -E '^CPUQuota=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
     file_nice="$(grep -E '^Nice=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
@@ -73,7 +73,7 @@ workstation_boot_check_01_run_02_show() {
     fi
 }
 
-workstation_boot_check_01_run_03_get() {
+workstation_boot_check_run_03_get() {
     nproc_n="$(nproc)"
     limit=50
     nice_want=19
@@ -101,7 +101,7 @@ workstation_boot_check_01_run_03_get() {
     printf "$(get_text log.persistent-services-n)"
 }
 
-workstation_boot_check_01_run_04_record() {
+workstation_boot_check_run_04_record() {
     for unit in ssh clamav-daemon clamav-freshclam crowdsec crowdsec-firewall-bouncer fail2ban auditd apparmor unattended-upgrades unbound systemd-resolved; do
         enabled="$(systemctl is-enabled "${unit}" 2>/dev/null || echo absent)"
         active="$(systemctl is-active "${unit}" 2>/dev/null || echo absent)"
@@ -118,7 +118,7 @@ workstation_boot_check_01_run_04_record() {
     fi
 }
 
-workstation_boot_check_01_run_05_record() {
+workstation_boot_check_run_05_record() {
     if systemctl is-active --quiet usbguard; then
         record_boot_mark OK "usbguard actif"
     elif [[ -f /etc/usbguard/rules.conf ]] && ! grep -qF 'allow with-interface equals { 03:*:* }' /etc/usbguard/rules.conf; then
@@ -136,7 +136,7 @@ workstation_boot_check_01_run_05_record() {
     fi
 }
 
-workstation_boot_check_01_run_06_record() {
+workstation_boot_check_run_06_record() {
     if [[ -f "${BASE}/cron/mail.conf" ]] && grep -q '^MAIL_ALERTS="1"$' "${BASE}/cron/mail.conf"; then
         if systemctl is-active --quiet postfix; then
             record_boot_mark OK "postfix actif"
@@ -156,7 +156,7 @@ workstation_boot_check_01_run_06_record() {
     printf '\n===== minuteries =====\n'
 }
 
-workstation_boot_check_01_run_07_scan() {
+workstation_boot_check_run_07_scan() {
     for timer in w-boot-chain w-periodic-scan w-reboot-notice; do
         enabled="$(systemctl is-enabled "${timer}.timer" 2>/dev/null || echo absent)"
         active="$(systemctl is-active "${timer}.timer" 2>/dev/null || echo absent)"
@@ -178,13 +178,13 @@ workstation_boot_check_01_run_07_scan() {
     fi
     printf '\n===== plafond CPU =====\n'
     for unit in w-boot-scan w-periodic-scan w-reboot-notice; do
-        workstation_boot_check_01_run_02_show "$@"
+        workstation_boot_check_run_02_show "$@"
     done
     chain_state="$(systemctl show -p ActiveState --value w-boot-chain.service)"
     printf "$(get_text log.n-passes-of-this-start-n)"
 }
 
-workstation_boot_check_01_run_08_record() {
+workstation_boot_check_run_08_record() {
     if [[ "${chain_state}" == "active" || "${chain_state}" == "activating" ]]; then
         record_boot_mark EN_COURS "w-boot-chain.service état=${chain_state}"
     else
@@ -206,13 +206,13 @@ workstation_boot_check_01_run_08_record() {
     # 7d4958e8 start, 39f53479 success, be02cf68 or d9b373ed failure.
 }
 
-workstation_boot_check_01_run_09_run() {
-    workstation_boot_check_01_run_03_get "$@"
-    workstation_boot_check_01_run_04_record "$@"
-    workstation_boot_check_01_run_05_record "$@"
-    workstation_boot_check_01_run_06_record "$@"
-    workstation_boot_check_01_run_07_scan "$@"
-    workstation_boot_check_01_run_08_record "$@"
+workstation_boot_check_run_09_run() {
+    workstation_boot_check_run_03_get "$@"
+    workstation_boot_check_run_04_record "$@"
+    workstation_boot_check_run_05_record "$@"
+    workstation_boot_check_run_06_record "$@"
+    workstation_boot_check_run_07_scan "$@"
+    workstation_boot_check_run_08_record "$@"
 }
 
 get_journal_mark() {
@@ -270,7 +270,7 @@ check_boot_unit() {
     fi
 }
 
-workstation_boot_check_01_run_10_check() {
+workstation_boot_check_run_10_check() {
     check_boot_unit w-boot-scan.service
     check_boot_unit w-periodic-scan.service
     check_boot_unit w-reboot-notice.service
@@ -288,7 +288,7 @@ get_latest_log() {
     printf '%s\n' "${found}"
 }
 
-workstation_boot_check_01_run_11_get() {
+workstation_boot_check_run_11_get() {
     for name in aide rkhunter chkrootkit debsums clamav auditd integrity egress reboot-notice; do
         log_file="$(get_latest_log "${name}")"
         if [[ -z "${log_file}" ]]; then
@@ -311,7 +311,7 @@ workstation_boot_check_01_run_11_get() {
     printf "$(get_text log.n)"
 }
 
-workstation_boot_check_01_run_12_get() {
+workstation_boot_check_run_12_get() {
     if [[ "${ecart_n}" -eq 0 && "${cours_n}" -eq 0 ]]; then
         printf "$(get_text log.check-of-start-ok-n)"
         exit 0
@@ -324,15 +324,15 @@ workstation_boot_check_01_run_12_get() {
     exit 1
 }
 
-workstation_boot_check_01_run_13_run() {
-    workstation_boot_check_01_run_11_get "$@"
-    workstation_boot_check_01_run_12_get "$@"
+workstation_boot_check_run_13_run() {
+    workstation_boot_check_run_11_get "$@"
+    workstation_boot_check_run_12_get "$@"
 }
 
-workstation_boot_check_01_run_01_get "$@"
+workstation_boot_check_run_01_get "$@"
 
-workstation_boot_check_01_run_09_run "$@"
+workstation_boot_check_run_09_run "$@"
 
-workstation_boot_check_01_run_10_check "$@"
+workstation_boot_check_run_10_check "$@"
 
-workstation_boot_check_01_run_13_run "$@"
+workstation_boot_check_run_13_run "$@"

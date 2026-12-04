@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/census/name-list.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -639,10 +639,13 @@ def verb_names():
 
 def verb_token(name):
     parts = name.split("_")
-    # A two-digit token before the final verb marks a split body or a cyclomatic piece.
-    if len(parts) < 4 or parts[-1] not in verb_names():
+    verbs = verb_names()
+    if not parts or parts[-1] not in verbs:
         return parts[0]
-    if parts[-2].isdigit() and len(parts[-2]) == 2:
+    # A piece ends with a two-digit token and a verb. The caller ends with the verb.
+    if len(parts) >= 3 and parts[-2].isdigit() and len(parts[-2]) == 2:
+        return parts[-1]
+    if parts[0] not in verbs:
         return parts[-1]
     return parts[0]
 

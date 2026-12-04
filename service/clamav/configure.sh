@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/clamav/configure.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -214,7 +214,7 @@ read_onaccess_mounts() {
     done <"${file}"
 }
 
-clamav_configure_01_run_01_restart() {
+clamav_configure_run_restart() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
     export INSTALL_WATCHER INSTALL_DIRECTORY
@@ -233,4 +233,4 @@ clamav_configure_01_run_01_restart() {
     run_clamonacc
 }
 
-clamav_configure_01_run_01_restart "$@"
+clamav_configure_run_restart "$@"

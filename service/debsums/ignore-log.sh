@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/debsums/ignore-log.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -14,7 +14,7 @@
 # shellcheck disable=SC1091
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../core/boot/python.sh"
 
-debsums_ignore_log_01_run_01_load() {
+debsums_ignore_log_run_01_load() {
     set -euo pipefail
     _text_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     _text_hops=0
@@ -46,7 +46,7 @@ debsums_ignore_log_01_run_01_load() {
     BASE="${BASE:-/opt/liltress-workstation}"
 }
 
-debsums_ignore_log_01_run_02_get() {
+debsums_ignore_log_run_02_get() {
     if [[ "${EUID}" -ne 0 ]]; then
         printf "$(get_text log.run-this-command-with-sudo-n)" >&2
         exit 1
@@ -60,9 +60,9 @@ debsums_ignore_log_01_run_02_get() {
     python3 "$(locate_python_directory)/scan/debsums-filter.py" ignore "${BASE}" "$1"
 }
 
-debsums_ignore_log_01_run_03_run() {
-    debsums_ignore_log_01_run_01_load "$@"
-    debsums_ignore_log_01_run_02_get "$@"
+debsums_ignore_log_run() {
+    debsums_ignore_log_run_01_load "$@"
+    debsums_ignore_log_run_02_get "$@"
 }
 
-debsums_ignore_log_01_run_03_run "$@"
+debsums_ignore_log_run "$@"

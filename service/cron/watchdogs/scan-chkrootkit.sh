@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-chkrootkit.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -46,7 +46,7 @@ read_spare_names() {
     SPARE_NAMES=(systemd sshd unbound fail2ban)
 }
 
-chkrootkit_scan_01_run_01_locate() {
+chkrootkit_scan_run_01_locate() {
     set -euo pipefail
     # shellcheck disable=SC1091
     source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
@@ -70,7 +70,7 @@ chkrootkit_scan_01_run_01_locate() {
     read_chkrootkit_ignore
 }
 
-chkrootkit_scan_01_run_02_get() {
+chkrootkit_scan_run_02_get() {
     local skip
     if [[ ! -f "${IGNORE}" && -f "${HERE}/chkrootkit.ignore" ]]; then
         IGNORE="${HERE}/chkrootkit.ignore"
@@ -182,7 +182,7 @@ apply_chkrootkit_ignore() {
     fi
 }
 
-chkrootkit_scan_01_run_03_get() {
+chkrootkit_scan_run_03_get() {
     local fragment=""
     if [[ "${rc}" -ge 128 ]]; then
         log_alert "$(get_crash_sentence "chkrootkit" "${rc}")"
@@ -199,7 +199,7 @@ chkrootkit_scan_01_run_03_get() {
     rm -f "${confirmed_tmp}"
 }
 
-chkrootkit_scan_01_run_04_get() {
+chkrootkit_scan_run_04_get() {
     if [[ -s "${LOG_FILE}" ]]; then
         if [[ "${CONFIRMED_COUNT:-0}" -eq 0 ]]; then
             CHKROOTKIT_IGNORE=1 \
@@ -213,11 +213,11 @@ chkrootkit_scan_01_run_04_get() {
     exit 0
 }
 
-chkrootkit_scan_01_run_05_run() {
-    chkrootkit_scan_01_run_01_locate "$@"
-    chkrootkit_scan_01_run_02_get "$@"
-    chkrootkit_scan_01_run_03_get "$@"
-    chkrootkit_scan_01_run_04_get "$@"
+chkrootkit_scan_run() {
+    chkrootkit_scan_run_01_locate "$@"
+    chkrootkit_scan_run_02_get "$@"
+    chkrootkit_scan_run_03_get "$@"
+    chkrootkit_scan_run_04_get "$@"
 }
 
-chkrootkit_scan_01_run_05_run "$@"
+chkrootkit_scan_run "$@"

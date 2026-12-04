@@ -1,20 +1,20 @@
 {
   "rkhunter": [
     {
-      "id": "rkhunter-warning-01",
-      "category": "warning",
+      "id": "rkhunter-drift-01",
+      "category": "drift",
       "action": "refresh-db",
       "when": "immediate"
     },
     {
-      "id": "rkhunter-warning-02",
-      "category": "warning",
+      "id": "rkhunter-infected-01",
+      "category": "infected",
       "action": "quarantine",
       "when": "immediate"
     },
     {
-      "id": "rkhunter-warning-03",
-      "category": "warning",
+      "id": "rkhunter-changed-01",
+      "category": "changed",
       "action": "reinstall",
       "when": "propose"
     },

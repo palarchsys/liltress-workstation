@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/quarantine/restore.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-restore_quarantine_01_run_01_read() {
+restore_quarantine_run_01_read() {
     set -euo pipefail
     script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     for candidate in \
@@ -38,7 +38,7 @@ restore_quarantine_01_run_01_read() {
     fi
 }
 
-restore_quarantine_01_run_02_get() {
+restore_quarantine_run_02_get() {
     if [[ "${EUID}" -ne 0 ]]; then
         if declare -F get_text >/dev/null 2>&1; then
             printf '%s\n' "$(get_text log.root-required)" >&2
@@ -64,7 +64,7 @@ restore_quarantine_01_run_02_get() {
     esac
 }
 
-restore_quarantine_01_run_03_get() {
+restore_quarantine_run_03_get() {
     if ! declare -F get_watchdog_runtime_file >/dev/null 2>&1; then
         for candidate in \
             "${script_directory}/../core/watchdog/base.sh" \
@@ -94,7 +94,7 @@ restore_quarantine_01_run_03_get() {
     IFS=$'\t' read -r found_id _moment _source origin stored _signature <<<"${line}"
 }
 
-restore_quarantine_01_run_04_get() {
+restore_quarantine_run_04_get() {
     if [[ "${found_id}" != "${id}" || -z "${origin}" || -z "${stored}" ]]; then
         printf '%s\n' "$(get_text quarantine.identifier-absent-of-the-registre)" >&2
         exit 1
@@ -117,7 +117,7 @@ restore_quarantine_01_run_04_get() {
     fi
 }
 
-restore_quarantine_01_run_05_get() {
+restore_quarantine_run_05_get() {
     if [[ -e "${origin}" ]]; then
         printf '%s\n' "$(get_text quarantine.location-original-busy)" >&2
         exit 1
@@ -127,12 +127,12 @@ restore_quarantine_01_run_05_get() {
     exit 0
 }
 
-restore_quarantine_01_run_06_run() {
-    restore_quarantine_01_run_01_read "$@"
-    restore_quarantine_01_run_02_get "$@"
-    restore_quarantine_01_run_03_get "$@"
-    restore_quarantine_01_run_04_get "$@"
-    restore_quarantine_01_run_05_get "$@"
+restore_quarantine_run() {
+    restore_quarantine_run_01_read "$@"
+    restore_quarantine_run_02_get "$@"
+    restore_quarantine_run_03_get "$@"
+    restore_quarantine_run_04_get "$@"
+    restore_quarantine_run_05_get "$@"
 }
 
-restore_quarantine_01_run_06_run "$@"
+restore_quarantine_run "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/config/apply.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -13,7 +13,7 @@
 # -----------------------------------------------------------------------------
 
 
-workstation_apply_config_01_run_01_fail() {
+workstation_apply_config_run_01_fail() {
     common="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
     # shellcheck disable=SC1090
     source "${common}"
@@ -45,7 +45,7 @@ workstation_apply_config_01_run_01_fail() {
     fi
 }
 
-workstation_apply_config_01_run_02_clear() {
+workstation_apply_config_run_02_clear() {
     case "${MAIL_ALERTS}" in
         0)
             clear_mail
@@ -80,14 +80,14 @@ workstation_apply_config_01_run_02_clear() {
     printf 'error\n'
 }
 
-workstation_apply_config_01_run_03_run() {
+workstation_apply_config_run_03_run() {
     exit 1
 }
 
-workstation_apply_config_01_run_04_run() {
-    workstation_apply_config_01_run_01_fail "$@"
-    workstation_apply_config_01_run_02_clear "$@"
-    workstation_apply_config_01_run_03_run "$@"
+workstation_apply_config_run() {
+    workstation_apply_config_run_01_fail "$@"
+    workstation_apply_config_run_02_clear "$@"
+    workstation_apply_config_run_03_run "$@"
 }
 
-workstation_apply_config_01_run_04_run "$@"
+workstation_apply_config_run "$@"

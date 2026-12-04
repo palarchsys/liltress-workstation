@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/rkhunter/refresh-db.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,7 +11,7 @@
 # -----------------------------------------------------------------------------
 
 
-rkhunter_refresh_db_01_run_01_load() {
+rkhunter_refresh_db_run_01_load() {
     set -euo pipefail
     _text_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     _text_hops=0
@@ -42,7 +42,7 @@ rkhunter_refresh_db_01_run_01_load() {
     load_installed_text
 }
 
-rkhunter_refresh_db_01_run_02_get() {
+rkhunter_refresh_db_run_02_get() {
     if [[ "${EUID}" -ne 0 ]]; then
         printf "$(get_text log.run-this-command-with-sudo-n)" >&2
         exit 1
@@ -63,9 +63,9 @@ rkhunter_refresh_db_01_run_02_get() {
     printf "$(get_text log.properties-baseline-rkhunter-saved-n)"
 }
 
-rkhunter_refresh_db_01_run_03_run() {
-    rkhunter_refresh_db_01_run_01_load "$@"
-    rkhunter_refresh_db_01_run_02_get "$@"
+rkhunter_refresh_db_run() {
+    rkhunter_refresh_db_run_01_load "$@"
+    rkhunter_refresh_db_run_02_get "$@"
 }
 
-rkhunter_refresh_db_01_run_03_run "$@"
+rkhunter_refresh_db_run "$@"

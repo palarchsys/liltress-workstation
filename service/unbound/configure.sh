@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/unbound/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -76,9 +76,9 @@ unbound_configure_02_check() {
     log_success "${INSTALL_WATCHER}" "configure.unbound-configured-resolution-on-the-workstation"
 }
 
-unbound_configure_03_run() {
+unbound_configure() {
     unbound_configure_01_write "$@"
     unbound_configure_02_check "$@"
 }
 
-unbound_configure_03_run "$@"
+unbound_configure "$@"

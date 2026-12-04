@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : system/users/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,7 +12,7 @@
 # -----------------------------------------------------------------------------
 
 
-users_configure_01_run_01_run() {
+users_configure_run_01_run() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
     export INSTALL_WATCHER INSTALL_DIRECTORY
@@ -30,7 +30,7 @@ apply_password() {
     fi
 }
 
-users_configure_01_run_02_apply() {
+users_configure_run_02_apply() {
     apply_password root "${ROOT_PASSWORD}"
     log_success "${INSTALL_WATCHER}" "configure.password-root-changed"
     log_info "${INSTALL_WATCHER}" "configure.change-of-the-password" "${SSH_USER}"
@@ -65,6 +65,6 @@ EOF
     unset MAIN_PASSWORD
 }
 
-users_configure_01_run_01_run "$@"
+users_configure_run_01_run "$@"
 
-users_configure_01_run_02_apply "$@"
+users_configure_run_02_apply "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-clamav.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-04
 # Creator    : palarchsys
 # =============================================================================
 
@@ -243,7 +243,7 @@ run_clamav_walk() {
     report_walk_hits "${rc}"
 }
 
-clamav_scan_01_run_01_take() {
+clamav_scan_run_01_take() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     if [[ -r "${HERE}/watchdog.conf" ]]; then
@@ -271,7 +271,7 @@ clamav_scan_01_run_01_take() {
     get_clam_mode
 }
 
-clamav_scan_01_run_02_get() {
+clamav_scan_run_02_get() {
     if [[ "${CLAM_MODE}" != "daemon" ]] && ! command -v clamscan >/dev/null 2>&1; then
         log_scan_pass "$(get_text watchdog.clamscan-absent-skip)"
         exit 0
@@ -294,9 +294,9 @@ clamav_scan_01_run_02_get() {
     exit 0
 }
 
-clamav_scan_01_run_03_run() {
-    clamav_scan_01_run_01_take "$@"
-    clamav_scan_01_run_02_get "$@"
+clamav_scan_run() {
+    clamav_scan_run_01_take "$@"
+    clamav_scan_run_02_get "$@"
 }
 
-clamav_scan_01_run_03_run "$@"
+clamav_scan_run "$@"
