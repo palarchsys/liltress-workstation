@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/launch.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-06
 # Creator    : palarchsys
 # =============================================================================
 
@@ -140,6 +140,9 @@ run_launch_verify() {
             profile="$(printf '%s' "${sub}" | tr '[:lower:]' '[:upper:]')"
             run_launch_exec "${root}" "${root}/script/verify/${sub}.sh" "${root}" "${profile}"
             ;;
+        posture)
+            run_launch_exec "${root}" "${root}/script/verify/posture.sh" "${root}" "$@"
+            ;;
         *)
             run_launch_unknown "${root}" "verify ${sub}"
             ;;
@@ -170,11 +173,17 @@ run_launch_maintain_scan() {
         scan-skip)
             run_launch_exec "${root}" "${root}/script/maintain/scan-skip.sh" "$@"
             ;;
-        exclude)
-            if [[ ! -f "${root}/script/maintain/exclusions.sh" ]]; then
+        target)
+            if [[ ! -f "${root}/script/maintain/targets.sh" ]]; then
                 return 1
             fi
-            run_launch_exec "${root}" "${root}/script/maintain/exclusions.sh" "$@"
+            run_launch_exec "${root}" "${root}/script/maintain/targets.sh" "$@"
+            ;;
+        alert)
+            if [[ ! -f "${root}/script/maintain/alerts.sh" ]]; then
+                return 1
+            fi
+            run_launch_exec "${root}" "${root}/script/maintain/alerts.sh" "$@"
             ;;
         *)
             return 1

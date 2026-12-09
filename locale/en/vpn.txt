@@ -10,6 +10,7 @@ Usage: liltress vpn <command>
 
   status
   list
+  dirs [directory]
   import openvpn <brand> <name> <directory or file>
   import wireguard <brand> <name> <directory or file>
   test <name>
@@ -34,7 +35,7 @@ Killswitch disarmed.
 Profile {1}. Protocol {2}. Interface {3}. Handshake {4}.
 
 [vpn.status.bypass]
-Bypass entries: {1}.
+Network rule entries: {1}.
 
 [vpn.status.none]
 No active profile.
@@ -46,7 +47,7 @@ No active profile.
 No profile.
 
 [vpn.import.ok]
-Profile {1} imported. Endpoint {2}.
+Profile {1} imported. Address {2}.
 
 [vpn.import.exists]
 Profile {1} already exists.
@@ -79,13 +80,13 @@ Profile {1} needs a passphrase agent.
 No VPN configured. Direct network, killswitch off.
 
 [vpn.switch.ok]
-Switched to {1}.
+Connected to {1}.
 
 [vpn.switch.fail]
 Switch to {1} failed. Direct network stays closed.
 
 [vpn.rm.ok]
-Profile {1} removed.
+Profile {1} deleted.
 
 [vpn.rm.active]
 Profile {1} is active.
@@ -94,13 +95,13 @@ Profile {1} is active.
 Profile {1} does not exist.
 
 [vpn.bypass.head]
-Bypass file {1}.
+Network rule file {1}.
 
 [vpn.bypass.implicit]
 Implicit {1}.
 
 [vpn.bypass.reloaded]
-Bypass reloaded.
+Network rule reloaded.
 
 [vpn.bypass.mask]
 Mask required. Use the form 200.200.200.0/24. Line {1}.
@@ -112,16 +113,16 @@ Mask required. Use the form 200.200.200.0/24. Line {1}.
 Line refused: {1}.
 
 [vpn.bypass.kept]
-Bypass file refused. Previous set kept.
+Network rule file refused. Previous set kept.
 
 [vpn.refresh.ok]
-Endpoint of {1} pinned to {2}.
+Address of {1} pinned to {2}.
 
 [vpn.refresh.fail]
-Endpoint of {1} did not resolve.
+Address of {1} did not resolve.
 
 [vpn.refresh.active]
-Active endpoint updated.
+Active address updated.
 
 [vpn.module.missing]
 WireGuard kernel module is missing.
@@ -135,7 +136,7 @@ VPN
 [vpn.mail.body]
 Profile {1}
 Protocol {2}
-Endpoint {3}
+Address {3}
 Result {4}
 
 [vpn.install.title]
@@ -262,10 +263,10 @@ Missing {1}. Expected: {2}. Present: {3}.
 Unexpected file {1}. Expected: {2}.
 
 [vpn.failover.drop]
-Profile {1} no longer answers. It is removed.
+Profile {1} no longer answers. It is deleted.
 
 [vpn.rm.last]
-Last profile {1} removed. Killswitch off.
+Last profile {1} deleted. Killswitch off.
 
 [vpn.integrity.start]
 Integrity baselines are being recalculated.

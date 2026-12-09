@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>Liltress - Entrée</title>
+    <link rel="stylesheet" href="../base.css" />
+  </head>
+  <body class="gate">
+    <main class="gate-card">
+      <form class="stack" action="mosaic.html">
+        <label class="label" for="pin">Code PIN</label>
+        <input
+          class="field"
+          id="pin"
+          name="pin"
+          type="password"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="8 chiffres"
+        />
+        <button class="btn primary" type="submit">Entrer</button>
+        <a class="link" href="login-reset.html">Envoyer un nouveau code PIN</a>
+      </form>
+    </main>
+  </body>
+</html>

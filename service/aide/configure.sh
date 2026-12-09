@@ -46,6 +46,6 @@ ensure_directory /var/lib/aide 700
 sed "s|__HF_BASE__|${CONFIG_BASE_DIRECTORY}|g" "$(locate_config_file service/aide/aide.conf)" >/etc/aide/aide.conf
 python3 "$(locate_python_directory)/scan/aide-home.py" workstation /etc/aide/aide.conf "${CURRENT_HOME}"
 add_aide_roots
-python3 "$(locate_python_directory)/scan/exclusions.py" splice /etc/aide/aide.conf "${CONFIG_BASE_DIRECTORY}/config/service/aide/aide.rules"
+python3 "$(locate_python_directory)/scan/targets.py" splice /etc/aide/aide.conf "${CONFIG_BASE_DIRECTORY}/config/service/aide/aide.rules"
 log_success "${INSTALL_WATCHER}" "configure.help-conf-installed"
 log_info "${INSTALL_WATCHER}" "configure.base-help-after-the-purge-of-the-packages-and-rk"

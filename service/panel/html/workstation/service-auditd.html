@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>Liltress - Auditd</title>
+    <link rel="stylesheet" href="../base.css" />
+  </head>
+  <body data-panel="auditd" class="page-aide page-files">
+    <div class="shell">
+      <aside class="nav">
+        <p class="brand">Liltress</p>
+        <a class="mosaic-link" href="mosaic.html" aria-label="Mosaïque des services"
+          ><svg class="mosaic-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1" y="1" width="6" height="6"></rect>
+            <rect x="9" y="1" width="6" height="6"></rect>
+            <rect x="17" y="1" width="6" height="6"></rect>
+            <rect x="1" y="9" width="6" height="6"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <rect x="17" y="9" width="6" height="6"></rect>
+            <rect x="1" y="17" width="6" height="6"></rect>
+            <rect x="9" y="17" width="6" height="6"></rect>
+            <rect x="17" y="17" width="6" height="6"></rect></svg
+        ></a>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="service-aide.html">AIDE</a></li>
+          <li><a href="service-clamav.html">ClamAV</a></li>
+          <li><a href="service-clamonacc.html">Clamonacc</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="service-rkhunter.html">Rkhunter</a></li>
+          <li><a href="service-chkrootkit.html">Chkrootkit</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a class="current" href="service-auditd.html">Auditd</a></li>
+          <li><a href="service-fingerprint.html">Empreinte</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="alerts.html">Alertes</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="vpn.html">VPN</a></li>
+        </ul>
+      </aside>
+      <main class="main">
+        <header class="page-head"><h1>Auditd</h1></header>
+        <section class="section">
+          <h2 class="section-title">Fichiers scannés</h2>
+          <div class="file-grid file-base"></div>
+        </section>
+        <section class="section">
+          <h2 class="section-title">Ajout d'une cible</h2>
+          <form class="excl-add" method="post" action="/api/workstation/auditd/target">
+            <label class="visually-hidden" for="target-path">Fichier à suivre</label>
+            <input
+              id="target-path"
+              class="field"
+              name="path"
+              type="text"
+              required
+              maxlength="4096"
+              placeholder="fichier à suivre"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="done"
+            />
+            <input type="hidden" name="op" value="add" />
+            <button class="btn primary" type="submit">Cibler</button>
+          </form>
+          <div class="file-grid file-user"></div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/panel.js"></script>
+  </body>
+</html>

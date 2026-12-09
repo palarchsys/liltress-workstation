@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>Liltress - VPN</title>
+    <link rel="stylesheet" href="../base.css" />
+  </head>
+  <body data-panel="vpn" class="page-aide page-alerts page-vpn">
+    <div class="shell">
+      <aside class="nav">
+        <p class="brand">Liltress</p>
+        <a class="mosaic-link" href="mosaic.html" aria-label="Mosaïque des services"
+          ><svg class="mosaic-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1" y="1" width="6" height="6"></rect>
+            <rect x="9" y="1" width="6" height="6"></rect>
+            <rect x="17" y="1" width="6" height="6"></rect>
+            <rect x="1" y="9" width="6" height="6"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <rect x="17" y="9" width="6" height="6"></rect>
+            <rect x="1" y="17" width="6" height="6"></rect>
+            <rect x="9" y="17" width="6" height="6"></rect>
+            <rect x="17" y="17" width="6" height="6"></rect></svg
+        ></a>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="service-aide.html">AIDE</a></li>
+          <li><a href="service-clamav.html">ClamAV</a></li>
+          <li><a href="service-clamonacc.html">Clamonacc</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="service-rkhunter.html">Rkhunter</a></li>
+          <li><a href="service-chkrootkit.html">Chkrootkit</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="service-auditd.html">Auditd</a></li>
+          <li><a href="service-fingerprint.html">Empreinte</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="alerts.html">Alertes</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a class="current" href="vpn.html">VPN</a></li>
+        </ul>
+      </aside>
+      <main class="main">
+        <header class="page-head"><h1>VPN</h1></header>
+        <section class="section">
+          <div id="vpn-state" class="vpn-facts" role="status"></div>
+          <div class="vpn-actions">
+            <button class="btn" id="vpn-mode" type="button" data-vpn-op="mode-on">Activer Mode VPN</button>
+            <button class="btn" id="vpn-bypass" type="button" data-vpn-op="bypass">Recharger la règle réseau</button>
+          </div>
+        </section>
+        <section class="section">
+          <form id="vpn-add" class="vpn-add">
+            <label class="visually-hidden" for="vpn-proto">Protocole</label>
+            <select id="vpn-proto" class="select" name="proto">
+              <option value="openvpn">OpenVPN</option>
+              <option value="wireguard">WireGuard</option>
+            </select>
+            <label class="visually-hidden" for="vpn-brand">Marque</label>
+            <select id="vpn-brand" class="select" name="brand">
+              <option value="nordvpn">nordvpn</option>
+              <option value="mullvad">mullvad</option>
+              <option value="protonvpn">protonvpn</option>
+              <option value="perso">perso</option>
+              <option value="expressvpn">expressvpn</option>
+              <option value="surfshark">surfshark</option>
+              <option value="ipvanish">ipvanish</option>
+              <option value="pia">pia</option>
+              <option value="windscribe">windscribe</option>
+              <option value="purevpn">purevpn</option>
+              <option value="cyberghost">cyberghost</option>
+            </select>
+            <label class="visually-hidden" for="vpn-name">Nom</label>
+            <input
+              id="vpn-name"
+              class="field"
+              name="name"
+              type="text"
+              required
+              placeholder="nom du profil"
+              pattern="[a-z0-9][a-z0-9-]{0,31}"
+              autocomplete="off"
+            />
+            <label class="visually-hidden" for="vpn-chosen">Dossier</label>
+            <input
+              id="vpn-chosen"
+              class="field vpn-chosen"
+              name="folder"
+              type="text"
+              readonly
+              placeholder="choisir un dossier"
+              autocomplete="off"
+            />
+            <button class="btn" id="vpn-browse" type="button">Parcourir</button>
+            <button class="btn" type="submit">Importer</button>
+          </form>
+        </section>
+        <section class="section">
+          <div class="alert-stage">
+            <div class="alert-side">
+              <nav id="vpn-list" class="alert-list" aria-label="Profils VPN"></nav>
+            </div>
+            <div class="alert-view" hidden>
+              <article class="alert-sheet" id="vpn-sheet">
+                <div class="alert-blocks" id="vpn-blocks"></div>
+              </article>
+              <div class="alert-tools">
+                <button class="btn" id="vpn-switch" type="button" data-vpn-op="switch">Se connecter</button>
+                <button class="btn" id="vpn-test" type="button" data-vpn-op="test">Tester la configuration</button>
+                <button class="btn" id="vpn-default" type="button" data-vpn-op="default">Définir par défaut</button>
+                <button class="btn" id="vpn-delete" type="button">Supprimer</button>
+              </div>
+            </div>
+          </div>
+          <script type="application/json" id="vpn-data">
+            []
+          </script>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/panel.js"></script>
+  </body>
+</html>

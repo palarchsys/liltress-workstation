@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <title>Liltress - Chkrootkit</title>
+    <link rel="stylesheet" href="../base.css" />
+  </head>
+  <body data-panel="chkrootkit" class="page-aide page-analyze page-chk">
+    <div class="shell">
+      <aside class="nav">
+        <p class="brand">Liltress</p>
+        <a class="mosaic-link" href="mosaic.html" aria-label="Mosaïque des services"
+          ><svg class="mosaic-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1" y="1" width="6" height="6"></rect>
+            <rect x="9" y="1" width="6" height="6"></rect>
+            <rect x="17" y="1" width="6" height="6"></rect>
+            <rect x="1" y="9" width="6" height="6"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <rect x="17" y="9" width="6" height="6"></rect>
+            <rect x="1" y="17" width="6" height="6"></rect>
+            <rect x="9" y="17" width="6" height="6"></rect>
+            <rect x="17" y="17" width="6" height="6"></rect></svg
+        ></a>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="service-aide.html">AIDE</a></li>
+          <li><a href="service-clamav.html">ClamAV</a></li>
+          <li><a href="service-clamonacc.html">Clamonacc</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="service-rkhunter.html">Rkhunter</a></li>
+          <li><a class="current" href="service-chkrootkit.html">Chkrootkit</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="service-auditd.html">Auditd</a></li>
+          <li><a href="service-fingerprint.html">Empreinte</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="alerts.html">Alertes</a></li>
+        </ul>
+        <hr class="nav-rule" />
+        <ul class="nav-list">
+          <li><a href="vpn.html">VPN</a></li>
+        </ul>
+      </aside>
+      <main class="main">
+        <header class="page-head"><h1>Chkrootkit</h1></header>
+        <section class="section">
+          <div class="section-bar">
+            <h2 class="section-title">Cibles de base</h2>
+          </div>
+          <div class="excl-list excl-base">
+            <article class="excl-card">
+              <div class="excl-head">
+                <svg class="folder-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"
+                  ></path></svg
+                ><span class="excl-label">patterns.ignore</span>
+              </div>
+              <ul class="path-list">
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^Checking `(basename|date|dirname|echo|env)'\.\.\. INFECTED$</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/usr/lib/modules/\S+/vdso/\.build-id(\s|$)</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/usr/lib/debug/\.build-id(\s|$)</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/usr/lib/python3/dist-packages/fail2ban/tests/</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/usr/lib/ruby/vendor_ruby/rubygems/.*\.document(\s|$)</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/usr/lib/firmware/.*/\.notice\.zst(\s|$)</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/proc/[0-9]+/stack$</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^[0-9]+ deletion\(s\) between</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>PACKET SNIFFER\(.*/(NetworkManager|wpa_supplicant|systemd-networkd)\[</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/var/log(/|$)</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/opt/liltress-workstation/log(/|$)</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/opt/liltress-workstation/cron/security_logs(/|$)</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/opt/liltress-workstation/cron/cron_logs(/|$)</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>^/opt/liltress-workstation/cron/alerts(/|$)</span>
+                </li>
+              </ul>
+            </article>
+            <article class="excl-card">
+              <div class="excl-head">
+                <svg class="folder-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"
+                  ></path></svg
+                ><span class="excl-label">option -s</span>
+              </div>
+              <ul class="path-list">
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>NetworkManager</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>wpa_supplicant</span>
+                </li>
+                <li>
+                  <span class="trash is-locked" aria-disabled="true" aria-label="Cible de base"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></span
+                  ><span>systemd-networkd</span>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+        <section class="section">
+          <h2 class="section-title">Cibles actives</h2>
+          <div class="excl-list excl-base">
+            <article class="excl-card">
+              <div class="excl-head">
+                <svg class="folder-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"
+                  ></path></svg
+                ><span class="excl-label">patterns.ignore</span>
+              </div>
+              <div class="column-add">
+                <input class="field" type="text" placeholder="motif" /><button class="btn primary" type="button">
+                  Exclure
+                </button>
+              </div>
+              <ul class="path-list">
+                <li>
+                  <a class="trash" href="#" aria-label="Retirer"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></a
+                  ><span>^/tmp/demo($|/)</span>
+                </li>
+              </ul>
+            </article>
+            <article class="excl-card">
+              <div class="excl-head">
+                <svg class="folder-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"
+                  ></path></svg
+                ><span class="excl-label">option -s</span>
+              </div>
+              <div class="column-add">
+                <input class="field" type="text" placeholder="processus" /><button class="btn primary" type="button">
+                  Exclure
+                </button>
+              </div>
+              <ul class="path-list">
+                <li>
+                  <a class="trash" href="#" aria-label="Retirer"
+                    ><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                      ></path></svg></a
+                  ><span>avahi-daemon</span>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/panel.js"></script>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+# =============================================================================
+# File       : service/panel/keeper.service
+# Updated at : 2026-12-06
+# Creator    : palarchsys
+# =============================================================================
+
+[Unit]
+Description=Liltress panel
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=panelkeeper
+Group=panelkeeper
+WorkingDirectory=__INSTALL_DIRECTORY__/service/panel
+Environment=PANEL_PRODUCT=__PANEL_PRODUCT__
+Environment=PANEL_SCRIPT_DIR=__INSTALL_DIRECTORY__/service/panel/script
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStartPre=+/usr/bin/bash __INSTALL_DIRECTORY__/service/panel/tailnet.sh
+EnvironmentFile=-/run/liltress-panel/bind.env
+ExecStart=/usr/bin/node __INSTALL_DIRECTORY__/service/panel/server.js
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

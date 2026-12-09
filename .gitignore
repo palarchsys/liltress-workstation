@@ -78,6 +78,7 @@ verify-report-*.tsv
 /service/ubuntu-pro/install.sh
 /service/ufw/install.sh
 /service/tailscale/install.sh
+/service/panel
 /service/tailscale/common.sh
 /service/tailscale/apply-routes.sh
 /service/unbound/install.sh
@@ -85,6 +86,7 @@ verify-report-*.tsv
 /system/apt/install.sh
 /system/base/install.sh
 /script/host/project-tree.sh
+/script/host/command.sh
 /service/cron/enable.sh
 /service/cron/watchdogs/chain.sh
 /service/cron/watchdogs/mail-alert.html
@@ -136,10 +138,10 @@ AGENTS.md
 *.swp
 *~
 
-/script/develop/run.sh
-/script/develop/output/
+/develop
 /script/host/monitor.sh
-/script/maintain/exclusions.sh
-/script/maintain/render-exclusions.sh
+/script/maintain/targets.sh
+/script/maintain/render-targets.sh
+/script/maintain/alerts.sh
 /script/config/common.sh
 /log/

@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/log.txt
-# Updated at : 2026-11-29
+# Updated at : 2026-12-06
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1469,42 +1469,47 @@ wg show wg0 a falló
 [log.http-check-line]
 {1}
 
-[log.exclusion-usage]
-sudo "./liltress" maintain exclude list [--tool TOOL]
-sudo "./liltress" maintain exclude add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
-sudo "./liltress" maintain exclude del ID
-sudo "./liltress" maintain exclude apply
-sudo "./liltress" maintain exclude review [--older-than 90d]
+[log.target-usage]
+sudo "./liltress" maintain target list [--tool TOOL]
+sudo "./liltress" maintain target add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
+sudo "./liltress" maintain target del ID
+sudo "./liltress" maintain target apply
 
-[log.exclusion-added]
-Exclusión añadida: {1}
+[log.target-added]
+Objetivo añadido: {1}
 
-[log.exclusion-removed]
-Exclusión retirada: {1}
+[log.target-present]
+Objetivo ya presente.
 
-[log.exclusion-path]
+[log.target-removed]
+Objetivo retirado: {1}
+
+[log.target-path]
 Ruta rechazada.
 
-[log.exclusion-tools]
+[log.target-tools]
 Herramienta rechazada.
 
-[log.exclusion-action]
+[log.target-action]
 Acción rechazada.
 
-[log.exclusion-spec]
+[log.target-spec]
 Especificación rechazada.
 
-[log.exclusion-forced]
-Exclusión forzada, no se puede cambiar.
+[log.target-base]
+Objetivo de base, no se puede cambiar.
 
-[log.exclusion-reason]
+[log.target-forced]
+Objetivo forzado, no se puede cambiar.
+
+[log.target-reason]
 Motivo rechazado.
 
-[log.exclusion-absent]
-Exclusión ausente.
+[log.target-absent]
+Objetivo ausente.
 
-[log.exclusion-yaml]
-Lista de exclusión ilegible.
+[log.target-yaml]
+Lista de objetivos ilegible.
 
-[log.exclusion-applied]
-Exclusiones aplicadas.
+[log.target-applied]
+Objetivos aplicados.

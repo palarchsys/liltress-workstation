@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/launch.txt
-# Updated at : 2026-11-25
+# Updated at : 2026-12-06
 # Creator    : palarchsys
 # =============================================================================
 
@@ -32,10 +32,11 @@ Verificación:
 
   sudo "./liltress" verify alerts [--no-send]
   sudo "./liltress" verify workstation
+  sudo "./liltress" verify posture
   sudo "./liltress" verify boot
   sudo "./liltress" verify chkrootkit
   sudo "./liltress" maintain scan-skip list|add|del
-  sudo "./liltress" maintain exclude list|add|del|apply|review
+  sudo "./liltress" maintain target list|add|del|apply
   sudo "./liltress" vpn
 
 [launch.usage.extra.server]
@@ -48,4 +49,5 @@ Verificación:
   sudo "./liltress" verify matrix
   sudo "./liltress" verify livekit
   sudo "./liltress" verify wireguard
+  sudo "./liltress" verify posture
   sudo "./liltress" maintain scan-skip list|add|del

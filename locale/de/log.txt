@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/log.txt
-# Updated at : 2026-11-29
+# Updated at : 2026-12-06
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1469,42 +1469,47 @@ wg show wg0 a fehlgeschlagen
 [log.http-check-line]
 {1}
 
-[log.exclusion-usage]
-sudo "./liltress" maintain exclude list [--tool TOOL]
-sudo "./liltress" maintain exclude add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
-sudo "./liltress" maintain exclude del ID
-sudo "./liltress" maintain exclude apply
-sudo "./liltress" maintain exclude review [--older-than 90d]
+[log.target-usage]
+sudo "./liltress" maintain target list [--tool TOOL]
+sudo "./liltress" maintain target add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
+sudo "./liltress" maintain target del ID
+sudo "./liltress" maintain target apply
 
-[log.exclusion-added]
-Ausschluss hinzugefügt: {1}
+[log.target-added]
+Ziel hinzugefügt: {1}
 
-[log.exclusion-removed]
-Ausschluss entfernt: {1}
+[log.target-present]
+Ziel bereits vorhanden.
 
-[log.exclusion-path]
+[log.target-removed]
+Ziel entfernt: {1}
+
+[log.target-path]
 Pfad abgelehnt.
 
-[log.exclusion-tools]
+[log.target-tools]
 Werkzeug abgelehnt.
 
-[log.exclusion-action]
+[log.target-action]
 Aktion abgelehnt.
 
-[log.exclusion-spec]
+[log.target-spec]
 Angabe abgelehnt.
 
-[log.exclusion-forced]
-Erzwungener Ausschluss, er bleibt unverändert.
+[log.target-base]
+Basisziel, es bleibt unverändert.
 
-[log.exclusion-reason]
+[log.target-forced]
+Erzwungenes Ziel, es bleibt unverändert.
+
+[log.target-reason]
 Grund abgelehnt.
 
-[log.exclusion-absent]
-Ausschluss fehlt.
+[log.target-absent]
+Ziel fehlt.
 
-[log.exclusion-yaml]
-Ausschlussliste unlesbar.
+[log.target-yaml]
+Zielliste unlesbar.
 
-[log.exclusion-applied]
-Ausschlüsse angewendet.
+[log.target-applied]
+Ziele angewendet.

@@ -308,6 +308,15 @@ run_vpn_cli_list() {
     list_vpn_profiles
 }
 
+# Child directories of one real folder. A link is not listed.
+run_vpn_cli_dirs() {
+    local folder="${1:-/}"
+    [[ $# -le 1 ]] || show_vpn_usage
+    [[ "${folder}" == /* && "${folder}" != *..* ]] || show_vpn_usage
+    [[ -d "${folder}" && ! -L "${folder}" ]] || show_vpn_usage
+    find "${folder}" -mindepth 1 -maxdepth 1 -type d -print 2>/dev/null | LC_ALL=C sort || true
+}
+
 run_vpn_cli_import() {
     [[ $# -eq 4 ]] || show_vpn_usage
     case "$1" in
@@ -398,6 +407,7 @@ shift || true
 case "${cmd}" in
     status) run_vpn_cli_status "$@" ;;
     list) run_vpn_cli_list "$@" ;;
+    dirs) run_vpn_cli_dirs "$@" ;;
     import) run_vpn_cli_import "$@" ;;
     test) run_vpn_cli_test "$@" ;;
     switch) run_vpn_cli_switch "$@" ;;

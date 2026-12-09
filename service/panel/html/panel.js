@@ -1,0 +1,17 @@
+import { holdLoading, mountLoader, setLoading } from "./client/loader.js";
+import { applyLocale, mountLocales } from "./client/locale.js";
+import { ensureNotice } from "./client/notice.js";
+import { paint } from "./client/paint.js";
+import { bindRouter } from "./client/router.js";
+
+setLoading(true);
+mountLoader(document);
+ensureNotice(document);
+mountLocales(document);
+bindRouter();
+paint(document, new URL(location.href)).finally(async () => {
+  applyLocale(document);
+  await holdLoading();
+  document.body.dataset.ready = "1";
+  setLoading(false);
+});

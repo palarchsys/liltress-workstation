@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/host/fs.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-06
 # Creator    : palarchsys
 # =============================================================================
 
@@ -205,7 +205,9 @@ apply_tree_script_modes() {
         service/debsums/ignore-log.sh \
         system/sysctl/sysctl-apply.sh \
         system/sysctl/w-sysctl-apply.sh \
-        service/unbound/nm-dispatcher.sh; do
+        service/unbound/nm-dispatcher.sh \
+        service/panel/script/read-text.sh \
+        service/panel/tailnet.sh; do
         read_file_mode 755 "${root}/${rel}"
     done
     if [[ -d "${root}/service/cron/watchdogs" ]]; then

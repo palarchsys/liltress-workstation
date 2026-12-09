@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/install.txt
-# Updated at : 2026-11-22
+# Updated at : 2026-12-06
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1343,3 +1343,45 @@ Das Tailscale-Paket fehlt.
 
 [install.tailscale.ready]
 Tailscale-Dienst aktiviert.
+
+[install.panel-packages]
+Installation von Node.js für das Panel
+
+[install.panel-packages-ready]
+Node.js des Panels installiert
+
+[install.panel-account]
+Anlage des Kontos panelkeeper
+
+[install.panel-account-ready]
+Konto panelkeeper bereit
+
+[install.panel-modules]
+Installation der Panel-Module
+
+[install.panel-modules-ready]
+Panel-Module installiert
+
+[install.panel.error]
+Installation des Panels fehlgeschlagen
+
+[install.panel-link]
+Das Panel-Skript ist ein Link. Die installierte Kopie ist erforderlich.
+
+[install.panel-configure]
+Konfiguration des Panels
+
+[install.panel-configure-ready]
+Panel konfiguriert
+
+[install.panel-sudoers]
+Schreiben der sudoers-Regel des Panels
+
+[install.panel-sudoers-ready]
+sudoers-Regel des Panels geschrieben
+
+[install.command]
+Installation des Befehls liltress
+
+[install.command-ready]
+Befehl liltress verfügbar

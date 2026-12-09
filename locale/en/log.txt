@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/en/log.txt
-# Updated at : 2026-11-29
+# Updated at : 2026-12-06
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1469,42 +1469,47 @@ wg show wg0 a failed
 [log.http-check-line]
 {1}
 
-[log.exclusion-usage]
-sudo "./liltress" maintain exclude list [--tool TOOL]
-sudo "./liltress" maintain exclude add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
-sudo "./liltress" maintain exclude del ID
-sudo "./liltress" maintain exclude apply
-sudo "./liltress" maintain exclude review [--older-than 90d]
+[log.target-usage]
+sudo "./liltress" maintain target list [--tool TOOL]
+sudo "./liltress" maintain target add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
+sudo "./liltress" maintain target del ID
+sudo "./liltress" maintain target apply
 
-[log.exclusion-added]
-Exclusion added: {1}
+[log.target-added]
+Target added: {1}
 
-[log.exclusion-removed]
-Exclusion removed: {1}
+[log.target-present]
+Target already present.
 
-[log.exclusion-path]
+[log.target-removed]
+Target removed: {1}
+
+[log.target-path]
 Path denied.
 
-[log.exclusion-tools]
+[log.target-tools]
 Tool denied.
 
-[log.exclusion-action]
+[log.target-action]
 Action denied.
 
-[log.exclusion-spec]
+[log.target-spec]
 Specification denied.
 
-[log.exclusion-forced]
-Forced exclusion, it cannot be changed.
+[log.target-base]
+Base target, it cannot be changed.
 
-[log.exclusion-reason]
+[log.target-forced]
+Forced target, it cannot be changed.
+
+[log.target-reason]
 Reason denied.
 
-[log.exclusion-absent]
-Exclusion absent.
+[log.target-absent]
+Target absent.
 
-[log.exclusion-yaml]
-Exclusion list unreadable.
+[log.target-yaml]
+Target list unreadable.
 
-[log.exclusion-applied]
-Exclusions applied.
+[log.target-applied]
+Targets applied.

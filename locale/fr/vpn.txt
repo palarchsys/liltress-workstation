@@ -10,6 +10,7 @@ Usage : liltress vpn <commande>
 
   status
   list
+  dirs [dossier]
   import openvpn <marque> <nom> <dossier ou fichier>
   import wireguard <marque> <nom> <dossier ou fichier>
   test <nom>
@@ -34,7 +35,7 @@ Killswitch désarmé.
 Profil {1}. Protocole {2}. Interface {3}. Poignée {4}.
 
 [vpn.status.bypass]
-Entrées de contournement : {1}.
+Entrées de la règle réseau : {1}.
 
 [vpn.status.none]
 Aucun profil actif.
@@ -46,7 +47,7 @@ Aucun profil actif.
 Aucun profil.
 
 [vpn.import.ok]
-Profil {1} importé. Extrémité {2}.
+Profil {1} importé. Adresse {2}.
 
 [vpn.import.exists]
 Le profil {1} existe déjà.
@@ -79,13 +80,13 @@ Le profil {1} a besoin d'un agent de passphrase.
 Aucun VPN configuré. Réseau direct, killswitch coupé.
 
 [vpn.switch.ok]
-Bascule vers {1}.
+Connecté à {1}.
 
 [vpn.switch.fail]
 La bascule vers {1} a échoué. Le réseau direct reste fermé.
 
 [vpn.rm.ok]
-Profil {1} retiré.
+Profil {1} supprimé.
 
 [vpn.rm.active]
 Le profil {1} est actif.
@@ -94,13 +95,13 @@ Le profil {1} est actif.
 Le profil {1} n'existe pas.
 
 [vpn.bypass.head]
-Fichier de contournement {1}.
+Fichier de la règle réseau {1}.
 
 [vpn.bypass.implicit]
 Implicite {1}.
 
 [vpn.bypass.reloaded]
-Contournement rechargé.
+Règle réseau rechargée.
 
 [vpn.bypass.mask]
 Le masque est obligatoire. Forme : 200.200.200.0/24. Ligne {1}.
@@ -112,16 +113,16 @@ Le masque est obligatoire. Forme : 200.200.200.0/24. Ligne {1}.
 Ligne refusée : {1}.
 
 [vpn.bypass.kept]
-Fichier de contournement refusé. L'ancien jeu est conservé.
+Fichier de la règle réseau refusé. L'ancien jeu est conservé.
 
 [vpn.refresh.ok]
-Extrémité de {1} épinglée sur {2}.
+Adresse de {1} fixée sur {2}.
 
 [vpn.refresh.fail]
-L'extrémité de {1} n'a pas été résolue.
+L'adresse de {1} n'a pas été résolue.
 
 [vpn.refresh.active]
-Extrémité active mise à jour.
+Adresse active mise à jour.
 
 [vpn.module.missing]
 Le module noyau WireGuard est absent.
@@ -135,7 +136,7 @@ VPN
 [vpn.mail.body]
 Profil {1}
 Protocole {2}
-Extrémité {3}
+Adresse {3}
 Résultat {4}
 
 [vpn.install.title]
@@ -262,10 +263,10 @@ Il manque {1}. Attendus : {2}. Présents : {3}.
 Fichier inattendu {1}. Attendus : {2}.
 
 [vpn.failover.drop]
-Le profil {1} ne répond plus. Il est retiré.
+Le profil {1} ne répond plus. Il est supprimé.
 
 [vpn.rm.last]
-Dernier profil {1} retiré. Killswitch désarmé.
+Dernier profil {1} supprimé. Killswitch désarmé.
 
 [vpn.integrity.start]
 Recalcul des bases d'intégrité.

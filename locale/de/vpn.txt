@@ -10,6 +10,7 @@ Aufruf: liltress vpn <Befehl>
 
   status
   list
+  dirs [Ordner]
   import openvpn <Marke> <Name> <Ordner oder Datei>
   import wireguard <Marke> <Name> <Ordner oder Datei>
   test <Name>
@@ -34,7 +35,7 @@ Killswitch ist aus.
 Profil {1}. Protokoll {2}. Schnittstelle {3}. Handshake {4}.
 
 [vpn.status.bypass]
-Umgehungen: {1}.
+Netzregeleinträge: {1}.
 
 [vpn.status.none]
 Kein aktives Profil.
@@ -46,7 +47,7 @@ Kein aktives Profil.
 Kein Profil.
 
 [vpn.import.ok]
-Profil {1} importiert. Endpunkt {2}.
+Profil {1} importiert. Adresse {2}.
 
 [vpn.import.exists]
 Profil {1} ist schon da.
@@ -79,13 +80,13 @@ Profil {1} braucht einen Passphrase-Agenten.
 Kein VPN konfiguriert. Direktes Netz, Killswitch aus.
 
 [vpn.switch.ok]
-Gewechselt zu {1}.
+Verbunden mit {1}.
 
 [vpn.switch.fail]
 Wechsel zu {1} fehlgeschlagen. Das direkte Netz bleibt zu.
 
 [vpn.rm.ok]
-Profil {1} entfernt.
+Profil {1} gelöscht.
 
 [vpn.rm.active]
 Profil {1} ist aktiv.
@@ -94,13 +95,13 @@ Profil {1} ist aktiv.
 Profil {1} gibt es nicht.
 
 [vpn.bypass.head]
-Umgehungsdatei {1}.
+Netzregeldatei {1}.
 
 [vpn.bypass.implicit]
 Implizit {1}.
 
 [vpn.bypass.reloaded]
-Umgehung neu geladen.
+Netzregel neu geladen.
 
 [vpn.bypass.mask]
 Die Maske ist Pflicht. Form: 200.200.200.0/24. Zeile {1}.
@@ -112,16 +113,16 @@ Die Maske ist Pflicht. Form: 200.200.200.0/24. Zeile {1}.
 Zeile abgelehnt: {1}.
 
 [vpn.bypass.kept]
-Umgehungsdatei abgelehnt. Der vorige Satz bleibt.
+Netzregeldatei abgelehnt. Der vorige Satz bleibt.
 
 [vpn.refresh.ok]
-Endpunkt von {1} auf {2} festgelegt.
+Adresse von {1} auf {2} festgelegt.
 
 [vpn.refresh.fail]
-Endpunkt von {1} wurde nicht aufgelöst.
+Adresse von {1} wurde nicht aufgelöst.
 
 [vpn.refresh.active]
-Aktiver Endpunkt aktualisiert.
+Aktive Adresse aktualisiert.
 
 [vpn.module.missing]
 Das WireGuard-Kernelmodul fehlt.
@@ -135,7 +136,7 @@ VPN
 [vpn.mail.body]
 Profil {1}
 Protokoll {2}
-Endpunkt {3}
+Adresse {3}
 Ergebnis {4}
 
 [vpn.install.title]
@@ -262,10 +263,10 @@ Es fehlt {1}. Erwartet: {2}. Vorhanden: {3}.
 Unerwartete Datei {1}. Erwartet: {2}.
 
 [vpn.failover.drop]
-Profil {1} antwortet nicht mehr. Es wird entfernt.
+Profil {1} antwortet nicht mehr. Es wird gelöscht.
 
 [vpn.rm.last]
-Letztes Profil {1} entfernt. Killswitch aus.
+Letztes Profil {1} gelöscht. Killswitch aus.
 
 [vpn.integrity.start]
 Integritätsbasen werden neu berechnet.

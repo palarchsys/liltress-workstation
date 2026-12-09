@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/log.txt
-# Updated at : 2026-11-29
+# Updated at : 2026-12-06
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1469,42 +1469,47 @@ wg show wg0 a échoué
 [log.http-check-line]
 {1}
 
-[log.exclusion-usage]
-sudo "./liltress" maintain exclude list [--tool TOOL]
-sudo "./liltress" maintain exclude add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
-sudo "./liltress" maintain exclude del ID
-sudo "./liltress" maintain exclude apply
-sudo "./liltress" maintain exclude review [--older-than 90d]
+[log.target-usage]
+sudo "./liltress" maintain target list [--tool TOOL]
+sudo "./liltress" maintain target add --path PATH --tool TOOL --action exclude|include [--spec SPEC] --reason TEXT
+sudo "./liltress" maintain target del ID
+sudo "./liltress" maintain target apply
 
-[log.exclusion-added]
-Exclusion ajoutée : {1}
+[log.target-added]
+Cible ajoutée : {1}
 
-[log.exclusion-removed]
-Exclusion retirée : {1}
+[log.target-present]
+Cible déjà présente.
 
-[log.exclusion-path]
+[log.target-removed]
+Cible retirée : {1}
+
+[log.target-path]
 Chemin refusé.
 
-[log.exclusion-tools]
+[log.target-tools]
 Outil refusé.
 
-[log.exclusion-action]
+[log.target-action]
 Action refusée.
 
-[log.exclusion-spec]
+[log.target-spec]
 Spécification refusée.
 
-[log.exclusion-forced]
-Exclusion forcée, elle n'est pas modifiable.
+[log.target-base]
+Cible de base, elle n'est pas modifiable.
 
-[log.exclusion-reason]
+[log.target-forced]
+Cible forcée, elle n'est pas modifiable.
+
+[log.target-reason]
 Raison refusée.
 
-[log.exclusion-absent]
-Exclusion absente.
+[log.target-absent]
+Cible absente.
 
-[log.exclusion-yaml]
-Liste d'exclusion illisible.
+[log.target-yaml]
+Liste de cibles illisible.
 
-[log.exclusion-applied]
-Exclusions appliquées.
+[log.target-applied]
+Cibles appliquées.

@@ -242,6 +242,21 @@
           "path": "service/tailscale/configure.sh"
         },
         {
+          "id": "install.panel",
+          "service": "panel",
+          "path": "service/panel/install.sh"
+        },
+        {
+          "id": "install.panel.configure",
+          "service": "panel",
+          "path": "service/panel/configure.sh"
+        },
+        {
+          "id": "install.command",
+          "service": "command",
+          "path": "script/host/command.sh"
+        },
+        {
           "id": "install.unbound.configure",
           "service": "unbound",
           "path": "service/unbound/configure.sh"
@@ -252,9 +267,9 @@
           "path": "service/fail2ban/configure.sh"
         },
         {
-          "id": "install.exclusions",
-          "service": "exclusions",
-          "path": "script/maintain/render-exclusions.sh"
+          "id": "install.targets",
+          "service": "targets",
+          "path": "script/maintain/render-targets.sh"
         },
         {
           "id": "install.auditd.configure",
