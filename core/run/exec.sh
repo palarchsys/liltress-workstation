@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/exec.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -113,6 +113,15 @@ run_apt_once() {
     return 0
 }
 
+# A reload starts the daily upgrade, which keeps the apt lock.
+stop_apt_daily() {
+    local unit
+    command -v systemctl >/dev/null 2>&1 || return 0
+    for unit in apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service; do
+        systemctl stop "${unit}" >/dev/null 2>&1 || true
+    done
+}
+
 run_silent_apt() {
     local watcher="$1"
     local command="$2"
@@ -120,6 +129,7 @@ run_silent_apt() {
     local -a args=()
     local cmd_output="" exit_code=0 attempt=0 max_attempts=30 refreshed=0
     read -r -a args <<<"${command}"
+    stop_apt_daily
     sleep 1
     while [[ "${attempt}" -lt "${max_attempts}" ]]; do
         run_apt_once "${watcher}" "${error_key}" "${args[@]}"
@@ -128,6 +138,7 @@ run_silent_apt() {
         fi
         if echo "${cmd_output}" | grep -qE "Could not get lock|verrou|lock-frontend|unattended-upgr"; then
             attempt=$((attempt + 1))
+            stop_apt_daily
             sleep 2
             continue
         fi
