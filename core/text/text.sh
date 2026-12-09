@@ -87,10 +87,9 @@ strip_text_newlines() {
 read_text_file() {
     local file="$1"
     local -n text_dest="$2"
-    local key="" value=""
-    while IFS= read -r -d '' key && IFS= read -r -d '' value; do
-        text_dest["${key}"]="${value}"
-    done < <(awk '
+    local key="" value="" packed=""
+    packed="$(mktemp)"
+    awk '
         function flush() {
             if (!open) {
                 return
@@ -111,7 +110,11 @@ read_text_file() {
             }
         }
         END { flush() }
-    ' "${file}")
+    ' "${file}" >"${packed}"
+    while IFS= read -r -d '' key && IFS= read -r -d '' value; do
+        text_dest["${key}"]="${value}"
+    done <"${packed}"
+    rm -f "${packed}"
 }
 
 # A catalog already loaded is left as it is.
