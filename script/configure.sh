@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -272,9 +272,13 @@ workstation_configure_run() {
     workstation_configure_run_02_read "$@"
     if [[ "${1:-}" == "--check" ]]; then
         read_language_file "${DIR_SCRIPT}/config/global.conf"
-        log_info "${INSTALL_WATCHER}" "configure.configuration-check"
+        if [[ "${CHECK_TREE:-}" != "1" ]]; then
+            log_info "${INSTALL_WATCHER}" "configure.configuration-check"
+        fi
         if require_prepared_config "${DIR_SCRIPT}"; then
-            log_success "${INSTALL_WATCHER}" "configure.configuration-conforms"
+            if [[ "${CHECK_TREE:-}" != "1" ]]; then
+                log_success "${INSTALL_WATCHER}" "configure.configuration-conforms"
+            fi
             exit 0
         fi
         exit 1

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/install.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -148,12 +148,14 @@ ask_install_step() {
     ask_yes "$1" || fail_install
 }
 
-# The check runs only after O. The result line stays in this tree.
+# The child has no step tree. This frame owns the check lines.
 ask_config_gate() {
     begin_step_tree "script/config/check.sh"
     record_section_step
     ask_install_step "$(get_text install.check.ask)"
-    if bash "${INSTALL_ROOT}/script/configure.sh" --check; then
+    log_info "${INSTALL_WATCHER}" "configure.configuration-check"
+    if CHECK_TREE=1 bash "${INSTALL_ROOT}/script/configure.sh" --check; then
+        log_success "${INSTALL_WATCHER}" "configure.configuration-conforms"
         log_success "${INSTALL_WATCHER}" "install.check.valid"
         return 0
     fi
