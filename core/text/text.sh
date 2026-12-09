@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/text/text.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -83,30 +83,35 @@ strip_text_newlines() {
     done
 }
 
+# A phrase file is data. The same blocks are read without a shell test on every line.
 read_text_file() {
     local file="$1"
     local -n text_dest="$2"
-    local line="" key="" value="" open=0
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        if [[ "${line}" =~ ^\[([a-z][a-z0-9-]*(\.[a-z0-9-]+)+|LABEL_[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)\]$ ]]; then
-            if [[ "${open}" -eq 1 ]]; then
-                strip_text_newlines "${value}"
-                text_dest["${key}"]="${stripped}"
-            fi
-            key="${BASH_REMATCH[1]}"
-            value=""
-            open=1
-            continue
-        fi
-        if [[ "${open}" -eq 0 ]]; then
-            continue
-        fi
-        value+="${line}"$'\n'
-    done <"${file}"
-    if [[ "${open}" -eq 1 ]]; then
-        strip_text_newlines "${value}"
-        text_dest["${key}"]="${stripped}"
-    fi
+    local key="" value=""
+    while IFS= read -r -d '' key && IFS= read -r -d '' value; do
+        text_dest["${key}"]="${value}"
+    done < <(awk '
+        function flush() {
+            if (!open) {
+                return
+            }
+            sub(/\n+$/, "", value)
+            printf "%s%c%s%c", key, 0, value, 0
+        }
+        $0 ~ /^\[([a-z][a-z0-9-]*(\.[a-z0-9-]+)+|LABEL_[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)\]$/ {
+            flush()
+            key = substr($0, 2, length($0) - 2)
+            value = ""
+            open = 1
+            next
+        }
+        {
+            if (open) {
+                value = value $0 "\n"
+            }
+        }
+        END { flush() }
+    ' "${file}")
 }
 
 # A catalog already loaded is left as it is.
@@ -123,6 +128,10 @@ read_text_catalog() {
     local file=""
     for file in "${directory}"/*.txt; do
         [[ -f "${file}" ]] || continue
+        # One named file is enough when the caller already knows which phrases it prints.
+        if [[ -n "${TEXT_FILE:-}" && "${file##*/}" != "${TEXT_FILE}" ]]; then
+            continue
+        fi
         read_text_file "${file}" "${array_name}"
     done
 }

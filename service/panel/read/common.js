@@ -73,9 +73,12 @@ export function readText(file) {
   return result.stdout;
 }
 
+let targetListed = false;
+
 // Installed product. The test zone calls demo_gestion/liltress with the same words.
 export function runMaintainTarget(args) {
-  const result = spawnSync("sudo", ["-n", "liltress", "maintain", "target", ...args], { encoding: "utf8" });
+  const result = spawnSync("sudo", ["-n", "liltress", "--quiet", "maintain", "target", ...args], { encoding: "utf8" });
+  targetListed = args[0] === "list" && result.status === 0 && !result.error;
   if (result.status !== 0 || result.error) {
     return "";
   }
@@ -143,6 +146,7 @@ function parseTargetList(text) {
 function readTargetText(product) {
   const expected = process.env.PANEL_PRODUCT || "";
   if (!expected || product !== expected) {
+    targetListed = false;
     return "";
   }
   return runMaintainTarget(["list"]);
@@ -150,30 +154,25 @@ function readTargetText(product) {
 
 let loadedProduct = "";
 let loadedCatalog = null;
-let loadedClear = false;
 
-// One list command serves every targetPaths call in this turn.
+// One list command serves every page until a write drops it.
 function loadTargetCatalog(product) {
   if (loadedProduct === product && loadedCatalog) {
     return loadedCatalog;
   }
-  loadedProduct = product;
-  loadedCatalog = parseTargetList(readTargetText(product));
-  if (!loadedClear) {
-    loadedClear = true;
-    queueMicrotask(() => {
-      loadedProduct = "";
-      loadedCatalog = null;
-      loadedClear = false;
-    });
+  const text = readTargetText(product);
+  // A failed command is not remembered. The next page tries again.
+  if (!targetListed) {
+    return parseTargetList("");
   }
+  loadedProduct = product;
+  loadedCatalog = parseTargetList(text);
   return loadedCatalog;
 }
 
 export function dropTargetCatalog() {
   loadedProduct = "";
   loadedCatalog = null;
-  loadedClear = false;
 }
 
 export function targetRows(product, tool) {

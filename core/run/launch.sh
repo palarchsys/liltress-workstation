@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/launch.sh
-# Updated at : 2026-12-06
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -31,6 +31,13 @@ source_launch_log() {
 
 load_launch_text() {
     local root="$1"
+    # These scripts print their own protocol. The phrase catalog is not part of it.
+    if [[ "${LILTRESS_QUIET:-}" == "1" ]]; then
+        return 0
+    fi
+    case "${2:-} ${3:-}" in
+        "maintain target" | "maintain alert") return 0 ;;
+    esac
     if [[ -z "${PRODUCT_ROOT:-}" ]]; then
         PRODUCT_ROOT="${root}"
         export PRODUCT_ROOT
@@ -229,6 +236,10 @@ run_launch_maintain() {
     shift
     local sub="${1:-}"
     shift || true
+    # A bare list is a table. The phrase catalog is not part of it.
+    if [[ "${sub}" == "target" && "${1:-}" == "list" && -z "${2:-}" && -f "${root}/python/scan/targets.py" ]]; then
+        exec python3 "${root}/python/scan/targets.py" list "${root}/config/security_target/entries.json" "" "${root}/config/security_target/base.json"
+    fi
     run_launch_maintain_scan "${root}" "${sub}" "$@" && return 0
     run_launch_maintain_host "${root}" "${sub}" "$@" && return 0
     run_launch_unknown "${root}" "maintain ${sub}"
@@ -256,16 +267,21 @@ require_launch_root() {
     local cmd="$2"
     shift 2
     [[ "${EUID}" -eq 0 ]] && return 0
+    # The elevated command must see the same quiet switch. sudo drops the variable.
+    local quiet=()
+    if [[ "${LILTRESS_QUIET:-}" == "1" ]]; then
+        quiet=(--quiet)
+    fi
     case "${cmd}" in
         help | -h | --help) return 0 ;;
         install)
             if [[ "${1:-}" != "clone" ]]; then
-                exec sudo -- "${root}/liltress" "${cmd}" "$@"
+                exec sudo -- "${root}/liltress" ${quiet[@]+"${quiet[@]}"} "${cmd}" "$@"
             fi
             return 0
             ;;
         *)
-            exec sudo -- "${root}/liltress" "${cmd}" "$@"
+            exec sudo -- "${root}/liltress" ${quiet[@]+"${quiet[@]}"} "${cmd}" "$@"
             ;;
     esac
 }
@@ -322,13 +338,21 @@ run_launch_script() {
     return 0
 }
 
+# The panel asks for no phrases. The switch is not a command name.
+take_quiet_argument() {
+    [[ "${1:-}" == "--quiet" ]] || return 1
+    export LILTRESS_QUIET=1
+}
+
 run_launch() {
     local root="$1"
-    local cmd="${2:-help}"
+    shift
+    take_quiet_argument "${1:-}" && shift
+    local cmd="${1:-help}"
     local launch_known=0
-    shift 2 || true
+    shift || true
     require_launch_root "${root}" "${cmd}" "$@"
-    load_launch_text "${root}"
+    load_launch_text "${root}" "${cmd}" "${1:-}"
     run_launch_script "${root}" "${cmd}" "$@"
     if [[ "${launch_known}" -eq 1 ]]; then
         return 0

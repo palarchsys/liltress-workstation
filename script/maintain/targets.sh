@@ -48,14 +48,32 @@ load_target_text() {
     done
 }
 
-init_target() {
-    load_target_text
-    # text-load.sh names the loader. get_text arrives when that loader runs.
-    if ! declare -F load_installed_text >/dev/null 2>&1; then
-        printf '%s\n' "get_text absent" >&2
-        exit 1
+# Quiet keeps the exit status and skips the phrase catalog.
+emit_target_note() {
+    if [[ "${LILTRESS_QUIET:-}" == "1" ]]; then
+        [[ "$1" == "out" ]] && printf '%s\n' ok
+        return 0
     fi
-    load_installed_text
+    if [[ "$1" == "out" ]]; then
+        printf '%s\n' "$(get_text "${@:2}")"
+        return 0
+    fi
+    printf "$(get_text "${@:2}")" >&2
+}
+
+init_target() {
+    if [[ "${LILTRESS_QUIET:-}" != "1" ]]; then
+        load_target_text
+        # text-load.sh names the loader. get_text arrives when that loader runs.
+        if ! declare -F load_installed_text >/dev/null 2>&1; then
+            printf '%s\n' "get_text absent" >&2
+            exit 1
+        fi
+        # Target sentences live in this file. The rest of the catalog stays unread.
+        TEXT_FILE=log.txt
+        export TEXT_FILE
+        load_installed_text
+    fi
     if [[ -z "${BASE:-}" ]]; then
         BASE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
     fi
@@ -63,26 +81,26 @@ init_target() {
     TARGET_FILE="${BASE}/config/security_target/entries.json"
     TARGET_BASE="${BASE}/config/security_target/base.json"
     if [[ "${EUID}" -ne 0 ]]; then
-        printf "$(get_text log.run-this-command-with-sudo-n)" >&2
+        emit_target_note err log.run-this-command-with-sudo-n
         exit 1
     fi
 }
 
 show_usage() {
-    printf '%s\n' "$(get_text log.target-usage)" >&2
+    emit_target_note err log.target-usage
 }
 
 report_target_error() {
     case "$1" in
-        path) printf '%s\n' "$(get_text log.target-path)" >&2 ;;
-        tools) printf '%s\n' "$(get_text log.target-tools)" >&2 ;;
-        action) printf '%s\n' "$(get_text log.target-action)" >&2 ;;
-        spec) printf '%s\n' "$(get_text log.target-spec)" >&2 ;;
-        reason) printf '%s\n' "$(get_text log.target-reason)" >&2 ;;
-        id) printf '%s\n' "$(get_text log.target-absent)" >&2 ;;
-        base) printf '%s\n' "$(get_text log.target-base)" >&2 ;;
-        forced) printf '%s\n' "$(get_text log.target-forced)" >&2 ;;
-        *) printf '%s\n' "$(get_text log.target-yaml)" >&2 ;;
+        path) emit_target_note err log.target-path ;;
+        tools) emit_target_note err log.target-tools ;;
+        action) emit_target_note err log.target-action ;;
+        spec) emit_target_note err log.target-spec ;;
+        reason) emit_target_note err log.target-reason ;;
+        id) emit_target_note err log.target-absent ;;
+        base) emit_target_note err log.target-base ;;
+        forced) emit_target_note err log.target-forced ;;
+        *) emit_target_note err log.target-yaml ;;
     esac
 }
 
@@ -115,33 +133,51 @@ refresh_audit_never() {
                 continue
             fi
             printf '%s\n' "-a never,exit -F dir=${path}" >>"${rules}"
+            # The load below runs only after a rule was actually added.
+            AUDIT_RULES_CHANGED=1
         done <"${fragment}"
     done
 }
 
 restart_target_services() {
-    if ! command -v systemctl >/dev/null 2>&1; then
-        return 0
-    fi
-    if systemctl cat clamav-daemon.service >/dev/null 2>&1; then
-        systemctl restart clamav-daemon || true
-    fi
-    if systemctl cat auditd.service >/dev/null 2>&1; then
-        augenrules --load || true
-    fi
+    # A scan reads its path file when the job runs. The on-access file restarts its own daemon.
+    [[ "${AUDIT_RULES_CHANGED:-}" == "1" ]] || return 0
+    command -v systemctl >/dev/null 2>&1 || return 0
+    systemctl cat auditd.service >/dev/null 2>&1 || return 0
+    augenrules --load || true
 }
 
 run_target_apply() {
-    local python
+    local python tool="${1:-}"
     python="$(read_target_python)"
     python3 "${python}/scan/targets.py" render "${TARGET_BASE}" "${TARGET_FILE}" "${BASE}"
-    refresh_aide_roots
-    python3 "${python}/scan/targets.py" splice /etc/aide/aide.conf "${BASE}/config/service/aide/aide.rules" "${BASE}"
-    python3 "${python}/scan/targets.py" splice /etc/rkhunter.conf.local "${BASE}/config/service/rkhunter/rkhunter-allow.conf" "${BASE}"
-    refresh_audit_never
-    bash "${BASE}/service/cron/watchdogs/apply-scan-skip.sh"
-    restart_target_services
-    printf '%s\n' "$(get_text log.target-applied)"
+    # A bare apply still publishes every tool. A named tool publishes only its own step.
+    case "${tool}" in
+        aide)
+            refresh_aide_roots
+            python3 "${python}/scan/targets.py" splice /etc/aide/aide.conf "${BASE}/config/service/aide/aide.rules" "${BASE}"
+            ;;
+        rkhunter)
+            python3 "${python}/scan/targets.py" splice /etc/rkhunter.conf.local "${BASE}/config/service/rkhunter/rkhunter-allow.conf" "${BASE}"
+            ;;
+        clamonacc)
+            bash "${BASE}/service/cron/watchdogs/apply-scan-skip.sh"
+            ;;
+        auditd)
+            refresh_audit_never
+            restart_target_services
+            ;;
+        clamav | fingerprint | chkrootkit | alert) ;;
+        *)
+            refresh_aide_roots
+            python3 "${python}/scan/targets.py" splice /etc/aide/aide.conf "${BASE}/config/service/aide/aide.rules" "${BASE}"
+            python3 "${python}/scan/targets.py" splice /etc/rkhunter.conf.local "${BASE}/config/service/rkhunter/rkhunter-allow.conf" "${BASE}"
+            refresh_audit_never
+            bash "${BASE}/service/cron/watchdogs/apply-scan-skip.sh"
+            restart_target_services
+            ;;
+    esac
+    emit_target_note out log.target-applied
 }
 
 read_target_options() {
@@ -171,17 +207,17 @@ finish_target_add() {
     local kind ident
     kind="${result%%$'\t'*}"
     if [[ "${kind}" == "same" ]]; then
-        printf '%s\n' "$(get_text log.target-present)"
+        emit_target_note out log.target-present
         return 0
     fi
     if [[ "${kind}" == "removed" ]]; then
         ident="${result#*$'\t'}"
-        printf '%s\n' "$(get_text log.target-removed "${ident}")"
-        run_target_apply
+        emit_target_note out log.target-removed "${ident}"
+        run_target_apply "${target_tool}"
         return 0
     fi
-    printf '%s\n' "$(get_text log.target-added "${result}")"
-    run_target_apply
+    emit_target_note out log.target-added "${result}"
+    run_target_apply "${target_tool}"
 }
 
 run_target_add() {
@@ -232,8 +268,19 @@ run_target_remove() {
         exit 1
     fi
     rm -f "${err}"
-    printf '%s\n' "$(get_text log.target-removed "$1")"
-    run_target_apply
+    emit_target_note out log.target-removed "$1"
+    # The id starts with its tool. clamonacc shares the first letters of clamav.
+    case "$1" in
+        clamonacc-*) run_target_apply clamonacc ;;
+        clamav-*) run_target_apply clamav ;;
+        aide-*) run_target_apply aide ;;
+        auditd-*) run_target_apply auditd ;;
+        fingerprint-*) run_target_apply fingerprint ;;
+        rkhunter-*) run_target_apply rkhunter ;;
+        chkrootkit-*) run_target_apply chkrootkit ;;
+        alert-*) run_target_apply alert ;;
+        *) run_target_apply ;;
+    esac
 }
 
 run_target_command() {
@@ -260,5 +307,17 @@ run_target_command() {
 
 set -euo pipefail
 
+# A list is the python table. Opening the phrase catalog is not part of that read.
+if [[ "${EUID}" -eq 0 && "${1:-}" == "list" && -z "${2:-}" ]]; then
+    shift
+    if [[ -z "${BASE:-}" ]]; then
+        BASE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+    fi
+    export BASE
+    TARGET_FILE="${BASE}/config/security_target/entries.json"
+    TARGET_BASE="${BASE}/config/security_target/base.json"
+    run_target_list "$@"
+    exit 0
+fi
 init_target
 run_target_command "$@"
