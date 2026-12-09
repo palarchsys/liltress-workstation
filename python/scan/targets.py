@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/targets.py
-# Updated at : 2026-12-06
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -662,13 +662,14 @@ def strip_block(text):
     return strip_marked_block(text, OLD_BEGIN, OLD_END)
 
 
-def splice_fragment(target, fragment):
+def splice_fragment(target, fragment, base=""):
     path = Path(target)
     if not path.is_file():
         return
     original = path.read_text(encoding="utf-8")
     stripped = strip_block(original)
-    rules = rule_lines(fragment)
+    # AIDE rejects a bang that is not followed by an absolute path.
+    rules = [line.replace("__HF_BASE__", base) if base else line for line in rule_lines(fragment)]
     if not rules:
         if stripped != original:
             path.write_text(stripped, encoding="utf-8")
@@ -705,7 +706,7 @@ def dispatch_show(argv):
         render_fragments(argv[2], argv[3], argv[4])
         return True
     if command == "splice":
-        splice_fragment(argv[2], argv[3])
+        splice_fragment(argv[2], argv[3], extra_arg(argv, 4))
         return True
     return False
 

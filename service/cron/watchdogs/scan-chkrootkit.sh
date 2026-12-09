@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-chkrootkit.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -66,6 +66,8 @@ read_chkrootkit_skip() {
         case "${line}" in
             "" | \#*) continue ;;
         esac
+        # A placeholder is not a process name.
+        line="${line//__HF_BASE__/${BASE}}"
         if [[ -n "${joined}" ]]; then
             joined="${joined}|${line}"
         else

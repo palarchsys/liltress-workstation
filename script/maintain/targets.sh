@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/maintain/targets.sh
-# Updated at : 2026-12-06
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -108,6 +108,8 @@ refresh_audit_never() {
         [[ -f "${rules}" ]] || continue
         while IFS= read -r path || [[ -n "${path}" ]]; do
             [[ -n "${path}" && "${path}" != \#* ]] || continue
+            # A placeholder is not a directory audit can name.
+            path="${path//__HF_BASE__/${BASE}}"
             if grep -q "dir=${path}" "${rules}"; then
                 continue
             fi
@@ -133,8 +135,8 @@ run_target_apply() {
     python="$(read_target_python)"
     python3 "${python}/scan/targets.py" render "${TARGET_BASE}" "${TARGET_FILE}" "${BASE}"
     refresh_aide_roots
-    python3 "${python}/scan/targets.py" splice /etc/aide/aide.conf "${BASE}/config/service/aide/aide.rules"
-    python3 "${python}/scan/targets.py" splice /etc/rkhunter.conf.local "${BASE}/config/service/rkhunter/rkhunter-allow.conf"
+    python3 "${python}/scan/targets.py" splice /etc/aide/aide.conf "${BASE}/config/service/aide/aide.rules" "${BASE}"
+    python3 "${python}/scan/targets.py" splice /etc/rkhunter.conf.local "${BASE}/config/service/rkhunter/rkhunter-allow.conf" "${BASE}"
     refresh_audit_never
     bash "${BASE}/service/cron/watchdogs/apply-scan-skip.sh"
     restart_target_services

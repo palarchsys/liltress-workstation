@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/auditd/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -50,6 +50,8 @@ add_audit_never() {
     [[ -n "${file}" ]] || return 0
     while read -r path; do
         [[ -n "${path}" && "${path}" != \#* ]] || continue
+        # A placeholder is not a directory audit can name.
+        path="${path//__HF_BASE__/${CONFIG_BASE_DIRECTORY}}"
         add_one_audit_never "${rules}" "${path}"
     done <"${file}"
 }

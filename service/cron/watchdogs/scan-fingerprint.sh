@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-fingerprint.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
@@ -54,6 +54,8 @@ collect_fingerprint_lines() {
     local list="$1"
     local path=""
     while read -r path; do
+        # A placeholder is not a file on disk.
+        path="${path//__HF_BASE__/${BASE}}"
         [[ -n "${path}" && "${path}" != \#* && -f "${path}" ]] || continue
         sha256sum -- "${path}"
     done <"${list}" | sort
