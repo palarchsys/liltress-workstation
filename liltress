@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : liltress
-# Updated at : 2026-11-11
+# Updated at : 2026-12-09
 # Creator    : palarchsys
 # =============================================================================
 
 set -euo pipefail
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# The command on PATH is a link. The product tree is the file it names.
+SOURCE="${BASH_SOURCE[0]}"
+if [[ -L "${SOURCE}" ]]; then
+    SOURCE="$(readlink -f -- "${SOURCE}")"
+fi
+ROOT="$(cd -- "$(dirname -- "${SOURCE}")" && pwd)"
 if [[ -f "${ROOT}/core/run/launch.sh" ]]; then
     # shellcheck disable=SC1091
     source "${ROOT}/core/run/launch.sh"
