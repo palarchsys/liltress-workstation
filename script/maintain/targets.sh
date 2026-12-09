@@ -50,7 +50,8 @@ load_target_text() {
 
 init_target() {
     load_target_text
-    if ! declare -F get_text >/dev/null 2>&1; then
+    # text-load.sh names the loader. get_text arrives when that loader runs.
+    if ! declare -F load_installed_text >/dev/null 2>&1; then
         printf '%s\n' "get_text absent" >&2
         exit 1
     fi
