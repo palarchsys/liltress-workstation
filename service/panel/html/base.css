@@ -17,7 +17,6 @@
   --clamonacc: #ff9f43;
   --auditd: #44aae6;
   --fingerprint: #c58bd0;
-  --usbguard: #7aa2ff;
   --nav: 240px;
   --font: "Share Tech Mono", ui-monospace, "Liberation Mono", monospace;
 }
@@ -411,11 +410,6 @@ a.svc {
   color: var(--fingerprint);
 }
 
-.svc.usbguard {
-  border-color: var(--usbguard);
-  color: var(--usbguard);
-}
-
 .svc.muted {
   opacity: 0.45;
 }
@@ -526,6 +520,13 @@ input[type="text"].field {
   font-family: inherit;
   text-decoration: none;
   cursor: pointer;
+}
+
+.btn:disabled {
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--border);
+  cursor: not-allowed;
 }
 
 .btn.primary {
@@ -1038,6 +1039,14 @@ input[type="text"].field {
   grid-template-columns: minmax(16rem, 22rem);
 }
 
+.page-alerts .alert-side[hidden] {
+  display: none;
+}
+
+.page-alerts .alert-stage:has(> .alert-side[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .page-alerts .alert-list:has(.alert-empty) {
   min-block-size: 18rem;
   justify-content: center;
@@ -1271,6 +1280,12 @@ body[data-panel]:not([data-ready]) .response-block {
   color: var(--bg);
   background: var(--blue);
   border-color: var(--blue);
+}
+
+.page-vpn .vpn-actions .btn:disabled {
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--border);
 }
 
 .loader {

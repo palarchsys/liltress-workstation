@@ -86,6 +86,7 @@ const PHRASES = {
   Importer: { en: "Import", de: "Importieren", es: "Importar" },
   Parcourir: { en: "Browse", de: "Durchsuchen", es: "Explorar" },
   "Activer Mode VPN": { en: "Enable VPN mode", de: "VPN-Modus aktivieren", es: "Activar modo VPN" },
+  "Aucun profil testé.": { en: "No profile has been tested.", de: "Kein Profil wurde geprüft.", es: "Ningún perfil ha sido probado." },
   "Désactiver Mode VPN": { en: "Disable VPN mode", de: "VPN-Modus deaktivieren", es: "Desactivar modo VPN" },
   "Recharger la règle réseau": { en: "Reload the network rule", de: "Netzregel neu laden", es: "Recargar la regla de red" },
   "Se connecter": { en: "Connect", de: "Verbinden", es: "Conectar" },

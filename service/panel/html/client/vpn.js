@@ -63,15 +63,20 @@ function currentName(body) {
   return body.querySelector("#vpn-list a[aria-current='true']")?.dataset.name || "";
 }
 
+function setSide(body, shown) {
+  const side = body.querySelector(".alert-side");
+  if (side) {
+    side.hidden = !shown;
+  }
+}
+
 function showEmpty(body) {
   const list = body.querySelector("#vpn-list");
   const view = body.querySelector(".alert-view");
   if (list) {
-    const note = body.ownerDocument.createElement("p");
-    note.className = "alert-empty";
-    note.textContent = phrase("Aucun profil.");
-    list.replaceChildren(note);
+    list.replaceChildren();
   }
+  setSide(body, false);
   if (view) {
     view.hidden = true;
   }
@@ -116,6 +121,19 @@ function renderMode(body) {
   mode.dataset.vpnOp = on ? "mode-off" : "mode-on";
 }
 
+// A profile is usable after a successful test. Import alone leaves valid false.
+function renderGates(body) {
+  const ready = readProfiles(body).some((item) => item.valid === true);
+  const mode = body.querySelector("#vpn-mode");
+  if (mode) {
+    mode.disabled = mode.dataset.vpnOp !== "mode-off" && !ready;
+  }
+  const bypass = body.querySelector("#vpn-bypass");
+  if (bypass) {
+    bypass.disabled = !ready;
+  }
+}
+
 function renderProfileActions(body) {
   const name = currentName(body);
   const connect = body.querySelector("#vpn-switch");
@@ -145,6 +163,7 @@ function renderNetwork(body) {
     detailCard(doc, phrase("Profil de démarrage"), startup, "h2"),
   );
   renderMode(body);
+  renderGates(body);
   renderProfileActions(body);
 }
 
@@ -170,6 +189,7 @@ function renderProfiles(body) {
     showEmpty(body);
     return;
   }
+  setSide(body, true);
   const doc = body.ownerDocument;
   list.replaceChildren();
   for (const profile of profiles) {
@@ -323,9 +343,9 @@ function onClick(event) {
   if (event.target.closest("#vpn-browse")) {
     browseFolder(body);
   }
-  const op = event.target.closest("[data-vpn-op]")?.dataset.vpnOp;
-  if (op) {
-    runOp(body, op);
+  const button = event.target.closest("[data-vpn-op]");
+  if (button && !button.disabled) {
+    runOp(body, button.dataset.vpnOp);
   }
   if (event.target.closest("#vpn-delete")) {
     removeProfile(body);

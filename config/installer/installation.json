@@ -252,6 +252,16 @@
           "path": "service/panel/configure.sh"
         },
         {
+          "id": "install.caddy",
+          "service": "caddy",
+          "path": "service/caddy/install.sh"
+        },
+        {
+          "id": "install.caddy.configure",
+          "service": "caddy",
+          "path": "service/caddy/configure.sh"
+        },
+        {
           "id": "install.command",
           "service": "command",
           "path": "script/host/command.sh"

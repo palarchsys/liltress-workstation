@@ -148,16 +148,6 @@ function markCurrent(list, id) {
   return chosen;
 }
 
-function blankSentence(body) {
-  const stored = readAlerts(body).length;
-  const from = body.querySelector("#alert-from")?.value || "";
-  const to = body.querySelector("#alert-to")?.value || "";
-  if (stored && (from || to)) {
-    return phrase("Aucune alerte sur cette période.");
-  }
-  return phrase("Aucune alerte enregistrée.");
-}
-
 function clearDates(body) {
   const from = body.querySelector("#alert-from");
   const to = body.querySelector("#alert-to");
@@ -188,8 +178,16 @@ function spanDates(body) {
   to.value = days[days.length - 1];
 }
 
+function setSide(body, shown) {
+  const side = body.querySelector(".alert-side");
+  if (side) {
+    side.hidden = !shown;
+  }
+}
+
 function hideBlank(body) {
   const view = body.querySelector(".alert-view");
+  setSide(body, true);
   if (view) {
     view.hidden = false;
   }
@@ -198,14 +196,10 @@ function hideBlank(body) {
 function showBlank(body) {
   const list = body.querySelector("#alert-list");
   const view = body.querySelector(".alert-view");
-  const sentence = blankSentence(body);
   if (list) {
-    const note = body.ownerDocument.createElement("p");
-    note.className = "alert-empty";
-    note.textContent = sentence;
-    list.replaceChildren(note);
-    list.hidden = false;
+    list.replaceChildren();
   }
+  setSide(body, false);
   if (view) {
     view.hidden = true;
   }

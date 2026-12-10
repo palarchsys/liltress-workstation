@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/install.txt
-# Updated at : 2026-12-06
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1385,3 +1385,33 @@ Installation de la commande liltress
 
 [install.command-ready]
 Commande liltress disponible
+
+[install.caddy-package]
+Installation de Caddy
+
+[install.caddy-package-ready]
+Caddy installé
+
+[install.caddy-key]
+Téléchargement de la clé Caddy
+
+[install.caddy-key-ready]
+Clé Caddy installée
+
+[install.caddy-repository]
+Configuration du dépôt Caddy
+
+[install.caddy-repository-ready]
+Dépôt Caddy configuré
+
+[install.caddy.error]
+La commande a échoué : {1}
+
+[install.caddy-configure]
+Configuration de Caddy
+
+[install.caddy-host]
+Écriture du nom local lil.tress
+
+[install.caddy-ready]
+Caddy configuré

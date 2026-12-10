@@ -427,6 +427,12 @@ function actVpn(req, res) {
   if (!product) {
     return;
   }
+  const rows = vpnList(product);
+  const tested = Array.isArray(rows) && rows.some((row) => row.valid === true);
+  if ((op === "mode-on" || op === "bypass") && !tested) {
+    res.status(400).json({ message: "Aucun profil testé." });
+    return;
+  }
   const result = vpnAct(product, op, name);
   if (!result) {
     sendError(res, 400);

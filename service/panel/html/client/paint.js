@@ -77,21 +77,6 @@ function fillColumns(body, data) {
   fillList(lists[1], active.join(""));
 }
 
-function usbLine(item) {
-  const name = `<span class="root-path">${esc(item.name)}</span>`;
-  const value = `<span class="usb-value">${esc(item.value)}</span>`;
-  return `<article class="root"><p class="root-line">${fileIcon()}${name}${value}</p></article>`;
-}
-
-function usbMarkup(data) {
-  const rows = (data.summary || []).map(usbLine).join("");
-  if (!rows) {
-    const missing = data.missing || data.source || "";
-    return `<article class="root"><p class="root-line">${fileIcon()}<span class="root-path">${esc(missing)}</span></p></article>`;
-  }
-  return `<p class="usb-source">${esc(data.source || "")}</p>${rows}`;
-}
-
 function responseRow(row) {
   return `<tr><td>${esc(row.id)}</td><td>${esc(row.category)}</td><td>${esc(row.action)}</td><td>${esc(row.when)}</td></tr>`;
 }
@@ -121,10 +106,6 @@ function fillResponses(body, data) {
   if (!existing) {
     main.appendChild(section);
   }
-}
-
-function fillUsb(body, data) {
-  fillList(body.querySelector(".analyze-grid"), usbMarkup(data));
 }
 
 function serviceHref(href) {
@@ -164,7 +145,6 @@ const FILL = {
   roots: fillRoots,
   files: fillFiles,
   columns: fillColumns,
-  usbguard: fillUsb,
   mosaic: fillMosaic,
 };
 
