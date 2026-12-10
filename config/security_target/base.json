@@ -43,6 +43,30 @@
       "added": "2026-11-29"
     },
     {
+      "id": "clamav-exclude-12",
+      "path": "__HF_BASE__/log",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamav-exclude-13",
+      "path": "__HF_BASE__/cron",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamav-exclude-14",
+      "path": "/root/.cache",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamav-exclude-15",
+      "path": "/root/.local",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
       "id": "clamav-include-01",
       "path": "/home",
       "action": "include",
@@ -59,6 +83,24 @@
       "path": "/tmp",
       "action": "include",
       "added": "2026-11-29"
+    },
+    {
+      "id": "clamav-include-04",
+      "path": "/var/tmp",
+      "action": "include",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamav-include-05",
+      "path": "/root",
+      "action": "include",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamav-include-06",
+      "path": "/usr/local",
+      "action": "include",
+      "added": "2026-12-10"
     }
   ],
   "clamonacc": [
@@ -103,6 +145,30 @@
       "path": "/home/*/snap",
       "action": "exclude",
       "added": "2026-11-29"
+    },
+    {
+      "id": "clamonacc-exclude-12",
+      "path": "__HF_BASE__/log",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-13",
+      "path": "__HF_BASE__/cron",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-14",
+      "path": "/root/.cache",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-15",
+      "path": "/root/.local",
+      "action": "exclude",
+      "added": "2026-12-10"
     },
     {
       "id": "clamonacc-include-01",
@@ -281,6 +347,12 @@
       "added": "2026-11-29"
     },
     {
+      "id": "aide-exclude-33",
+      "path": "/usr/local/var/",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
       "id": "aide-include-01",
       "path": "/bin",
       "action": "include",
@@ -345,6 +417,12 @@
       "path": "__HF_BASE__",
       "action": "include",
       "added": "2026-11-29"
+    },
+    {
+      "id": "aide-include-12",
+      "path": "/usr/local",
+      "action": "include",
+      "added": "2026-12-10"
     }
   ],
   "auditd": [

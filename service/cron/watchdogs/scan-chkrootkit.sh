@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-chkrootkit.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -135,8 +135,8 @@ chkrootkit_scan_run_01_locate() {
     set -euo pipefail
     # shellcheck disable=SC1091
     source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
-    LOG_FILE="${LOG_DIR}/chkrootkit-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/chkrootkit-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-chkrootkit.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-chkrootkit.txt"
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     if [[ -f "${BASE}/core/host/fs.sh" ]]; then
         # shellcheck disable=SC1091

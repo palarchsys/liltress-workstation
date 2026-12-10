@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-periodic.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -33,7 +33,7 @@ chain_python() {
 prepare_chain_dir() {
     local base="$1" stamp=""
     stamp="$(date +%Y%m%d-%H%M%S)"
-    CHAIN_DIR="${base}/cron/chain/${stamp}"
+    CHAIN_DIR="${base}/log/chain/${stamp}"
     mkdir -p -- "${CHAIN_DIR}/raw"
     export CHAIN_DIR
 }
@@ -51,7 +51,8 @@ run_periodic_link() {
 
 copy_service_log() {
     local base="$1" name="$2" found=""
-    found="$(ls -1t "${base}/cron/security_logs/${name}-"*.log 2>/dev/null | head -n 1 || true)"
+    # The stamp leads so a longer service name does not match.
+    found="$(ls -1t "${base}/log/watch/"????????-??????-"${name}.log" 2>/dev/null | head -n 1 || true)"
     [[ -n "${found}" ]] || return 0
     cp -- "${found}" "${CHAIN_DIR}/raw/${name}.log"
 }

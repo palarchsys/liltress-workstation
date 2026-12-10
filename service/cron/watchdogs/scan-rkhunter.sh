@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-rkhunter.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -45,8 +45,8 @@ rkhunter_scan_run_01_get() {
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     # shellcheck disable=SC1091
     source "${HERE}/common.sh"
-    LOG_FILE="${LOG_DIR}/rkhunter-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/rkhunter-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-rkhunter.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-rkhunter.txt"
     if ! command -v rkhunter >/dev/null; then
         log_pass "$(get_text watchdog.rkhunter-absent-skip)"
         exit 0

@@ -82,6 +82,7 @@ const PHRASES = {
   "choisir un dossier": { en: "choose a folder", de: "Ordner auswählen", es: "elegir una carpeta" },
   Dossiers: { en: "Folders", de: "Ordner", es: "Carpetas" },
   "Dossier parent": { en: "Parent folder", de: "Übergeordneter Ordner", es: "Carpeta superior" },
+  "Choisir ce dossier": { en: "Choose this folder", de: "Diesen Ordner wählen", es: "Elegir esta carpeta" },
   Ajouter: { en: "Add", de: "Hinzufügen", es: "Añadir" },
   Importer: { en: "Import", de: "Importieren", es: "Importar" },
   Parcourir: { en: "Browse", de: "Durchsuchen", es: "Explorar" },

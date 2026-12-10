@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -34,6 +34,14 @@ render_unit() {
     chmod 644 "${dest}"
 }
 
+install_product_log_dirs() {
+    ensure_directory "${CONFIG_BASE_DIRECTORY}/log/watch" 750
+    ensure_directory "${CONFIG_BASE_DIRECTORY}/log/alert" 750
+    ensure_directory "${CONFIG_BASE_DIRECTORY}/log/chain" 750
+    ensure_directory "${CONFIG_BASE_DIRECTORY}/log/access" 750
+    ensure_directory "${CONFIG_BASE_DIRECTORY}/log/service" 711
+}
+
 cron_configure_run_01_get() {
     INSTALL_WATCHER="${1:-BASH}"
     INSTALL_DIRECTORY="${2:-}"
@@ -57,6 +65,7 @@ cron_configure_run_01_get() {
     ensure_directory "${CONFIG_BASE_DIRECTORY}/cron/cron_logs" 750
     ensure_directory "${CONFIG_BASE_DIRECTORY}/cron/security_logs" 750
     ensure_directory "${CONFIG_BASE_DIRECTORY}/cron/alerts" 750
+    install_product_log_dirs
     rm -rf -- "${CONFIG_BASE_DIRECTORY}/cron/bin"
     rm -f -- "${CONFIG_BASE_DIRECTORY}/cron/mail.conf"
     if [[ -f "${CONFIG_BASE_DIRECTORY}/cron/rclone.conf" ]]; then

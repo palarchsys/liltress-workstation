@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/lynis.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -32,26 +32,31 @@ lynis_run_01_get() {
         printf "$(get_text log.lynis-audit-system-requires-root-sudo-n)" >&2
         exit 1
     fi
-    name="$(log_run_name lynis "${root}")"
+    name="$(log_run_stamp)"
     out="${root}/log/lynis/${name}"
     mkdir -p "${out}"
-    lynis audit system --quick --no-colors --auditor "${auditor}" | tee "${out}/lynis-audit.txt"
+    lynis audit system --quick --no-colors --auditor "${auditor}" \
+        --logfile "${out}/lynis.log" \
+        --report-file "${out}/lynis-report.dat" | tee "${out}/lynis-audit.txt"
 }
 
 lynis_run_02_report() {
-    cp -a /var/log/lynis.log "${out}/lynis.log" 2>/dev/null || true
-    cp -a /var/log/lynis-report.dat "${out}/lynis-report.dat" 2>/dev/null || true
-    chmod 640 /var/log/lynis.log /var/log/lynis-report.dat 2>/dev/null || true
+    local report="${out}/lynis-report.dat"
+    if [[ ! -f "${report}" ]]; then
+        cp -a /var/log/lynis.log "${out}/lynis.log" 2>/dev/null || true
+        cp -a /var/log/lynis-report.dat "${report}" 2>/dev/null || true
+    fi
+    chmod 640 "${out}/lynis.log" "${report}" 2>/dev/null || true
     {
         echo "$(get_text log.hostname)"
         hostname
         uname -a
         echo "$(get_text log.score)"
-        grep -E "hardening_index|lynis_tests_done" /var/log/lynis-report.dat || true
+        grep -E "hardening_index|lynis_tests_done" "${report}" || true
         echo "$(get_text log.warnings)"
-        grep -E "^warning\[\]=" /var/log/lynis-report.dat || true
+        grep -E "^warning\[\]=" "${report}" || true
         echo "$(get_text log.suggestions)"
-        grep -E "^suggestion\[\]=" /var/log/lynis-report.dat || true
+        grep -E "^suggestion\[\]=" "${report}" || true
     } >"${out}/summary.txt"
     printf 'Rapport : %s\n' "$(show_path "${out}")"
 }

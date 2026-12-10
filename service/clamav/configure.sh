@@ -56,6 +56,11 @@ set_clamav_directories() {
     videos_directory="$(ensure_xdg_directory VIDEOS Videos)"
     event="${CONFIG_BASE_DIRECTORY}/service/cron/watchdogs/clamav-event.sh"
     clam_conf="/etc/clamav/clamd.conf"
+    if id clamav >/dev/null 2>&1; then
+        install -d -o clamav -g clamav -m 750 "$(dirname -- "${CLAMONACC_LOG}")"
+    else
+        install -d -m 750 "$(dirname -- "${CLAMONACC_LOG}")"
+    fi
 }
 
 ensure_onaccess_marker() {
@@ -75,6 +80,7 @@ add_onaccess_places() {
     add_onaccess_directory /tmp
     add_onaccess_directory /var/tmp
     add_onaccess_directory /opt
+    add_onaccess_directory /usr/local
 }
 
 write_onaccess_identity() {
@@ -219,6 +225,7 @@ clamav_configure_run_restart() {
     apply_clamav_onaccess
     write_clamav_sudoers
     install_clamonacc_unit
+    install_product_log_rotate
     run_clamonacc
 }
 

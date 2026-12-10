@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-clamav.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -259,11 +259,11 @@ clamav_scan_run_01_take() {
         BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
     fi
     STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
-    LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
-    ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
+    LOG_DIR="${LOG_DIR:-${BASE}/log/watch}"
+    ALERT_DIR="${ALERT_DIR:-${BASE}/log/alert}"
     mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
-    LOG_FILE="${LOG_DIR}/clamav-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/clamav-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-clamav.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-clamav.txt"
     MODULE_NAME="Clamav"
     QUARANTINE_DIR="/var/lib/clamav/quarantine"
     : >"${LOG_FILE}"

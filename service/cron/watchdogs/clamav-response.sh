@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/clamav-response.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -225,11 +225,11 @@ clamav_response_watchdog_run_01_run() {
         BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
     fi
     STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
-    LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
-    ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
+    LOG_DIR="${LOG_DIR:-${BASE}/log/watch}"
+    ALERT_DIR="${ALERT_DIR:-${BASE}/log/alert}"
     mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
     if [[ -z "${LOG_FILE:-}" ]]; then
-        LOG_FILE="${LOG_DIR}/clamav-response-${STAMP}.log"
+        LOG_FILE="${LOG_DIR}/${STAMP}-clamav-response.log"
     fi
 }
 
@@ -272,7 +272,7 @@ clamav_response_watchdog_run_04_apply() {
     signal_clamav_holder
     apply_net_isolate
     response_stamp="${CLAMAV_RESPONSE_STAMP:-${STAMP}}"
-    printf '%s\n' "${stored}" >"${LOG_DIR}/clamav-response-${response_stamp}.path"
+    printf '%s\n' "${stored}" >"${LOG_DIR}/${response_stamp}-clamav-response.path"
     printf '%s\n' \
         "Date : $(date -Iseconds)" \
         "Type : ${kind_label}" \

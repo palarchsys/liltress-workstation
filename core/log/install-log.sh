@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/install-log.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -237,18 +237,20 @@ log_product_kind() {
     printf '%s\n' "${kind}"
 }
 
+log_run_stamp() {
+    date '+%Y%m%d-%H%M%S'
+}
+
 log_run_name() {
     local role="$1"
     local root="${2:-}"
-    local stamp
-    stamp="$(date '+%Y%m%d-%H%M%S')"
-    printf '%s-%s-%s\n' "${role}" "${stamp}" "$(log_product_kind "${root}")"
+    printf '%s-%s-%s\n' "${role}" "$(log_run_stamp)" "$(log_product_kind "${root}")"
 }
 
 init_install_log() {
     local root="${INSTALL_DIRECTORY:-.}"
     local name old_umask os_label
-    name="$(log_run_name install "${root}")"
+    name="$(log_run_stamp)"
 
     INSTALL_LOG_DIR="${root}/log/install/${name}"
     LOG_SYS=""

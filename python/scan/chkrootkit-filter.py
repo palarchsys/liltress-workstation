@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/chkrootkit-filter.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -102,13 +102,38 @@ def filter_workstation(log_path, ignore_paths):
     write_kept(Path(log_path), drop_empty_sections(kept))
 
 
-def report_path(log_path, logs, wrong_directory, wrong_name, prefix):
-    try:
-        log_path.relative_to(logs)
-    except ValueError:
+def get_journal_roots(base):
+    return (
+        (base / "log" / "watch").resolve(),
+        (base / "cron" / "security_logs").resolve(),
+    )
+
+
+def check_journal_path(log_path, base):
+    for root in get_journal_roots(base):
+        try:
+            log_path.relative_to(root)
+        except ValueError:
+            continue
+        return True
+    return False
+
+
+def check_dated_journal(log_path, prefix):
+    name = log_path.name
+    if log_path.suffix != ".log":
+        return False
+    if name.startswith(prefix):
+        return True
+    token = prefix[:-1] if prefix.endswith("-") else prefix
+    return name.endswith(f"-{token}.log")
+
+
+def report_path(log_path, base, wrong_directory, wrong_name, prefix):
+    if not check_journal_path(log_path, base):
         sys.stderr.write(wrong_directory)
         sys.exit(1)
-    if not log_path.name.startswith(prefix) or log_path.suffix != ".log":
+    if not check_dated_journal(log_path, prefix):
         sys.stderr.write(wrong_name)
         sys.exit(1)
 
@@ -191,12 +216,11 @@ def accept_from_mail(base_text, log_text):
     # Refuse a journal that is not the dated security log before reading ignore files.
     base = Path(base_text).resolve()
     log_path = Path(log_text).resolve()
-    logs = (base / "cron" / "security_logs").resolve()
     report_path(
         log_path,
-        logs,
+        base,
         "Ce journal n'est pas un relevé chkrootkit du poste.\n",
-        "Le fichier attendu se nomme chkrootkit-DATE.log.\n",
+        "Le fichier attendu se nomme DATE-chkrootkit.log.\n",
         "chkrootkit-",
     )
     local = base / "cron" / "chkrootkit.local.ignore"

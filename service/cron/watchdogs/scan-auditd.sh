@@ -137,11 +137,11 @@ auditd_scan_run_01_get() {
         BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
     fi
     STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
-    LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
-    ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
+    LOG_DIR="${LOG_DIR:-${BASE}/log/watch}"
+    ALERT_DIR="${ALERT_DIR:-${BASE}/log/alert}"
     mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
-    LOG_FILE="${LOG_DIR}/auditd-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/auditd-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-auditd.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-auditd.txt"
     MODULE_NAME="Auditd"
     if declare -F get_watchdog_runtime_file >/dev/null 2>&1; then
         stamp="$(get_watchdog_runtime_file "${BASE}" behavior.stamp)"

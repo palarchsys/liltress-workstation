@@ -393,10 +393,10 @@ Enter the journal chkrootkit named in l
 Enter the journal debsums named in l
 
 [log.example-sudo-bash-bin-chkrootkit-ignore-log-sh-c]
-Example: sudo bash {1}/service/chkrootkit/ignore-log.sh {2}/cron/security_logs/chkrootkit-DATE.log
+Example: sudo bash {1}/service/chkrootkit/ignore-log.sh {2}/log/watch/DATE-chkrootkit.log
 
 [log.example-sudo-bash-bin-debsums-ignore-log-sh-cron]
-Example: sudo bash {1}/service/debsums/ignore-log.sh {2}/cron/security_logs/debsums-DATE.log
+Example: sudo bash {1}/service/debsums/ignore-log.sh {2}/log/watch/DATE-debsums.log
 
 [log.expected-chain-after-multi-user-target-nice-io-i]
 expected: chain after multi-user.target, Nice={1}, IO=idle, CPUQuota={2}%

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/inbox.py
-# Updated at : 2026-12-07
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : List, show, pack, and remove stored chain and on-access alerts.
 # Note       : A chain alert is a dated directory that already holds mail.html.
-# Note       : An on-access alert is a directory named onaccess- plus the stamp.
+# Note       : An on-access alert is a dated directory under log/access.
 # -----------------------------------------------------------------------------
 
 
@@ -29,7 +29,11 @@ def fail(code):
 
 
 def chain_root(base):
-    return Path(base) / "cron" / "chain"
+    return Path(base) / "log" / "chain"
+
+
+def get_access_root(base):
+    return Path(base) / "log" / "access"
 
 
 def within(root, path):
@@ -94,25 +98,27 @@ def chain_row(path):
 
 def access_row(path):
     name = path.name
-    if not name.startswith("onaccess-"):
+    if not STAMP.fullmatch(name):
         return None
-    stamp = name[len("onaccess-") :]
-    if not STAMP.fullmatch(stamp):
-        return None
-    return (f"clamonacc-{stamp}", clock_of(stamp), "clamonacc", access_title(path))
+    return (f"clamonacc-{name}", clock_of(name), "clamonacc", access_title(path))
 
 
-def collect(base):
-    root = chain_root(base)
+def collect_alert_rows(root, reader):
     rows = []
     if not root.is_dir():
         return rows
     for path in root.iterdir():
         if not path.is_dir() or not within(root, path):
             continue
-        row = chain_row(path) or access_row(path)
+        row = reader(path)
         if row:
             rows.append(row)
+    return rows
+
+
+def collect(base):
+    rows = collect_alert_rows(chain_root(base), chain_row)
+    rows.extend(collect_alert_rows(get_access_root(base), access_row))
     rows.sort(key=lambda item: item[1], reverse=True)
     return rows
 
@@ -126,10 +132,9 @@ def locate(base, ident):
     match = IDENT.fullmatch(ident or "")
     if not match:
         return None
-    root = chain_root(base)
     kind, stamp = match.group(1), match.group(2)
-    name = stamp if kind == "chain" else f"onaccess-{stamp}"
-    path = root / name
+    root = chain_root(base) if kind == "chain" else get_access_root(base)
+    path = root / stamp
     if not path.is_dir() or not within(root, path):
         return None
     return path
@@ -220,8 +225,8 @@ def remove_tree(folder):
 def remove_note(base, ident):
     if not ident.startswith("clamonacc-"):
         return
-    alerts = Path(base) / "cron" / "alerts"
-    note = alerts / f"clamav-onaccess-{ident.split('-', 1)[1]}.txt"
+    alerts = Path(base) / "log" / "alert"
+    note = alerts / f"{ident.split('-', 1)[1]}-clamav-onaccess.txt"
     if note.is_symlink() or not note.is_file():
         return
     if note.resolve().is_relative_to(alerts.resolve()):

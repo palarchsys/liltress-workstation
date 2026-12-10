@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/boot-check.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -20,11 +20,13 @@ get_millisecond() {
 }
 
 get_latest_log() {
-    local name="$1" directory found=""
-    for directory in "/var/lib/liltress-workstation/watchdog/security_logs" "${BASE}/cron/security_logs"; do
+    local name="$1" directory found="" pattern=""
+    for directory in "${BASE}/log/watch" "/var/lib/liltress-workstation/watchdog/security_logs" "${BASE}/cron/security_logs"; do
         [[ -d "${directory}" ]] || continue
-        found="$(find "${directory}" -maxdepth 1 -type f -name "${name}-*.log" -newermt "$(uptime -s)" -printf '%T@ %p\n' 2>/dev/null \
-            | sort -n | tail -1 | cut -d' ' -f2-)"
+        for pattern in "????????-??????-${name}.log" "${name}-*.log"; do
+            found="$(find "${directory}" -maxdepth 1 -type f -name "${pattern}" -newermt "$(uptime -s)" -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | cut -d' ' -f2-)"
+            [[ -n "${found}" ]] && break
+        done
         [[ -n "${found}" ]] && break
     done
     printf '%s\n' "${found}"

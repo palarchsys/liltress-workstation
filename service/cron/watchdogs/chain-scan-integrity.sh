@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-scan-integrity.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -87,7 +87,7 @@ run_integrity_chain() {
         since="$(($(date +%s) - 86400))"
     fi
     state_directory="$(mktemp -d)"
-    log_source="${base}/cron/security_logs"
+    log_source="${base}/log/watch"
     log_copy="${state_directory}/logs"
     mkdir -p -- "${log_copy}" "${log_source}"
     phase_start="$(date +%s)"

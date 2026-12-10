@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/clamav-event.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -36,8 +36,8 @@ clamav_event_watchdog_run_01_run() {
         BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
     fi
     STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
-    LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
-    ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
+    LOG_DIR="${LOG_DIR:-${BASE}/log/watch}"
+    ALERT_DIR="${ALERT_DIR:-${BASE}/log/alert}"
     mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
     file="${CLAM_VIRUSEVENT_FILENAME:-inconnu}"
     virus="${CLAM_VIRUSEVENT_VIRUSNAME:-inconnu}"
@@ -75,8 +75,8 @@ clamav_event_watchdog_run_02_lock() {
     case "${base}" in
         .clamav-quarantine-lock.*) exit 0 ;;
     esac
-    LOG_FILE="${LOG_DIR}/clamav-onaccess-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/clamav-onaccess-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-clamav-onaccess.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-clamav-onaccess.txt"
     MODULE_NAME="Clamav"
     export LOG_FILE ALERT_FILE MODULE_NAME BASE
     export CLAMAV_EVENT_FILE="${file}"
@@ -89,11 +89,11 @@ clamav_event_watchdog_run_02_lock() {
         response="${HERE}/clamav-response.sh"
     fi
     bash "${response}" || true
-    if [[ -f "${LOG_DIR}/clamav-response-${STAMP}.path" ]]; then
-        CLAMAV_QUARANTINE="$(cat "${LOG_DIR}/clamav-response-${STAMP}.path")"
+    if [[ -f "${LOG_DIR}/${STAMP}-clamav-response.path" ]]; then
+        CLAMAV_QUARANTINE="$(cat "${LOG_DIR}/${STAMP}-clamav-response.path")"
         export CLAMAV_QUARANTINE
     fi
-    report_dir="${BASE}/cron/chain/onaccess-${STAMP}"
+    report_dir="${BASE}/log/access/${STAMP}"
     mkdir -p -- "${report_dir}/raw"
     printf 'virus=%s\nfile=%s\nquarantine=%s\n' "${virus}" "${file}" "${CLAMAV_QUARANTINE:-}" \
         >"${report_dir}/raw/clamav-access.log"

@@ -117,7 +117,7 @@ Le tunnel WireGuard et OpenVPN est décrit dans [vpn.md](vpn.md).
 
 ## 📋 E-mails d'alerte
 
-Chaque fichier d'alerte est sous `/opt/liltress-workstation/cron/alerts`.<br/>
+Chaque fichier d'alerte est sous `/opt/liltress-workstation/log/alert`.<br/>
 Le courrier suit la langue `LANGUAGE`.<br/>
 Le courrier part seulement si `MAIL_ALERTS=1`.<br/>
 <br/>
@@ -135,7 +135,7 @@ Il nomme le signal, ou le code de sortie.
 Le message contient la ligne de résumé et un extrait du journal, puis la note et le bloc de commande.<br/>
 Le message contient un bloc de vérification pour chaque constat du journal, avant le bloc de commande quand ce bloc existe.<br/>
 Le chemin du journal dans le courrier est le fichier réel.<br/>
-La forme est `/opt/liltress-workstation/cron/security_logs/aide-YYYYMMDD-HHMMSS.log`.
+La forme est `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-aide.log`.
 
 ```bash
 sudo "./liltress" maintain aide
@@ -152,7 +152,7 @@ L'exemple ci-dessous montre la forme.<br/>
 Le courrier contient le chemin réel.
 
 ```bash
-sudo "./liltress" maintain chkrootkit '/opt/liltress-workstation/cron/security_logs/chkrootkit-YYYYMMDD-HHMMSS.log'
+sudo "./liltress" maintain chkrootkit '/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-chkrootkit.log'
 ```
 
 La commande enregistre les lignes de ce journal dans `/opt/liltress-workstation/cron/chkrootkit.local.ignore`.<br/>
@@ -196,7 +196,7 @@ Le registre est `/var/lib/liltress-workstation/watchdog/quarantine.registry`.
 Le message contient le résumé et l'extrait du journal.<br/>
 Lorsqu'un fichier a été déplacé, le courrier ajoute une commande de restauration par fichier.<br/>
 La commande est la même que celle du courrier à l'accès.<br/>
-La forme du journal est `/opt/liltress-workstation/cron/security_logs/clamav-YYYYMMDD-HHMMSS.log`.<br/>
+La forme du journal est `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-clamav.log`.<br/>
 <br/>
 Un fichier illisible, sans ligne `FOUND`, n'envoie pas de courrier.<br/>
 Les lignes `Known viruses` et `Infected files` ne sont pas recopiées dans le courrier.<br/>
@@ -222,7 +222,7 @@ Les autres fichiers de la passe sont analysés.<br/>
 Deux plantages de suite arrêtent la passe ClamAV.<br/>
 Le courrier dit alors que les fichiers restants n'ont pas été lus.<br/>
 <br/>
-La forme du journal est `/opt/liltress-workstation/cron/security_logs/clamav-YYYYMMDD-HHMMSS.log`.
+La forme du journal est `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-clamav.log`.
 
 ## ▪️ rkhunter
 
@@ -230,7 +230,7 @@ Le courrier d'avertissements contient le résumé et l'extrait du journal, puis 
 Le message contient un bloc de vérification pour chaque constat du journal, avant le bloc de commande quand ce bloc existe.<br/>
 Le courrier `mirrors.dat modifié hors rkhunter --update` n'ajoute pas ce bloc.<br/>
 Un courrier d'erreur non plus.<br/>
-La forme du journal est `/opt/liltress-workstation/cron/security_logs/rkhunter-YYYYMMDD-HHMMSS.log`.
+La forme du journal est `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-rkhunter.log`.
 
 ```bash
 sudo "./liltress" maintain rkhunter
@@ -252,7 +252,7 @@ Ce courrier n'ajoute pas de bloc de commande.<br/>
 Le même ensemble de paquets ne renvoie pas de courrier.<br/>
 <br/>
 Le script ne redémarre pas la machine.<br/>
-La forme du journal est `/opt/liltress-workstation/cron/security_logs/reboot-notice-YYYYMMDD-HHMMSS.log`.
+La forme du journal est `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-reboot-notice.log`.
 
 ## 📋 Commandes après l'installation
 

@@ -79,7 +79,7 @@ load_alert_context() {
     source "${INSTALL_DIRECTORY}/config/global.conf"
     BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
     BIN="${BASE}/service/cron/watchdogs"
-    LOG_DIR="${BASE}/cron/security_logs"
+    LOG_DIR="${BASE}/log/watch"
     set -u
     FAIL=0
     WARN=0
@@ -219,7 +219,10 @@ check_alert_journals() {
     local name file when
     printf '%-16s %-12s %s\n' "Module" "Journal" "Modifié"
     for name in aide integrity rkhunter behavior chkrootkit clamav debsums egress; do
-        file="$(find "${LOG_DIR}" -name "${name}-*.log" -type f 2>/dev/null | sort | tail -1 || true)"
+        file="$(find "${LOG_DIR}" -name "????????-??????-${name}.log" -type f 2>/dev/null | sort | tail -1 || true)"
+        if [[ -z "${file}" ]]; then
+            file="$(find "${BASE}/cron/security_logs" -name "${name}-*.log" -type f 2>/dev/null | sort | tail -1 || true)"
+        fi
         if [[ -n "${file}" ]]; then
             when="$(date -d "@$(stat -c %Y "${file}")" '+%Y-%m-%d %H:%M' 2>/dev/null || stat -c %y "${file}")"
             printf "$(get_text log.16s-12s "${name}")" "présent" "${when}"

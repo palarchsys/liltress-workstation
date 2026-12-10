@@ -287,12 +287,59 @@ apply_tree_cron_modes() {
     done
 }
 
+# A daemon crosses log/ without listing the other journals.
+set_service_log_path() {
+    local root="$1"
+    chmod 711 "${root}/log"
+    chown root:root "${root}/log"
+    if [[ -d "${root}/log/service" ]]; then
+        chmod 711 "${root}/log/service"
+        chown root:root "${root}/log/service"
+    fi
+}
+
+# The blanket mode pass runs first. This puts the daemon owner back.
+set_one_service_log() {
+    local directory="$1" account="$2" group="$3"
+    [[ -d "${directory}" ]] || return 0
+    if ! id -u "${account}" >/dev/null 2>&1; then
+        return 0
+    fi
+    chown "${account}:${group}" "${directory}"
+    chmod 750 "${directory}"
+    find "${directory}" -type f -exec chown "${account}:${group}" {} + -exec chmod 640 {} +
+}
+
+apply_service_log_owners() {
+    local root="$1"
+    set_service_log_path "${root}"
+    set_one_service_log "${root}/log/service/clamav" clamav clamav
+    set_one_service_log "${root}/log/service/nginx" www-data www-data
+    set_one_service_log "${root}/log/service/redis" redis redis
+    set_one_service_log "${root}/log/service/fail2ban" root root
+}
+
 apply_tree_log_modes() {
     local root="$1"
     if [[ -d "${root}/log" ]]; then
         find "${root}/log" -type d -exec chmod 750 {} + -exec chown root:root {} +
         find "${root}/log" -type f -exec chmod 640 {} + -exec chown root:root {} +
+        apply_service_log_owners "${root}"
     fi
+}
+
+# The fragment names the daemon journals. A missing fragment leaves rotation unchanged.
+install_product_log_rotate() {
+    local fragment=""
+    if ! declare -F locate_config_file >/dev/null 2>&1; then
+        return 0
+    fi
+    fragment="$(locate_config_file service/log/rotate.conf 2>/dev/null || true)"
+    if [[ -z "${fragment}" || ! -f "${fragment}" ]]; then
+        return 0
+    fi
+    sed "s|__HF_BASE__|${CONFIG_BASE_DIRECTORY}|g" "${fragment}" >/etc/logrotate.d/liltress
+    chmod 644 /etc/logrotate.d/liltress
 }
 
 set_tree_modes() {

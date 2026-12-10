@@ -63,11 +63,11 @@ if [[ -z "${BASE:-}" ]]; then
     BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
 fi
 STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
-LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
-ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
+LOG_DIR="${LOG_DIR:-${BASE}/log/watch}"
+ALERT_DIR="${ALERT_DIR:-${BASE}/log/alert}"
 mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
-LOG_FILE="${LOG_DIR}/boot-scan-${STAMP}.log"
-ALERT_FILE="${ALERT_DIR}/boot-scan-${STAMP}.txt"
+LOG_FILE="${LOG_DIR}/${STAMP}-boot-scan.log"
+ALERT_FILE="${ALERT_DIR}/${STAMP}-boot-scan.txt"
 : >"${LOG_FILE}"
 if [[ -f "${BASE}/cron/mail.conf" ]]; then
     set -a

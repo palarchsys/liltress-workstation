@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/refresh-rkhunter-db.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -18,8 +18,8 @@ refresh_rkhunter_db_watchdog_run_01_refresh() {
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     # shellcheck disable=SC1091
     source "${HERE}/common.sh"
-    LOG_FILE="${LOG_DIR}/rkhunter-refresh-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/rkhunter-refresh-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-rkhunter-refresh.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-rkhunter-refresh.txt"
     if ! command -v rkhunter >/dev/null; then
         log_pass "$(get_text watchdog.rkhunter-absent-skip)"
         exit 0

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-aide.sh
-# Updated at : 2026-11-17
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -14,8 +14,8 @@
 set -euo pipefail
 # shellcheck disable=SC1091
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
-LOG_FILE="${LOG_DIR}/aide-${STAMP}.log"
-ALERT_FILE="${ALERT_DIR}/aide-${STAMP}.txt"
+LOG_FILE="${LOG_DIR}/${STAMP}-aide.log"
+ALERT_FILE="${ALERT_DIR}/${STAMP}-aide.txt"
 if ! command -v aide >/dev/null; then
     log_pass "$(get_text watchdog.help-absent-skip)"
     exit 0
@@ -35,5 +35,5 @@ elif [[ "${rc}" -ge 1 && "${rc}" -le 7 ]]; then
 else
     log_alert "$(get_text watchdog.help-error-rc-detail "${rc}" "${LOG_FILE}")"
 fi
-find "${LOG_DIR}" -name 'aide-*.log' -mtime +30 -delete 2>/dev/null || true
+find "${LOG_DIR}" \( -name '????????-??????-aide.log' -o -name 'aide-*.log' \) -mtime +30 -delete 2>/dev/null || true
 exit 0

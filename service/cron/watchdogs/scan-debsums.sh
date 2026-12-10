@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-debsums.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -32,8 +32,8 @@ read_host_mode() {
 set -euo pipefail
 # shellcheck disable=SC1091
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
-LOG_FILE="${LOG_DIR}/debsums-${STAMP}.log"
-ALERT_FILE="${ALERT_DIR}/debsums-${STAMP}.txt"
+LOG_FILE="${LOG_DIR}/${STAMP}-debsums.log"
+ALERT_FILE="${ALERT_DIR}/${STAMP}-debsums.txt"
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 IGNORE="${HERE}/debsums.ignore"
 LOCAL_IGNORE="${BASE}/cron/debsums.local.ignore"

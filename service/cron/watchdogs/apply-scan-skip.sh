@@ -135,9 +135,9 @@ if [[ ${#SCAN_SKIP_BAD[@]} -gt 0 ]]; then
         # shellcheck disable=SC1090
         source "${HERE}/text-load.sh"
     fi
-    install -d -m 750 "${BASE}/cron/security_logs"
+    install -d -m 750 "${BASE}/log/watch"
     for line in "${SCAN_SKIP_BAD[@]}"; do
-        printf "$(get_text watchdog.s-path-denied-s-n)" "$(date -Iseconds)" "${line}" | tee -a "${BASE}/cron/security_logs/scan-skip.log"
+        printf "$(get_text watchdog.s-path-denied-s-n)" "$(date -Iseconds)" "${line}" | tee -a "${BASE}/log/watch/scan-skip.log"
     done
 fi
 conf="/etc/clamav/clamd.conf"

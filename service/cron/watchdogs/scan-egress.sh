@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-egress.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -69,11 +69,11 @@ load_egress_config() {
 
 set_egress_paths() {
     STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
-    LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
-    ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
+    LOG_DIR="${LOG_DIR:-${BASE}/log/watch}"
+    ALERT_DIR="${ALERT_DIR:-${BASE}/log/alert}"
     mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
-    LOG_FILE="${LOG_DIR}/egress-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/egress-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-egress.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-egress.txt"
     MODULE_NAME="Ufw"
     if ! declare -F log_pass >/dev/null 2>&1; then
         log_pass() { printf '%s\n' "$*"; }

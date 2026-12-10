@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/common.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -56,8 +56,8 @@ common_watchdog_run_02_load() {
     if [[ -z "${BASE:-}" ]]; then
         BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
     fi
-    LOG_DIR="${BASE}/cron/security_logs"
-    ALERT_DIR="${BASE}/cron/alerts"
+    LOG_DIR="${BASE}/log/watch"
+    ALERT_DIR="${BASE}/log/alert"
     mkdir -p "${LOG_DIR}" "${ALERT_DIR}"
     STAMP="$(date +%Y%m%d-%H%M%S)"
     if [[ -z "${MAIL_ALERTS:-}" && -f "${BASE}/config/global.conf" ]]; then

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/reboot-notice.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -17,8 +17,8 @@ reboot_notice_watchdog_run_01_arm() {
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     # shellcheck disable=SC1091
     source "${HERE}/common.sh"
-    LOG_FILE="${LOG_DIR}/reboot-notice-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/reboot-notice-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-reboot-notice.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-reboot-notice.txt"
     : >"${LOG_FILE}"
     MODULE_NAME="reboot"
     arm_crash_mail "avis de redémarrage"

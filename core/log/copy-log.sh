@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/copy-log.sh
-# Updated at : 2026-11-15
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -116,6 +116,15 @@ copy_log_tree() {
     return 0
 }
 
+copy_product_logs() {
+    local dest="$1" rel=""
+    [[ -n "${CONFIG_BASE_DIRECTORY:-}" ]] || return 0
+    for rel in cron/cron_logs cron/security_logs cron/alerts \
+        log/watch log/alert log/chain log/access log/service log/lynis; do
+        copy_log_tree "${CONFIG_BASE_DIRECTORY}/${rel}" "${dest}"
+    done
+}
+
 copy_installed_logs() {
     local snap="$1"
     local dest="${snap}/software"
@@ -145,11 +154,7 @@ copy_installed_logs() {
     for src in "${paths[@]}"; do
         copy_log_tree "${src}" "${dest}"
     done
-    if [[ -n "${CONFIG_BASE_DIRECTORY:-}" ]]; then
-        copy_log_tree "${CONFIG_BASE_DIRECTORY}/cron/cron_logs" "${dest}"
-        copy_log_tree "${CONFIG_BASE_DIRECTORY}/cron/security_logs" "${dest}"
-        copy_log_tree "${CONFIG_BASE_DIRECTORY}/cron/alerts" "${dest}"
-    fi
+    copy_product_logs "${dest}"
     return 0
 }
 

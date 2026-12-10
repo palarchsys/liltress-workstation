@@ -117,7 +117,7 @@ The WireGuard and OpenVPN tunnel is described in [vpn.md](vpn.md).
 
 ## 📋 Alert emails
 
-Each alert file is stored under `/opt/liltress-workstation/cron/alerts`.<br/>
+Each alert file is stored under `/opt/liltress-workstation/log/alert`.<br/>
 The mail follows the `LANGUAGE` language.<br/>
 Mail leaves only when `MAIL_ALERTS=1`.<br/>
 <br/>
@@ -135,7 +135,7 @@ It names the signal, or the exit code.
 The message contains the summary line and an excerpt of the journal, then the note and the command block.<br/>
 The message contains a verification block for each finding in the journal, before the command block when that block exists.<br/>
 The journal path in the mail is the real file.<br/>
-The form is `/opt/liltress-workstation/cron/security_logs/aide-YYYYMMDD-HHMMSS.log`.
+The form is `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-aide.log`.
 
 ```bash
 sudo "./liltress" maintain aide
@@ -152,7 +152,7 @@ The example below shows the form.<br/>
 The mail contains the real path.
 
 ```bash
-sudo "./liltress" maintain chkrootkit '/opt/liltress-workstation/cron/security_logs/chkrootkit-YYYYMMDD-HHMMSS.log'
+sudo "./liltress" maintain chkrootkit '/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-chkrootkit.log'
 ```
 
 The command records the lines of that journal in `/opt/liltress-workstation/cron/chkrootkit.local.ignore`.<br/>
@@ -196,7 +196,7 @@ The registry is `/var/lib/liltress-workstation/watchdog/quarantine.registry`.
 The message contains the summary and the journal excerpt.<br/>
 When a file was moved, the mail adds one restore command per file.<br/>
 The command is the same as in the on-access mail.<br/>
-The journal form is `/opt/liltress-workstation/cron/security_logs/clamav-YYYYMMDD-HHMMSS.log`.<br/>
+The journal form is `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-clamav.log`.<br/>
 <br/>
 An unreadable file, with no `FOUND` line, does not send mail.<br/>
 The lines `Known viruses` and `Infected files` are not copied into the mail.<br/>
@@ -222,7 +222,7 @@ The other files of the pass are scanned.<br/>
 Two crashes in a row stop the ClamAV pass.<br/>
 The mail then says that the remaining files were not read.<br/>
 <br/>
-The journal form is `/opt/liltress-workstation/cron/security_logs/clamav-YYYYMMDD-HHMMSS.log`.
+The journal form is `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-clamav.log`.
 
 ## ▪️ rkhunter
 
@@ -230,7 +230,7 @@ The warning mail contains the summary and the journal excerpt, then the note and
 The message contains a verification block for each finding in the journal, before the command block when that block exists.<br/>
 The mail `mirrors.dat modifié hors rkhunter --update` does not add that block.<br/>
 An error mail does not either.<br/>
-The journal form is `/opt/liltress-workstation/cron/security_logs/rkhunter-YYYYMMDD-HHMMSS.log`.
+The journal form is `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-rkhunter.log`.
 
 ```bash
 sudo "./liltress" maintain rkhunter
@@ -252,7 +252,7 @@ This mail does not add a command block.<br/>
 The same set of packages does not send mail again.<br/>
 <br/>
 The script does not reboot the machine.<br/>
-The journal form is `/opt/liltress-workstation/cron/security_logs/reboot-notice-YYYYMMDD-HHMMSS.log`.
+The journal form is `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-reboot-notice.log`.
 
 ## 📋 Commands after installation
 

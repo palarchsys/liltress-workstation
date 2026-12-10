@@ -117,7 +117,7 @@ El túnel WireGuard y OpenVPN está descrito en [vpn.md](vpn.md).
 
 ## 📋 Correos de alerta
 
-Cada archivo de alerta queda en `/opt/liltress-workstation/cron/alerts`.<br/>
+Cada archivo de alerta queda en `/opt/liltress-workstation/log/alert`.<br/>
 El mensaje sigue el idioma `LANGUAGE`.<br/>
 El correo sale solo si `MAIL_ALERTS=1`.<br/>
 <br/>
@@ -135,7 +135,7 @@ Nombra la señal, o el código de salida.
 El mensaje contiene la línea de resumen y un extracto del diario, luego la nota y el bloque de orden.<br/>
 El mensaje contiene un bloque de verificación para cada hallazgo del diario, antes del bloque de orden cuando ese bloque existe.<br/>
 La ruta del diario en el correo es el archivo real.<br/>
-La forma es `/opt/liltress-workstation/cron/security_logs/aide-YYYYMMDD-HHMMSS.log`.
+La forma es `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-aide.log`.
 
 ```bash
 sudo "./liltress" maintain aide
@@ -152,7 +152,7 @@ El ejemplo de abajo muestra la forma.<br/>
 El correo contiene la ruta real.
 
 ```bash
-sudo "./liltress" maintain chkrootkit '/opt/liltress-workstation/cron/security_logs/chkrootkit-YYYYMMDD-HHMMSS.log'
+sudo "./liltress" maintain chkrootkit '/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-chkrootkit.log'
 ```
 
 La orden registra las líneas de ese diario en `/opt/liltress-workstation/cron/chkrootkit.local.ignore`.<br/>
@@ -196,7 +196,7 @@ El registro es `/var/lib/liltress-workstation/watchdog/quarantine.registry`.
 El mensaje contiene el resumen y el extracto del diario.<br/>
 Cuando un archivo fue movido, el correo añade una orden de restauración por archivo.<br/>
 La orden es la misma que la del correo al acceso.<br/>
-La forma del diario es `/opt/liltress-workstation/cron/security_logs/clamav-YYYYMMDD-HHMMSS.log`.<br/>
+La forma del diario es `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-clamav.log`.<br/>
 <br/>
 Un archivo ilegible, sin línea `FOUND`, no envía correo.<br/>
 Las líneas `Known viruses` e `Infected files` no se copian en el correo.<br/>
@@ -222,7 +222,7 @@ Los demás archivos de la pasada se analizan.<br/>
 Dos fallos seguidos detienen la pasada ClamAV.<br/>
 El correo dice entonces que los archivos restantes no fueron leídos.<br/>
 <br/>
-La forma del diario es `/opt/liltress-workstation/cron/security_logs/clamav-YYYYMMDD-HHMMSS.log`.
+La forma del diario es `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-clamav.log`.
 
 ## ▪️ rkhunter
 
@@ -230,7 +230,7 @@ El correo de avisos contiene el resumen y el extracto del diario, luego la nota 
 El mensaje contiene un bloque de verificación para cada hallazgo del diario, antes del bloque de orden cuando ese bloque existe.<br/>
 El correo `mirrors.dat modifié hors rkhunter --update` no añade ese bloque.<br/>
 Un correo de error tampoco.<br/>
-La forma del diario es `/opt/liltress-workstation/cron/security_logs/rkhunter-YYYYMMDD-HHMMSS.log`.
+La forma del diario es `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-rkhunter.log`.
 
 ```bash
 sudo "./liltress" maintain rkhunter
@@ -252,7 +252,7 @@ Este correo no añade un bloque de orden.<br/>
 El mismo conjunto de paquetes no vuelve a enviar correo.<br/>
 <br/>
 El script no reinicia la máquina.<br/>
-La forma del diario es `/opt/liltress-workstation/cron/security_logs/reboot-notice-YYYYMMDD-HHMMSS.log`.
+La forma del diario es `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-reboot-notice.log`.
 
 ## 📋 Comandos después de la instalación
 

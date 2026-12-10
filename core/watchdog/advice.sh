@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/advice.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -36,15 +36,15 @@ show_alert_module() {
 # The tool name is printed when the journal name is recognized.
 show_alert_basename() {
     case "$1" in
-        aide-* | *_aide | *_aide.log)
+        aide-* | *_aide | *_aide.log | *-aide.log)
             printf '%s\n' aide
             return 0
             ;;
-        chkrootkit-* | *_chkrootkit | *_chkrootkit.log)
+        chkrootkit-* | *_chkrootkit | *_chkrootkit.log | *-chkrootkit.log)
             printf '%s\n' chkrootkit
             return 0
             ;;
-        rkhunter-* | *_rkhunter | *_rkhunter.log)
+        rkhunter-* | *_rkhunter | *_rkhunter.log | *-rkhunter.log | *-rkhunter-refresh.log)
             printf '%s\n' rkhunter
             return 0
             ;;

@@ -63,7 +63,7 @@ read_watchdog_exclude() {
 # Return 0 when a malware journal belongs to this phase.
 pass_malware_log() {
     case "$1" in
-        clamav-* | chkrootkit-* | rkhunter-* | crash-clamav* | crash-chkrootkit* | crash-rkhunter*)
+        clamav-* | *-clamav.log | *-clamav-onaccess.log | *-clamav-response.log | *-clamav-response.path | chkrootkit-* | *-chkrootkit.log | rkhunter-* | *-rkhunter.log | *-rkhunter-refresh.log | crash-clamav* | crash-chkrootkit* | crash-rkhunter*)
             return 0
             ;;
         *)
@@ -75,7 +75,7 @@ pass_malware_log() {
 # Return 0 when an integrity journal belongs to this phase.
 pass_integrity_log() {
     case "$1" in
-        debsums-* | auditd-* | aide-* | rkhunter-* | chkrootkit-* | integrity-* | fingerprint-* | crash-debsums* | crash-auditd* | crash-aide* | crash-rkhunter* | crash-chkrootkit*)
+        debsums-* | *-debsums.log | auditd-* | *-auditd.log | aide-* | *-aide.log | rkhunter-* | *-rkhunter.log | *-rkhunter-refresh.log | chkrootkit-* | *-chkrootkit.log | integrity-* | *-integrity.log | fingerprint-* | *-fingerprint.log | crash-debsums* | crash-auditd* | crash-aide* | crash-rkhunter* | crash-chkrootkit*)
             return 0
             ;;
         *)
@@ -87,7 +87,7 @@ pass_integrity_log() {
 # Return 0 when an evergreen journal belongs to this phase.
 pass_evergreen_log() {
     case "$1" in
-        clamav-* | crowdsec-* | fail2ban-* | crash-clamav* | crash-crowdsec* | crash-fail2ban*)
+        clamav-* | *-clamav.log | *-clamav-onaccess.log | *-clamav-response.log | crowdsec-* | *-crowdsec.log | fail2ban-* | *-fail2ban.log | ufw-* | *-ufw.log | crash-clamav* | crash-crowdsec* | crash-fail2ban*)
             return 0
             ;;
         *)

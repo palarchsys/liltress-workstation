@@ -1,4 +1,4 @@
-import { phrase } from "./locale.js";
+import { applyLocale, phrase } from "./locale.js";
 import { notify } from "./notice.js";
 const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
@@ -16,7 +16,9 @@ const NOTICE_ALIAS = {
 };
 
 function noticeShape(line) {
-  const connected = line.match(/^(?:Connecté à|Bascule vers|Switched to|Gewechselt zu|Cambio a) ([a-z0-9][a-z0-9-]{0,31})\.$/);
+  const connected = line.match(
+    /^(?:Connecté à|Bascule vers|Switched to|Gewechselt zu|Cambio a) ([a-z0-9][a-z0-9-]{0,31})\.$/,
+  );
   if (connected) {
     return phrase("Connecté à {1}.").replace("{1}", connected[1]);
   }
@@ -26,7 +28,9 @@ function noticeShape(line) {
   if (address) {
     return phrase("Adresse de {1} actualisée.").replace("{1}", address);
   }
-  const removed = line.match(/^(?:Profil|Profile|Perfil) ([a-z0-9][a-z0-9-]{0,31}) (?:supprimé|retiré|gelöscht|deleted|removed|eliminado|retirado|entfernt)\.$/);
+  const removed = line.match(
+    /^(?:Profil|Profile|Perfil) ([a-z0-9][a-z0-9-]{0,31}) (?:supprimé|retiré|gelöscht|deleted|removed|eliminado|retirado|entfernt)\.$/,
+  );
   if (removed) {
     return phrase("Profil {1} supprimé.").replace("{1}", removed[1]);
   }
@@ -131,6 +135,10 @@ function renderGates(body) {
   const bypass = body.querySelector("#vpn-bypass");
   if (bypass) {
     bypass.disabled = !ready;
+  }
+  const browse = body.querySelector("#vpn-browse");
+  if (browse) {
+    browse.disabled = false;
   }
 }
 
@@ -261,17 +269,141 @@ async function runOp(body, op) {
   await reloadProfiles(body);
 }
 
-async function browseFolder(body) {
-  const response = await fetch("/api/vpn/pick", { method: "POST" });
-  if (!response.ok) {
+function dirsUrl(_body, folder) {
+  return `/api/vpn/dirs?path=${encodeURIComponent(folder)}`;
+}
+
+function parentFolder(folder) {
+  if (!folder.startsWith("/") || folder === "/") {
+    return "";
+  }
+  const cut = folder.lastIndexOf("/");
+  return cut > 0 ? folder.slice(0, cut) : "/";
+}
+
+function folderLabel(folder, current) {
+  const start = current === "/" ? 1 : current.length + 1;
+  return folder.slice(start) || folder;
+}
+
+function folderButton(label, folder) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn vpn-dir";
+  button.dataset.folder = folder;
+  button.textContent = label;
+  return button;
+}
+
+function paintPicker(body, folder, dirs) {
+  const path = body.querySelector("#vpn-picker-path");
+  const list = body.querySelector("#vpn-picker-list");
+  if (path) {
+    path.textContent = folder;
+  }
+  if (!list) {
     return;
   }
-  const data = await response.json();
-  body.dataset.vpnPath = data.path || "";
+  const parent = parentFolder(folder);
+  const buttons = [];
+  if (parent) {
+    buttons.push(folderButton("Dossier parent", parent));
+  }
+  dirs.forEach((dir) => buttons.push(folderButton(folderLabel(dir, folder), dir)));
+  list.replaceChildren(...buttons);
+  if (!buttons.length) {
+    const empty = document.createElement("p");
+    empty.className = "vpn-picker-empty";
+    empty.textContent = "Aucun dossier.";
+    list.append(empty);
+  }
+  const first = list.querySelector("button");
+  if (first) {
+    first.autofocus = true;
+  }
+  applyLocale(list);
+}
+
+function armPickerDismiss(dialog) {
+  if (!dialog || dialog.dataset.dismiss === "1") {
+    return;
+  }
+  dialog.dataset.dismiss = "1";
+  dialog.addEventListener("close", onPickerClose);
+  if ("closedBy" in HTMLDialogElement.prototype) {
+    return;
+  }
+  let pressedOutside = false;
+  const outside = (event) => {
+    const rect = dialog.getBoundingClientRect();
+    return (
+      event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
+    );
+  };
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOutside = outside(event);
+  });
+  dialog.addEventListener("pointerup", (event) => {
+    if (pressedOutside && outside(event)) {
+      dialog.close();
+    }
+  });
+}
+
+async function showPicker(body, folder) {
+  const dialog = body.querySelector("#vpn-picker");
+  if (!dialog) {
+    return false;
+  }
+  const response = await fetch(dirsUrl(body, folder));
+  if (!response.ok) {
+    return false;
+  }
+  const data = await response.json().catch(() => ({}));
+  const next = typeof data.path === "string" ? data.path : folder;
+  const dirs = Array.isArray(data.dirs) ? data.dirs.filter((dir) => typeof dir === "string") : [];
+  paintPicker(body, next, dirs);
+  armPickerDismiss(dialog);
+  if (!dialog.open) {
+    dialog.showModal();
+  } else {
+    dialog.querySelector("#vpn-picker-list button")?.focus();
+  }
+  return true;
+}
+
+async function openPicker(body, folder) {
+  if (await showPicker(body, folder)) {
+    return;
+  }
+  if (folder !== "/" && (await showPicker(body, "/"))) {
+    return;
+  }
+  notify(body, phrase("Le dossier est introuvable."));
+}
+
+function usePicker(body) {
+  const path = body.querySelector("#vpn-picker-path");
+  const folder = path?.textContent || "";
+  if (!folder.startsWith("/")) {
+    return;
+  }
+  body.dataset.vpnPath = folder;
   const chosen = body.querySelector("#vpn-chosen");
   if (chosen) {
-    chosen.value = body.dataset.vpnPath;
+    chosen.value = folder;
   }
+}
+
+function onPickerClose(event) {
+  const dialog = event.target;
+  if (!(dialog instanceof HTMLDialogElement) || dialog.id !== "vpn-picker") {
+    return;
+  }
+  if (dialog.returnValue === "use") {
+    usePicker(document.body);
+  }
+  dialog.returnValue = "";
 }
 
 async function addProfile(body, form) {
@@ -340,8 +472,13 @@ function onClick(event) {
       showProfile(body, profile);
     }
   }
+  const dir = event.target.closest("#vpn-picker [data-folder]");
+  if (dir) {
+    openPicker(body, dir.dataset.folder || "/");
+    return;
+  }
   if (event.target.closest("#vpn-browse")) {
-    browseFolder(body);
+    openPicker(body, body.dataset.vpnPath || "/");
   }
   const button = event.target.closest("[data-vpn-op]");
   if (button && !button.disabled) {
@@ -354,7 +491,16 @@ function onClick(event) {
 
 function onSubmit(event) {
   const form = event.target;
-  if (!(form instanceof HTMLFormElement) || form.id !== "vpn-add") {
+  if (!(form instanceof HTMLFormElement)) {
+    return;
+  }
+  if (form.closest("#vpn-picker")) {
+    if (event.submitter?.value === "use") {
+      usePicker(document.body);
+    }
+    return;
+  }
+  if (form.id !== "vpn-add") {
     return;
   }
   event.preventDefault();

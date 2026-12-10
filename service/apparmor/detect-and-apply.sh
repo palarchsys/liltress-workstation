@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/apparmor/detect-and-apply.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
 # Purpose    : Remove a workstation profile that this tree does not ship.
-# Note       : The parser unload is written under cron/security_logs.
+# Note       : The parser unload is written under log/watch.
 # -----------------------------------------------------------------------------
 
 
 log_apparmor_detect() {
     local base="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
-    install -d -m 750 "${base}/cron/security_logs"
-    printf '%s %s\n' "$(date -Iseconds)" "$*" >>"${base}/cron/security_logs/apparmor-detect.log"
+    install -d -m 750 "${base}/log/watch"
+    printf '%s %s\n' "$(date -Iseconds)" "$*" >>"${base}/log/watch/apparmor-detect.log"
 }
 
 remove_unshipped_profile() {

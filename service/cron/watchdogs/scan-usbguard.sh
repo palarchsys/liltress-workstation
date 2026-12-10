@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-usbguard.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -33,11 +33,11 @@ usbguard_scan_run_02_get() {
     hits="$(journalctl -u usbguard --since "70 minutes ago" --no-pager 2>/dev/null | grep -Ei 'block|deny|reject' || true)"
     [[ -n "${hits}" ]] || exit 0
     STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
-    LOG_DIR="${LOG_DIR:-${BASE}/cron/security_logs}"
-    ALERT_DIR="${ALERT_DIR:-${BASE}/cron/alerts}"
+    LOG_DIR="${LOG_DIR:-${BASE}/log/watch}"
+    ALERT_DIR="${ALERT_DIR:-${BASE}/log/alert}"
     mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
-    LOG_FILE="${LOG_DIR}/usbguard-${STAMP}.log"
-    ALERT_FILE="${ALERT_DIR}/usbguard-${STAMP}.txt"
+    LOG_FILE="${LOG_DIR}/${STAMP}-usbguard.log"
+    ALERT_FILE="${ALERT_DIR}/${STAMP}-usbguard.txt"
     printf '%s\n%s\n' "$(get_text hardening.usbguard.body)" "$(printf '%s\n' "${hits}" | head -n 40)" >"${LOG_FILE}"
     MODULE_NAME="USBGuard"
     log_alert "$(get_text hardening.usbguard.title)"

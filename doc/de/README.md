@@ -117,7 +117,7 @@ Der WireGuard- und OpenVPN-Tunnel steht in [vpn.md](vpn.md).
 
 ## 📋 Alarm-E-Mails
 
-Jede Alarmdatei liegt unter `/opt/liltress-workstation/cron/alerts`.<br/>
+Jede Alarmdatei liegt unter `/opt/liltress-workstation/log/alert`.<br/>
 Die Nachricht folgt der Sprache `LANGUAGE`.<br/>
 Post geht nur ab, wenn `MAIL_ALERTS=1`.<br/>
 <br/>
@@ -135,7 +135,7 @@ Sie nennt das Signal oder den Exit-Code.
 Die Nachricht enthält die Zusammenfassungszeile und einen Auszug des Journals, dann den Hinweis und den Befehlsblock.<br/>
 Die Nachricht enthält einen Prüfblock für jeden Befund des Journals, vor dem Befehlsblock, wenn dieser Block vorhanden ist.<br/>
 Der Journalpfad in der Post ist die echte Datei.<br/>
-Die Form ist `/opt/liltress-workstation/cron/security_logs/aide-YYYYMMDD-HHMMSS.log`.
+Die Form ist `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-aide.log`.
 
 ```bash
 sudo "./liltress" maintain aide
@@ -152,7 +152,7 @@ Das Beispiel unten zeigt die Form.<br/>
 Die Post enthält den echten Pfad.
 
 ```bash
-sudo "./liltress" maintain chkrootkit '/opt/liltress-workstation/cron/security_logs/chkrootkit-YYYYMMDD-HHMMSS.log'
+sudo "./liltress" maintain chkrootkit '/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-chkrootkit.log'
 ```
 
 Der Befehl zeichnet die Zeilen dieses Journals in `/opt/liltress-workstation/cron/chkrootkit.local.ignore` auf.<br/>
@@ -196,7 +196,7 @@ Das Register ist `/var/lib/liltress-workstation/watchdog/quarantine.registry`.
 Die Nachricht enthält die Zusammenfassung und den Journalauszug.<br/>
 Wenn eine Datei verschoben wurde, fügt die Post einen Wiederherstellungsbefehl je Datei hinzu.<br/>
 Der Befehl ist derselbe wie in der Post beim Zugriff.<br/>
-Die Journalform ist `/opt/liltress-workstation/cron/security_logs/clamav-YYYYMMDD-HHMMSS.log`.<br/>
+Die Journalform ist `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-clamav.log`.<br/>
 <br/>
 Eine unlesbare Datei ohne Zeile `FOUND` sendet keine Post.<br/>
 Die Zeilen `Known viruses` und `Infected files` werden nicht in die Post kopiert.<br/>
@@ -222,7 +222,7 @@ Die übrigen Dateien des Laufs werden geprüft.<br/>
 Zwei Abstürze nacheinander beenden den ClamAV-Lauf.<br/>
 Die Post sagt dann, dass die übrigen Dateien nicht gelesen wurden.<br/>
 <br/>
-Die Journalform ist `/opt/liltress-workstation/cron/security_logs/clamav-YYYYMMDD-HHMMSS.log`.
+Die Journalform ist `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-clamav.log`.
 
 ## ▪️ rkhunter
 
@@ -230,7 +230,7 @@ Die Warnpost enthält die Zusammenfassung und den Journalauszug, dann den Hinwei
 Die Nachricht enthält einen Prüfblock für jeden Befund des Journals, vor dem Befehlsblock, wenn dieser Block vorhanden ist.<br/>
 Die Post `mirrors.dat modifié hors rkhunter --update` fügt diesen Block nicht hinzu.<br/>
 Eine Fehlerpost ebenfalls nicht.<br/>
-Die Journalform ist `/opt/liltress-workstation/cron/security_logs/rkhunter-YYYYMMDD-HHMMSS.log`.
+Die Journalform ist `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-rkhunter.log`.
 
 ```bash
 sudo "./liltress" maintain rkhunter
@@ -252,7 +252,7 @@ Diese Post fügt keinen Befehlsblock hinzu.<br/>
 Derselbe Paketsatz sendet keine weitere Post.<br/>
 <br/>
 Das Skript startet die Maschine nicht neu.<br/>
-Die Journalform ist `/opt/liltress-workstation/cron/security_logs/reboot-notice-YYYYMMDD-HHMMSS.log`.
+Die Journalform ist `/opt/liltress-workstation/log/watch/YYYYMMDD-HHMMSS-reboot-notice.log`.
 
 ## 📋 Befehle nach der Installation
 
