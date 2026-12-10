@@ -353,6 +353,18 @@
       "added": "2026-12-10"
     },
     {
+      "id": "aide-exclude-34",
+      "path": "/var/lib/aide/",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "aide-exclude-35",
+      "path": "/var/lib/rkhunter/",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
       "id": "aide-include-01",
       "path": "/bin",
       "action": "include",

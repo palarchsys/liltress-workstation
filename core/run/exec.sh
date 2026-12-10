@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/exec.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -278,7 +278,9 @@ run_install_step_env() {
         for pair in ${envspec}; do
             key="${pair%%=*}"
             val="${pair#*=}"
+            # Only the rebuild flag may cross the plan boundary.
             case "${key}" in
+                REBUILD_BASE) ;;
                 *) exit 1 ;;
             esac
             printf -v "${key}" '%s' "${val}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/rkhunter/init-db.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Build the rootkit-hunter baseline when it is missing or a rebuild is requested.
 # Note       : Update codes 0 and 2 are accepted.
+# Note       : The install plan sets REBUILD_BASE so this pass replaces the baseline.
 # -----------------------------------------------------------------------------
 
 
@@ -23,6 +24,8 @@ rkhunter_init_db_run_01_record() {
         log_info "${INSTALL_WATCHER}" "log.base-already-present"
         exit 0
     fi
+    # The property baseline must see the same modes as the AIDE database.
+    set_tree_modes || log_error "${INSTALL_WATCHER}" "configure.secrets-conf-mode" "600"
     log_info "${INSTALL_WATCHER}" "log.record-of-the-baseline-rkhunter"
     rk_out=""
     rk_rc=0

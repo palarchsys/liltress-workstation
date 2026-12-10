@@ -369,12 +369,18 @@
         {
           "id": "install.rkhunter.init",
           "service": "rkhunter",
-          "path": "service/rkhunter/init-db.sh"
+          "path": "service/rkhunter/init-db.sh",
+          "env": {
+            "REBUILD_BASE": "1"
+          }
         },
         {
           "id": "install.aide.init",
           "service": "aide",
-          "path": "service/aide/init-db.sh"
+          "path": "service/aide/init-db.sh",
+          "env": {
+            "REBUILD_BASE": "1"
+          }
         },
         {
           "id": "install.cron.arm",

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/install/plan.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -122,7 +122,7 @@ def run_plan_steps():
         "MODE_TEST",
         "MODE_DEV",
     }
-    env_allowed = set()
+    env_allowed = {"REBUILD_BASE"}
     plan = json.load(open(sys.argv[1], encoding="utf-8"))
     for category in plan["categories"]:
         for step in category["steps"]:
