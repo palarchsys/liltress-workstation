@@ -49,6 +49,54 @@
       "path": "/run",
       "action": "exclude",
       "added": "2026-12-06"
+    },
+    {
+      "id": "clamonacc-exclude-16",
+      "path": "/etc",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-17",
+      "path": "/usr",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-18",
+      "path": "/bin",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-19",
+      "path": "/sbin",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-20",
+      "path": "/lib",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-21",
+      "path": "/lib64",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-22",
+      "path": "/var",
+      "action": "exclude",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-23",
+      "path": "/home",
+      "action": "exclude",
+      "added": "2026-12-10"
     }
   ],
   "aide": [
