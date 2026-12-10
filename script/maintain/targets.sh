@@ -107,35 +107,22 @@ report_target_error() {
 refresh_aide_roots() {
     local conf="/etc/aide/aide.conf"
     local fragment="${BASE}/config/service/aide/aide-roots.list"
-    local path rendered
     [[ -f "${conf}" && -f "${fragment}" ]] || return 0
-    while IFS= read -r path || [[ -n "${path}" ]]; do
-        [[ -n "${path}" && "${path}" != \#* ]] || continue
-        rendered="${path//__HF_BASE__/${BASE}}"
-        if grep -qE "^${rendered}[[:space:]]+All([[:space:]]|$)" "${conf}"; then
-            continue
-        fi
-        printf '%s All\n' "${rendered}" >>"${conf}"
-    done <"${fragment}"
+    python3 "$(read_target_python)/scan/publish-block.py" "${conf}" \
+        "# BEGIN Liltress aide roots" "# END Liltress aide roots" \
+        "${fragment}" aide "${BASE}"
 }
 
 refresh_audit_never() {
-    local rules fragment path
+    local rules fragment
     fragment="${BASE}/config/service/auditd/auditd-exclude.list"
     [[ -f "${fragment}" ]] || return 0
     for rules in /etc/audit/rules.d/00-liltress-workstation.rules /etc/audit/rules.d/00-liltress.rules; do
         [[ -f "${rules}" ]] || continue
-        while IFS= read -r path || [[ -n "${path}" ]]; do
-            [[ -n "${path}" && "${path}" != \#* ]] || continue
-            # A placeholder is not a directory audit can name.
-            path="${path//__HF_BASE__/${BASE}}"
-            if grep -q "dir=${path}" "${rules}"; then
-                continue
-            fi
-            printf '%s\n' "-a never,exit -F dir=${path}" >>"${rules}"
-            # The load below runs only after a rule was actually added.
-            AUDIT_RULES_CHANGED=1
-        done <"${fragment}"
+        python3 "$(read_target_python)/scan/publish-block.py" "${rules}" \
+            "# BEGIN Liltress audit never" "# END Liltress audit never" \
+            "${fragment}" never "${BASE}"
+        AUDIT_RULES_CHANGED=1
     done
 }
 
@@ -167,7 +154,7 @@ run_target_apply() {
             refresh_audit_never
             restart_target_services
             ;;
-        clamav | fingerprint | chkrootkit | alert) ;;
+        clamav | fingerprint | chkrootkit | debsums | alert) ;;
         *)
             refresh_aide_roots
             python3 "${python}/scan/targets.py" splice /etc/aide/aide.conf "${BASE}/config/service/aide/aide.rules" "${BASE}"

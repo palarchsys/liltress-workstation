@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/check/posture-scanner.sh
-# Updated at : 2026-12-05
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -89,7 +89,7 @@ check_posture_clamonacc() {
     write_posture_case "clamonacc" "posture.why.clamonacc" "posture.how.clamonacc" "${result}" "${status}" "posture.fix.clamonacc"
 }
 
-# The workstation watches three trees and never the whole root or all of home.
+# The workstation watches tmp, var-tmp and usr-local, never the root or all of home.
 check_posture_onaccess_paths() {
     local conf="/etc/clamav/clamd.conf" result="absent" status="fail"
     if ! check_workstation; then
@@ -99,10 +99,10 @@ check_posture_onaccess_paths() {
     if [[ -f "${conf}" ]] \
         && grep -qxF 'OnAccessIncludePath /tmp' "${conf}" \
         && grep -qxF 'OnAccessIncludePath /var/tmp' "${conf}" \
-        && grep -qxF 'OnAccessIncludePath /opt' "${conf}" \
+        && grep -qxF 'OnAccessIncludePath /usr/local' "${conf}" \
         && ! grep -qxF 'OnAccessIncludePath /' "${conf}" \
         && ! grep -qxF 'OnAccessIncludePath /home' "${conf}"; then
-        result="tmp var-tmp opt"
+        result="tmp var-tmp usr-local"
         status="pass"
     fi
     write_posture_case "onaccess-paths" "posture.why.onaccess-paths" "posture.how.onaccess-paths" "${result}" "${status}" "posture.fix.onaccess-paths"

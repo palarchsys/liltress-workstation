@@ -13,16 +13,10 @@
 
 add_aide_roots() {
     local fragment="${CONFIG_BASE_DIRECTORY}/config/service/aide/aide-roots.list"
-    local path rendered
-    [[ -f "${fragment}" ]] || return 0
-    while IFS= read -r path || [[ -n "${path}" ]]; do
-        [[ -n "${path}" && "${path}" != \#* ]] || continue
-        rendered="${path//__HF_BASE__/${CONFIG_BASE_DIRECTORY}}"
-        if grep -qE "^${rendered}[[:space:]]+All([[:space:]]|$)" /etc/aide/aide.conf; then
-            continue
-        fi
-        printf '%s All\n' "${rendered}" >>/etc/aide/aide.conf
-    done <"${fragment}"
+    [[ -f "${fragment}" && -f /etc/aide/aide.conf ]] || return 0
+    python3 "$(locate_python_directory)/scan/publish-block.py" /etc/aide/aide.conf \
+        "# BEGIN Liltress aide roots" "# END Liltress aide roots" \
+        "${fragment}" aide "${CONFIG_BASE_DIRECTORY}"
 }
 
 # shellcheck disable=SC1091

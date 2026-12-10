@@ -181,6 +181,30 @@
       "path": "/mnt",
       "action": "include",
       "added": "2026-11-29"
+    },
+    {
+      "id": "clamonacc-include-03",
+      "path": "/tmp",
+      "action": "include",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-include-04",
+      "path": "/var/tmp",
+      "action": "include",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-include-05",
+      "path": "/usr/local",
+      "action": "include",
+      "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-include-06",
+      "path": "/opt",
+      "action": "include",
+      "added": "2026-12-10"
     }
   ],
   "aide": [

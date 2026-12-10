@@ -34,9 +34,7 @@ set -euo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 LOG_FILE="${LOG_DIR}/${STAMP}-debsums.log"
 ALERT_FILE="${ALERT_DIR}/${STAMP}-debsums.txt"
-HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-IGNORE="${HERE}/debsums.ignore"
-LOCAL_IGNORE="${BASE}/cron/debsums.local.ignore"
+IGNORE="${BASE}/config/service/debsums/extra.list"
 if ! command -v debsums >/dev/null; then
     log_pass "$(get_text watchdog.debsums-absent-skip)"
     exit 0
@@ -54,7 +52,7 @@ fi
 if [[ "${HOST_MODE}" == "server" ]]; then
     python3 "$(locate_python_directory)/scan/debsums-filter.py" server "${LOG_FILE}" "${BASE}"
 else
-    python3 "$(locate_python_directory)/scan/debsums-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}" "${BASE}"
+    python3 "$(locate_python_directory)/scan/debsums-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${IGNORE}" "${BASE}"
 fi
 if [[ "${crashed}" -eq 0 && -s "${LOG_FILE}" ]]; then
     summary="$(reset_debsums_log "${LOG_FILE}")"

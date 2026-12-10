@@ -117,16 +117,16 @@ read_chkrootkit_fragment() {
 
 run_chkrootkit_filter() {
     if [[ -n "${1:-}" ]]; then
-        python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}" "$1"
+        python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "$1"
         return 0
     fi
-    python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${LOCAL_IGNORE}"
+    python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}"
 }
 
 # A workstation report is filtered when an ignore list or a fragment exists.
 apply_chkrootkit_ignore() {
     local fragment="$1"
-    if [[ "${HOST_MODE}" != "server" && (-f "${IGNORE}" || -f "${LOCAL_IGNORE}" || -n "${fragment}") ]]; then
+    if [[ "${HOST_MODE}" != "server" && (-f "${IGNORE}" || -n "${fragment}") ]]; then
         run_chkrootkit_filter "${fragment}"
     fi
 }
@@ -157,13 +157,9 @@ chkrootkit_scan_run_01_locate() {
 
 chkrootkit_scan_run_02_get() {
     local skip
-    if [[ ! -f "${IGNORE}" && -f "${HERE}/chkrootkit.ignore" ]]; then
-        IGNORE="${HERE}/chkrootkit.ignore"
-    fi
     if [[ ! -f "${IGNORE}" ]]; then
-        IGNORE="${BASE}/config/service/chkrootkit/patterns.ignore"
+        IGNORE="${BASE}/config/service/chkrootkit/chkrootkit.ignore"
     fi
-    LOCAL_IGNORE="${BASE}/cron/chkrootkit.local.ignore"
     if ! command -v chkrootkit >/dev/null; then
         log_pass "$(get_text watchdog.chkrootkit-absent-skip)"
         exit 0

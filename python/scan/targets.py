@@ -25,6 +25,7 @@ TOOLS = (
     "fingerprint",
     "rkhunter",
     "chkrootkit",
+    "debsums",
     "alert",
 )
 PAIRS = {
@@ -35,9 +36,10 @@ PAIRS = {
     "fingerprint": {"include"},
     "rkhunter": {"include"},
     "chkrootkit": {"exclude"},
+    "debsums": {"exclude"},
     "alert": {"exclude"},
 }
-RK_SPEC = {"ALLOWDEVFILE", "ALLOWHIDDENFILE", "ALLOWHIDDENDIR"}
+RK_SPEC = {"ALLOWDEVFILE", "ALLOWHIDDENFILE", "ALLOWHIDDENDIR", "SCRIPTWHITELIST"}
 CHK_SPEC = {"patterns.ignore", "option -s"}
 AUDIT_PROFILE = {"any", "virt", "MATRIX", "WIREGUARD", "LIVEKIT"}
 
@@ -89,7 +91,7 @@ def path_mark(path):
 
 
 def check_target(entry):
-    if entry["spec"] == "patterns.ignore":
+    if entry["tool"] == "debsums" or entry["spec"] == "patterns.ignore":
         check_pattern(entry["path"])
         return
     if entry["spec"] == "option -s":
@@ -199,13 +201,19 @@ def audit_spec(path):
     return f"any {name}"
 
 
+def infer_rkhunter_spec(path):
+    if path == "/usr/bin/lwp-request":
+        return "SCRIPTWHITELIST"
+    if path.startswith("/dev/"):
+        return "ALLOWDEVFILE"
+    if hidden_name(path):
+        return "ALLOWHIDDENFILE"
+    return "ALLOWHIDDENDIR"
+
+
 def infer_spec(tool, action, path):
     if tool == "rkhunter":
-        if path.startswith("/dev/"):
-            return "ALLOWDEVFILE"
-        if hidden_name(path):
-            return "ALLOWHIDDENFILE"
-        return "ALLOWHIDDENDIR"
+        return infer_rkhunter_spec(path)
     if tool == "chkrootkit":
         if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*", path):
             return "option -s"
@@ -547,6 +555,7 @@ def write_named(root, name, lines):
         "rkhunter-allow.conf": "config/service/rkhunter",
         "chkrootkit.ignore": "config/service/chkrootkit",
         "chkrootkit-skip.list": "config/service/chkrootkit",
+        "debsums-extra.list": "config/service/debsums",
         "alert-exclude.list": "config/service/alert",
     }[name]
     write_lines(Path(root) / folder / name, lines)
@@ -588,6 +597,7 @@ def render_analyzers(root, rows):
     write_named(root, "rkhunter-allow.conf", allows)
     write_named(root, "chkrootkit.ignore", paths_of(rows, "chkrootkit", "exclude", "patterns.ignore"))
     write_named(root, "chkrootkit-skip.list", paths_of(rows, "chkrootkit", "exclude", "option -s"))
+    write_named(root, "debsums-extra.list", paths_of(rows, "debsums", "exclude", ""))
     write_named(root, "alert-exclude.list", [alert_line(item) for item in paths_of(rows, "alert", "exclude", "")])
 
 

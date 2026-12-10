@@ -34,26 +34,14 @@ read_audit_fragment() {
     return 1
 }
 
-add_one_audit_never() {
-    local rules="$1"
-    local path="$2"
-    if grep -q "dir=${path}" "${rules}"; then
-        return 0
-    fi
-    printf '%s\n' "-a never,exit -F dir=${path}" >>"${rules}"
-}
-
 add_audit_never() {
     local rules="$1"
-    local file path
+    local file
     file="$(read_audit_fragment auditd-exclude.list || true)"
-    [[ -n "${file}" ]] || return 0
-    while read -r path; do
-        [[ -n "${path}" && "${path}" != \#* ]] || continue
-        # A placeholder is not a directory audit can name.
-        path="${path//__HF_BASE__/${CONFIG_BASE_DIRECTORY}}"
-        add_one_audit_never "${rules}" "${path}"
-    done <"${file}"
+    [[ -n "${file}" && -f "${rules}" ]] || return 0
+    python3 "$(locate_python_directory)/scan/publish-block.py" "${rules}" \
+        "# BEGIN Liltress audit never" "# END Liltress audit never" \
+        "${file}" never "${CONFIG_BASE_DIRECTORY}"
 }
 
 write_audit_watch() {

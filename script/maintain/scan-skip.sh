@@ -65,16 +65,10 @@ show_usage() {
 }
 
 show_scan_skip_list() {
-    local line
-    collect_scan_skip_path
-    if [[ ${#SCAN_SKIP_VALID[@]} -gt 0 ]]; then
-        printf '%s\n' "${SCAN_SKIP_VALID[@]}"
-    fi
-    if [[ ${#SCAN_SKIP_BAD[@]} -gt 0 ]]; then
-        for line in "${SCAN_SKIP_BAD[@]}"; do
-            printf "$(get_text log.path-denied "${line}")" >&2
-        done
-    fi
+    python3 "$(locate_python_directory)/scan/targets.py" list \
+        "${BASE}/config/security_target/entries.json" clamonacc \
+        "${BASE}/config/security_target/base.json" \
+        | awk -F '\t' '$4 == "exclude" { print $2 }'
 }
 
 record_scan_skip_found() {
@@ -88,24 +82,22 @@ record_scan_skip_found() {
 }
 
 write_scan_skip_change() {
+    local entries ident
+    entries="${BASE}/config/security_target/entries.json"
     if [[ "${action}" == "add" ]]; then
-        if [[ "${found}" -eq 1 ]]; then
-            printf "$(get_text log.this-path-is-already-excluded-s-n)" "${norm}"
-            exit 0
-        fi
-        if [[ -s "${SCAN_SKIP_FILE}" ]] && [[ "$(tail -c1 "${SCAN_SKIP_FILE}" | wc -l)" -eq 0 ]]; then
-            printf "$(get_text log.n)" >>"${SCAN_SKIP_FILE}"
-        fi
-        printf '%s\n' "${norm}" >>"${SCAN_SKIP_FILE}"
+        python3 "$(locate_python_directory)/scan/targets.py" add "${entries}" "${norm}" clamonacc exclude - scan-skip "$(date +%F)"
         printf "$(get_text log.path-added "${norm}")"
     else
-        if [[ "${found}" -eq 0 ]]; then
+        ident="$(python3 "$(locate_python_directory)/scan/targets.py" list "${entries}" clamonacc "${BASE}/config/security_target/base.json" | awk -F '\t' -v path="${norm}" '$2 == path && $3 == "clamonacc" && $4 == "exclude" && $8 == "user" { print $1; exit }')"
+        if [[ -z "${ident}" ]]; then
             printf '%s\n' "$(get_text log.path-absent-of-the-list "${norm}")" >&2
             exit 1
         fi
-        python3 "$(locate_python_directory)/scan/skip-path.py" edit "${SCAN_SKIP_FILE}" "${norm}"
+        python3 "$(locate_python_directory)/scan/targets.py" remove "${entries}" "${ident}" "${BASE}/config/security_target/base.json"
         printf "$(get_text log.path-removed "${norm}")"
     fi
+    python3 "$(locate_python_directory)/scan/targets.py" render \
+        "${BASE}/config/security_target/base.json" "${entries}" "${BASE}"
     bash "${BASE}/service/cron/watchdogs/apply-scan-skip.sh"
     exit 0
 }

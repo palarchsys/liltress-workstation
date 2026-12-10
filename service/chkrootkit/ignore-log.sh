@@ -57,7 +57,11 @@ chkrootkit_ignore_log_run_02_get() {
         exit 1
     fi
 
-    python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" ignore "${BASE}" "$1"
+    local pattern
+    while IFS= read -r pattern; do
+        [[ "${pattern}" == ^* ]] || continue
+        bash "${BASE}/script/maintain/targets.sh" add --path "${pattern}" --tool chkrootkit --action exclude --spec - --reason mail
+    done < <(python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" ignore "${BASE}" "$1")
 }
 
 chkrootkit_ignore_log_run() {

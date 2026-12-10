@@ -57,7 +57,11 @@ debsums_ignore_log_run_02_get() {
         exit 1
     fi
 
-    python3 "$(locate_python_directory)/scan/debsums-filter.py" ignore "${BASE}" "$1"
+    local pattern
+    while IFS= read -r pattern; do
+        [[ "${pattern}" == ^* ]] || continue
+        bash "${BASE}/script/maintain/targets.sh" add --path "${pattern}" --tool debsums --action exclude --spec - --reason mail
+    done < <(python3 "$(locate_python_directory)/scan/debsums-filter.py" ignore "${BASE}" "$1")
 }
 
 debsums_ignore_log_run() {

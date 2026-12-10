@@ -26,9 +26,6 @@ UNICORE_FLEXIBLE = re.compile(
 )
 MIRROR_STRICT = r"^debsums: changed file /var/lib/rkhunter/db/mirrors\.dat \(from rkhunter package\)\s*$"
 UNICORE_STRICT = r"^debsums: changed file /usr/lib/\S+/perl-base/unicore/\S+ \(from perl-base package\)\s*$"
-LOCAL_HEADER = (
-    "# Faux positifs ajoutés par l'administrateur du poste.\n# Une expression Python par ligne. Pas de ligne vide.\n"
-)
 
 
 def compile_ignore(path):
@@ -188,25 +185,11 @@ def patterns_to_add(lines, known):
     return added
 
 
-def store_accepted(local, added, title):
+def emit_accepted(added):
     if not added:
-        print("Aucune nouvelle détection à enregistrer.")
-        sys.exit(0)
-    local.parent.mkdir(parents=True, exist_ok=True)
-    block = ["", title]
-    block.extend(added)
-    if local.is_file():
-        existing = local.read_text(errors="replace")
-    else:
-        existing = LOCAL_HEADER
-    # The leading blank in the block is removed, so the new title stays on the next line.
-    text = existing.rstrip("\n") + "\n" + "\n".join(block).lstrip("\n")
-    if not text.endswith("\n"):
-        text += "\n"
-    temporary = local.with_suffix(".ignore.tmp")
-    temporary.write_text(text, encoding="utf-8")
-    temporary.replace(local)
-    print(f"{len(added)} détection(s) enregistrée(s) dans {local}")
+        print("Aucune nouvelle détection à enregistrer.", file=sys.stderr)
+        return
+    print(f"{len(added)} détection(s) enregistrée(s).", file=sys.stderr)
     for pattern in added:
         print(pattern)
 
@@ -222,11 +205,9 @@ def accept_from_mail(base_text, log_text):
         "Le fichier attendu se nomme DATE-debsums.log.\n",
         "debsums-",
     )
-    local = base / "cron" / "debsums.local.ignore"
-    shipped = base / "cron" / "bin" / "debsums.ignore"
-    known = named_patterns(shipped) + named_patterns(local)
+    known = named_patterns(base / "config" / "service" / "debsums" / "extra.list")
     added = patterns_to_add(log_path.read_text(errors="replace").splitlines(), known)
-    store_accepted(local, added, "# Détections acceptées depuis un e-mail debsums.")
+    emit_accepted(added)
 
 
 def run_filter():

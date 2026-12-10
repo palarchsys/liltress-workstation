@@ -12,11 +12,26 @@
 # -----------------------------------------------------------------------------
 
 
-add_onaccess_directory() {
+record_onaccess_entry() {
     local path="$1"
-    [[ -n "${path}" && "${path}" != "/" && -d "${path}" ]] || return 0
-    grep -qxF "OnAccessIncludePath ${path}" "${clam_conf}" && return 0
-    printf 'OnAccessIncludePath %s\n' "${path}" >>"${clam_conf}"
+    local entries today
+    [[ -n "${path}" && -d "${path}" ]] || return 0
+    entries="${CONFIG_BASE_DIRECTORY}/config/security_target/entries.json"
+    today="$(date +%F)"
+    python3 "$(locate_python_directory)/scan/targets.py" add "${entries}" "${path}" clamonacc include - install "${today}"
+}
+
+record_onaccess_places() {
+    local entries
+    record_onaccess_entry "${download_directory}"
+    record_onaccess_entry "${desktop_directory}"
+    record_onaccess_entry "${documents_directory}"
+    record_onaccess_entry "${music_directory}"
+    record_onaccess_entry "${pictures_directory}"
+    record_onaccess_entry "${videos_directory}"
+    entries="${CONFIG_BASE_DIRECTORY}/config/security_target/entries.json"
+    python3 "$(locate_python_directory)/scan/targets.py" render \
+        "${CONFIG_BASE_DIRECTORY}/config/security_target/base.json" "${entries}" "${CONFIG_BASE_DIRECTORY}"
 }
 
 ensure_xdg_directory() {
@@ -70,19 +85,6 @@ ensure_onaccess_marker() {
     fi
 }
 
-add_onaccess_places() {
-    add_onaccess_directory "${download_directory}"
-    add_onaccess_directory "${desktop_directory}"
-    add_onaccess_directory "${documents_directory}"
-    add_onaccess_directory "${music_directory}"
-    add_onaccess_directory "${pictures_directory}"
-    add_onaccess_directory "${videos_directory}"
-    add_onaccess_directory /tmp
-    add_onaccess_directory /var/tmp
-    add_onaccess_directory /opt
-    add_onaccess_directory /usr/local
-}
-
 write_onaccess_identity() {
     grep -qx "OnAccessExcludeUname ${ONACCESS_EXCLUDE_UNAME}" "${clam_conf}" \
         || printf 'OnAccessExcludeUname %s\n' "${ONACCESS_EXCLUDE_UNAME}" >>"${clam_conf}"
@@ -119,24 +121,17 @@ write_onaccess_rules() {
 
 read_onaccess_mounts() {
     local file="${CONFIG_BASE_DIRECTORY}/config/service/clamav/clamonacc-mounts.list"
-    local had=0
-    local -a wanted=()
-    [[ -f "${file}" ]] || return 0
-    [[ -v BASE ]] && had=1
-    # shellcheck disable=SC1091
-    source "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-skip-lib.sh"
-    [[ "${had}" -eq 1 ]] || unset BASE
-    mapfile -t wanted < <(read_onaccess_mount_paths "${file}")
     ONACCESS_MOUNTS=0
-    [[ ${#wanted[@]} -eq 0 ]] || ONACCESS_MOUNTS=1
-    [[ -n "${clam_conf:-}" && -f "${clam_conf}" ]] || return 0
-    publish_onaccess_includes "${clam_conf}" ${wanted[@]+"${wanted[@]}"} >/dev/null
+    [[ -f "${file}" ]] || return 0
+    if grep -q '^/' "${file}"; then
+        ONACCESS_MOUNTS=1
+    fi
 }
 
 apply_clamav_onaccess() {
     if [[ -f "${clam_conf}" ]]; then
         ensure_onaccess_marker
-        add_onaccess_places
+        record_onaccess_places
         read_onaccess_mounts
         write_onaccess_rules
     fi

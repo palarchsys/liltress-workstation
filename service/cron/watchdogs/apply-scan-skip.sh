@@ -11,6 +11,7 @@
 # Note       : Fixed excludes from onaccess.conf join the same block.
 # Note       : The temporary file is created under the product run directory.
 # Note       : Each OnAccessExcludePath value matches that directory only.
+# Note       : A nested exclude is removed from the watched parent before the restart.
 # -----------------------------------------------------------------------------
 
 
@@ -109,6 +110,33 @@ load_fixed_excludes() {
     fi
 }
 
+# A path kept in the old user file becomes one catalog row, then the fragments are rendered again.
+record_user_skip() {
+    local path today entries
+    [[ ${#SCAN_SKIP_VALID[@]} -eq 0 ]] && return 0
+    entries="${BASE}/config/security_target/entries.json"
+    today="$(date +%F)"
+    for path in "${SCAN_SKIP_VALID[@]}"; do
+        python3 "$(locate_python_directory)/scan/targets.py" add "${entries}" "${path}" clamonacc exclude - scan-skip "${today}"
+    done
+    python3 "$(locate_python_directory)/scan/targets.py" render \
+        "${BASE}/config/security_target/base.json" "${entries}" "${BASE}"
+    load_fixed_excludes
+}
+
+log_scan_skip_bad() {
+    local line
+    [[ ${#SCAN_SKIP_BAD[@]} -gt 0 ]] || return 0
+    if ! declare -F get_text >/dev/null 2>&1; then
+        # shellcheck disable=SC1090
+        source "${HERE}/text-load.sh"
+    fi
+    install -d -m 750 "${BASE}/log/watch"
+    for line in "${SCAN_SKIP_BAD[@]}"; do
+        printf "$(get_text watchdog.s-path-denied-s-n)" "$(date -Iseconds)" "${line}" | tee -a "${BASE}/log/watch/scan-skip.log"
+    done
+}
+
 apply_onaccess_includes() {
     local conf="$1"
     local directory="$2"
@@ -130,16 +158,8 @@ fi
 
 load_fixed_excludes
 collect_scan_skip_path
-if [[ ${#SCAN_SKIP_BAD[@]} -gt 0 ]]; then
-    if ! declare -F get_text >/dev/null 2>&1; then
-        # shellcheck disable=SC1090
-        source "${HERE}/text-load.sh"
-    fi
-    install -d -m 750 "${BASE}/log/watch"
-    for line in "${SCAN_SKIP_BAD[@]}"; do
-        printf "$(get_text watchdog.s-path-denied-s-n)" "$(date -Iseconds)" "${line}" | tee -a "${BASE}/log/watch/scan-skip.log"
-    done
-fi
+record_user_skip
+log_scan_skip_bad
 conf="/etc/clamav/clamd.conf"
 if [[ -f "${conf}" ]]; then
     run_directory="$(read_scan_run_directory)"
@@ -148,7 +168,9 @@ if [[ -f "${conf}" ]]; then
     tmp="$(mktemp -p "${run_directory}")"
     trap 'rm -f "${tmp}"' EXIT
     changed="$(
-        python3 "$(locate_python_directory)/scan/skip-apply.py" "${conf}" "${tmp}" "${#ONACCESS_FIXED[@]}" "${ONACCESS_FIXED[@]}" "${SCAN_SKIP_VALID[@]}"
+        python3 "$(locate_python_directory)/scan/skip-apply.py" "${conf}" "${tmp}" \
+            "${BASE}/config/service/clamav/clamonacc-mounts.list" \
+            "${#ONACCESS_FIXED[@]}" "${ONACCESS_FIXED[@]}"
     )"
     if [[ "${changed}" == "changed" || "${include_state}" == "changed" ]]; then
         cat "${tmp}" >"${conf}"
