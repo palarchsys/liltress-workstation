@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/alerts.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -113,7 +113,7 @@ check_alert_boot_script() {
         && grep -q 'chain-periodic.sh' "${BIN}/boot-scan.sh" \
         && grep -q 'arm-onaccess.sh' "${BIN}/boot-scan.sh" \
         && grep -q 'arm-periodic-scan.sh' "${BIN}/boot-scan.sh" \
-        && grep -q 'reboot-notice.sh' "${BIN}/boot-scan.sh"; then
+        && grep -q 'reboot-notice.service' "${BIN}/boot-scan.sh"; then
         record_pass "boot-scan.sh exécutable : chaîne, accès, période, avis"
     else
         record_fail "boot-scan.sh absent ou incomplet dans ${BIN}"

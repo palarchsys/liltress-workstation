@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/workstation.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -310,7 +310,7 @@ workstation_verify_check_11_arm() {
         && grep -q 'chain-periodic.sh' "${boot_bin}" \
         && grep -q 'arm-onaccess.sh' "${boot_bin}" \
         && grep -q 'arm-periodic-scan.sh' "${boot_bin}" \
-        && grep -q 'reboot-notice.sh' "${boot_bin}"; then
+        && grep -q 'reboot-notice.service' "${boot_bin}"; then
         report_pass "chaîne, accès, période et avis dans le démarrage"
     else
         report_fail "chaîne de démarrage incomplète"
