@@ -318,14 +318,16 @@ workstation_verify_check_11_arm() {
     clam_conf="/etc/clamav/clamd.conf"
 }
 
+# A nested exclude splits /opt, so one child line still covers that tree.
 workstation_verify_check_12_report() {
     if [[ -f "${clam_conf}" ]] \
         && grep -q '^OnAccessIncludePath /tmp$' "${clam_conf}" \
         && grep -q '^OnAccessIncludePath /var/tmp$' "${clam_conf}" \
-        && grep -q '^OnAccessIncludePath /opt$' "${clam_conf}" \
+        && grep -q '^OnAccessIncludePath /usr/local$' "${clam_conf}" \
+        && grep -qE '^OnAccessIncludePath /opt$|^OnAccessIncludePath /opt/' "${clam_conf}" \
         && ! grep -q '^OnAccessIncludePath /$' "${clam_conf}" \
         && ! grep -q '^OnAccessIncludePath /home$' "${clam_conf}"; then
-        report_pass "surveillance continue sur /tmp, /var/tmp et /opt"
+        report_pass "surveillance continue sur /tmp, /var/tmp, /usr/local et /opt"
     else
         report_fail "surveillance continue incomplète"
     fi
