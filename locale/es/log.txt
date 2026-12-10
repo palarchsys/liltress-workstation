@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/log.txt
-# Updated at : 2026-12-06
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -613,6 +613,12 @@ sudo bash liltress lynis
 
 [log.lynis-launch]
 Comando para iniciar Lynis
+
+[log.panel-bookmark]
+Panel para los favoritos
+
+[log.panel-address]
+http://lil.tress
 
 [log.1-matrix-synapse-element-keycloak-portal]
 1 MATRIX Synapse, Element, Keycloak, portal

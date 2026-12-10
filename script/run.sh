@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/run.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -17,6 +17,8 @@ show_reboot_notice() {
     set_step_hidden "$(get_text run.close.done)"
     show_closing_note "$(get_text log.journals-title)" "$(show_path "${INSTALL_LOG_DIR}")"
     show_closing_note "$(get_text log.lynis-launch)" "$(get_text log.lynis-command)"
+    # The name is local. It is shown before any reboot request so it can be bookmarked.
+    show_closing_note "$(get_text log.panel-bookmark)" "$(get_text log.panel-address)"
     reboot_needed=0
     [[ -f /var/run/reboot-required ]] && reboot_needed=1
     if command -v needrestart >/dev/null 2>&1; then
