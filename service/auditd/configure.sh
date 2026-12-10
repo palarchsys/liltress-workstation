@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/auditd/configure.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -57,9 +57,14 @@ add_audit_never() {
 }
 
 write_audit_watch() {
-    local path="$1" key="$2" field="directory"
+    local path="$1"
+    local key="$2"
+    local field="dir"
+    local arch
     [[ -d "${path}" ]] || field="path"
-    printf '%s\n' "-a always,exit -F arch=b64 -F ${field}=${path} -F perm=wa -F key=${key}"
+    for arch in b64 b32; do
+        printf '%s\n' "-a always,exit -F arch=${arch} -F ${field}=${path} -F perm=wa -F key=${key}"
+    done
 }
 
 write_audit_list() {

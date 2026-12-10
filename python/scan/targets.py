@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/targets.py
-# Updated at : 2026-12-09
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -27,7 +27,6 @@ TOOLS = (
     "chkrootkit",
     "alert",
 )
-CANCEL_TOOLS = {"aide", "clamav", "clamonacc"}
 PAIRS = {
     "clamav": {"exclude", "include"},
     "clamonacc": {"exclude", "include"},
@@ -602,22 +601,16 @@ def same_folder(left, right):
     return folder_key(left) == folder_key(right)
 
 
-# A trailing slash does not make a second folder.
-def cancels_pair(entry, rows, action):
-    if entry["tool"] not in CANCEL_TOOLS or entry["action"] == action:
-        return False
-    for row in rows:
-        if row["tool"] != entry["tool"] or row["action"] != action:
-            continue
-        if same_folder(row["path"], entry["path"]):
-            return True
-    return False
-
-
-def kept_rows(rows, other, action):
+# A user row replaces every base row of the same tool and folder.
+def kept_rows(rows, other):
     kept = []
     for entry in rows:
-        if cancels_pair(entry, other, action):
+        drop = False
+        for row in other:
+            if row["tool"] == entry["tool"] and same_folder(row["path"], entry["path"]):
+                drop = True
+                break
+        if drop:
             continue
         kept.append(entry)
     return kept
@@ -635,7 +628,7 @@ def apply_forced(rows, forced):
 def render_fragments(base_path, entries_path, root):
     base = read_entries(base_path)
     user = read_entries(entries_path)
-    merged = merge_entries(kept_rows(base, user, "include"), kept_rows(user, base, "exclude"))
+    merged = merge_entries(kept_rows(base, user), user)
     rows = apply_forced(merged, sibling_rows(base_path, "forced.json"))
     render_scan(root, rows)
     render_integrity(root, rows)

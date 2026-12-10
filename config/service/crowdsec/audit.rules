@@ -1,7 +1,8 @@
 # =============================================================================
 # File       : config/service/crowdsec/audit.rules
-# Updated at : 2026-11-21
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
 -a always,exit -F arch=b64 -F dir=/etc/crowdsec -F perm=wa -F key=crowdsec-config
+-a always,exit -F arch=b32 -F dir=/etc/crowdsec -F perm=wa -F key=crowdsec-config

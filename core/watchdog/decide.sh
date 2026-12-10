@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/decide.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -75,7 +75,7 @@ pass_malware_log() {
 # Return 0 when an integrity journal belongs to this phase.
 pass_integrity_log() {
     case "$1" in
-        debsums-* | auditd-* | aide-* | rkhunter-* | chkrootkit-* | crash-debsums* | crash-auditd* | crash-aide* | crash-rkhunter* | crash-chkrootkit*)
+        debsums-* | auditd-* | aide-* | rkhunter-* | chkrootkit-* | integrity-* | fingerprint-* | crash-debsums* | crash-auditd* | crash-aide* | crash-rkhunter* | crash-chkrootkit*)
             return 0
             ;;
         *)

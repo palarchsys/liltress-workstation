@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/tailscale/common.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -67,7 +67,7 @@ install_tailscale_route_unit() {
     local want have
     [[ -f "${script}" ]] || log_error "${INSTALL_WATCHER}" "configure.tailscale.bad"
     install -d -m 755 "${directory}"
-    want="$(printf '[Service]\nExecStartPost=-/bin/bash %s\n' "${script}")"
+    want="$(printf '[Service]\nExecStartPost=/bin/bash %s\n' "${script}")"
     if [[ -f "${drop}" ]]; then
         have="$(cat "${drop}")"
         [[ "${have}" == "${want}" ]] && return 0
@@ -109,6 +109,7 @@ clear_public_ssh() {
         [[ -n "${n}" ]] || continue
         ufw --force delete "${n}" >/dev/null 2>&1 || true
     done
+    write_sshd_listen
     sshd -t || log_error "${INSTALL_WATCHER}" "configure.sshd-t-a-failed-drop-in-removed"
     run_sshd_reload || log_error "${INSTALL_WATCHER}" "configure.tailscale.bad"
     log_success "${INSTALL_WATCHER}" "configure.tailscale.closed"

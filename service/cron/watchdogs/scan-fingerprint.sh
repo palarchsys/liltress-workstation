@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-fingerprint.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,6 +11,7 @@
 # Note       : The stamp lives under the product cron directory.
 # Note       : The opening visit stores the stamp and stays silent.
 # Note       : The refresh argument stores the current digests and sends no alert.
+# Note       : A difference leaves the saved stamp in place.
 # -----------------------------------------------------------------------------
 
 
@@ -151,8 +152,8 @@ fingerprint_scan_run_02_refresh() {
         log_pass "$(get_text watchdog.integrity-unchanged)"
         exit 0
     fi
+    # A review is proposed. The saved stamp stays until an explicit refresh.
     comm -3 "${stamp}" "${current}" >>"${LOG_FILE}" || true
-    write_fingerprint_stamp "${current}" "${stamp}"
     TITLE="$(get_text alert.mail.integrity.title)"
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/ufw/egress.sh
-# Updated at : 2026-11-21
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -42,7 +42,9 @@ nft add chain inet w_egress output '{ type filter hook output priority 0 ; polic
 nft add rule inet w_egress output ct state established,related accept
 nft add rule inet w_egress output ip daddr 127.0.0.0/8 accept
 nft add rule inet w_egress output ip6 daddr ::1 accept
-nft add rule inet w_egress output meta l4proto '{ tcp, udp }' th dport '{ 53, 80, 443 }' accept
+nft add rule inet w_egress output meta l4proto '{ tcp, udp }' th dport '{ 80, 443 }' accept
+# Unbound may query port 53. Every other uid reaches the journal line below.
+nft add rule inet w_egress output meta skuid unbound meta l4proto '{ tcp, udp }' th dport 53 accept
 # Workstation baseline: time sync, link-local discovery, DHCP. Other TCP/UDP stays logged.
 nft add rule inet w_egress output meta l4proto udp th dport 123 accept
 nft add rule inet w_egress output meta l4proto tcp th dport 4460 accept

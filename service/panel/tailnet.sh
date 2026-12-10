@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/panel/tailnet.sh
-# Updated at : 2026-12-05
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
 # Purpose    : Record the tailnet IPv4 address for the panel listener.
-# Note       : An empty address leaves the panel on localhost.
+# Note       : A missing address stops the unit so systemd can restart it.
 # -----------------------------------------------------------------------------
 
 
-# Only a tailnet address is published. Any other result stays empty.
+# A missing tailnet address must fail the unit. An empty value would publish localhost.
 write_panel_tailnet() {
     local address=""
     if command -v tailscale >/dev/null 2>&1; then
@@ -20,7 +20,7 @@ write_panel_tailnet() {
     fi
     case "${address}" in
         100.*) ;;
-        *) address="" ;;
+        *) exit 1 ;;
     esac
     install -d -m 755 /run/liltress-panel
     printf 'PANEL_TAILNET_IP=%s\n' "${address}" >/run/liltress-panel/bind.env

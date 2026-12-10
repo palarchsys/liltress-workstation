@@ -1,7 +1,5 @@
 import { phrase } from "./locale.js";
 import { clearNotice, notify } from "./notice.js";
-import { productOf } from "./paths.js";
-
 const PANELS = new Set(["aide", "clamav", "clamonacc", "auditd", "fingerprint", "rkhunter", "chkrootkit"]);
 const NOTICES = {
   base: "L'état de base est conservé.",
@@ -11,10 +9,6 @@ const NOTICES = {
 };
 
 let watching = false;
-
-function productName() {
-  return productOf(location.pathname);
-}
 
 function targetForm(node) {
   return node instanceof HTMLFormElement && (node.classList.contains("excl-add") || node.classList.contains("column-add"));
@@ -54,7 +48,7 @@ async function send(body, apply, op, path, control, input, action) {
     payload.action = action;
   }
   try {
-    const response = await fetch(`/api/${productName()}/${body.dataset.panel}/target`, {
+    const response = await fetch(`/api/${body.dataset.panel}/target`, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(payload),

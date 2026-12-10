@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/host/ssh.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -61,4 +61,44 @@ get_ssh_port() {
     fi
     SSH_PORT="$port"
     export SSH_PORT
+}
+
+# Bind sshd to the tailnet address when that address exists. Port stays in the main drop-in.
+write_sshd_listen() {
+    local address="" dest="/etc/ssh/sshd_config.d/10-liltress-listen.conf" guard=0
+    if ! command -v tailscale >/dev/null 2>&1; then
+        return 0
+    fi
+    while true; do
+        address="$(tailscale ip -4 2>/dev/null | head -n 1 || true)"
+        case "${address}" in
+            100.*)
+                break
+                ;;
+        esac
+        [[ "${1:-}" == "wait" ]] || return 0
+        guard=$((guard + 1))
+        ((guard < 45)) || return 1
+        sleep 1
+    done
+    install -d -m 755 /etc/ssh/sshd_config.d
+    printf 'ListenAddress %s\n' "${address}" >"${dest}"
+    chmod 644 "${dest}"
+}
+
+# IPv6 must be off, and the tailnet address known, before sshd binds.
+install_sshd_order() {
+    local unit="$1"
+    local directory="/etc/systemd/system/${SSH_SERVICE_NAME}.service.d"
+    local drop="${directory}/liltress-order.conf"
+    install -d -m 755 "${directory}"
+    cat >"${drop}" <<EOF
+[Unit]
+After=${unit} tailscaled.service
+Wants=tailscaled.service
+
+[Service]
+ExecStartPre=/usr/bin/bash -c "source ${INSTALL_DIRECTORY}/core/host/ssh.sh && write_sshd_listen wait"
+EOF
+    chmod 644 "${drop}"
 }

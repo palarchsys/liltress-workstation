@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/usbguard/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,6 +11,23 @@
 # Note       : A missing keyboard rule leaves the service stopped.
 # -----------------------------------------------------------------------------
 
+
+# gsd-usb-protection inserts allow id *:* while the session is unlocked.
+stop_usb_gnome() {
+    local rule_id=""
+    local rule_text=""
+    install -d -m 755 /etc/systemd/user
+    ln -sfn /dev/null /etc/systemd/user/org.gnome.SettingsDaemon.UsbProtection.service
+    if [[ "${CURRENT_USER}" != "root" ]]; then
+        systemctl --user --machine="${CURRENT_USER}@" daemon-reload >/dev/null 2>&1 || true
+        systemctl --user --machine="${CURRENT_USER}@" kill org.gnome.SettingsDaemon.UsbProtection.service >/dev/null 2>&1 || true
+    fi
+    while IFS= read -r rule_id rule_text; do
+        if [[ "${rule_text}" == *'allow id *:*'* ]]; then
+            usbguard remove-rule "${rule_id%%:*}" >/dev/null 2>&1 || true
+        fi
+    done < <(usbguard list-rules 2>/dev/null || true)
+}
 
 usbguard_configure_run_01_get() {
     INSTALL_WATCHER="${1:-BASH}"
@@ -32,6 +49,9 @@ usbguard_configure_run_01_get() {
         rm -f "${rules}.gen"
     fi
     grep -v '^#' "$(locate_config_file service/usbguard/hid.rules)" >>"${rules}"
+    # Present-device and HID allows stay in the saved policy.
+    grep -vF 'allow id *:*' "${rules}" >"${rules}.keep" || true
+    mv "${rules}.keep" "${rules}"
     chmod 600 "${rules}"
     if ! grep -qF 'allow with-interface equals { 03:*:* }' "${rules}"; then
         log_warn "${INSTALL_WATCHER}" "configure.usbguard-left-stopped-the-rule-clavier-is-missin"
@@ -51,8 +71,10 @@ usbguard_configure_run_02_locate() {
     ipc="/etc/usbguard/IPCAccessControl.d/${CURRENT_USER}"
     grep -v '^#' "$(locate_config_file service/usbguard/ipc.acl)" >"${ipc}"
     chmod 600 "${ipc}"
+    stop_usb_gnome
     log_info "${INSTALL_WATCHER}" "configure.activation-of-usbguard"
     if systemctl enable --now usbguard >/dev/null 2>&1; then
+        stop_usb_gnome
         log_success "${INSTALL_WATCHER}" "configure.active-usbguard-appareils-pr-sents-and-hid-autor"
     else
         log_warn "${INSTALL_WATCHER}" "configure.usbguard-did-not-started-service-left-stopped"

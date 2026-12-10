@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : config/system/sysctl/sysctl.service
-# Updated at : 2026-11-21
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -8,6 +8,8 @@
 Description=Liltress Workstation sysctl
 Documentation=file://__HF_BASE__
 After=systemd-sysctl.service network-online.target
+# disable_ipv6 does not close a socket sshd already opened.
+Before=ssh.service
 Wants=systemd-sysctl.service
 
 [Service]

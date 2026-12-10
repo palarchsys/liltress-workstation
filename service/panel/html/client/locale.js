@@ -8,6 +8,10 @@ const LOCALES = [
 
 const PHRASES = {
   Alertes: { en: "Alerts", de: "Hinweise", es: "Alertas" },
+  "Alerte chaîne": { en: "Chain alert", de: "Kettenhinweis", es: "Alerta de cadena" },
+  "Actions menées": { en: "Actions taken", de: "Ausgeführte Aktionen", es: "Acciones realizadas" },
+  "Actions proposées": { en: "Proposed actions", de: "Vorgeschlagene Aktionen", es: "Acciones propuestas" },
+  Journal: { en: "Log", de: "Protokoll", es: "Registro" },
   Empreinte: { en: "Fingerprint", de: "Fingerabdruck", es: "Huella" },
   "Mosaïque des services": { en: "Service overview", de: "Dienstübersicht", es: "Mosaico de servicios" },
   Sécurité: { en: "Security", de: "Sicherheit", es: "Seguridad" },
@@ -43,6 +47,7 @@ const PHRASES = {
   "Dossiers racines scannés": { en: "Scanned root folders", de: "Durchsuchte Stammordner", es: "Carpetas raíz analizadas" },
   "Exclusions de base": { en: "Base exclusions", de: "Basisausschlüsse", es: "Exclusiones base" },
   "Cibles de base": { en: "Base targets", de: "Basisziele", es: "Objetivos base" },
+  "Cibles actives": { en: "Active targets", de: "Aktive Ziele", es: "Objetivos activos" },
   "Exclusions du dossier": { en: "Folder exclusions", de: "Ausschlüsse des Ordners", es: "Exclusiones de la carpeta" },
   "Cibles du dossier": { en: "Folder targets", de: "Ziele des Ordners", es: "Objetivos de la carpeta" },
   "Ajout d'une exclusion dans les dossiers racines scannés": {
@@ -110,11 +115,18 @@ const PHRASES = {
   "Profil {1} supprimé.": { en: "Profile {1} deleted.", de: "Profil {1} gelöscht.", es: "Perfil {1} eliminado." },
   "Supprimer le VPN": { en: "Delete the VPN", de: "VPN löschen", es: "Eliminar el VPN" },
   "Aucun profil.": { en: "No profile.", de: "Kein Profil.", es: "Ningún perfil." },
+  "Aucun dossier.": { en: "No folder.", de: "Kein Ordner.", es: "Ninguna carpeta." },
   "Ce nom est refusé.": { en: "This name is refused.", de: "Dieser Name wird abgelehnt.", es: "Este nombre se rechaza." },
   "Le dossier est introuvable.": { en: "The folder cannot be found.", de: "Der Ordner ist nicht auffindbar.", es: "La carpeta no se encuentra." },
   "Ce profil existe déjà.": { en: "This profile already exists.", de: "Dieses Profil existiert bereits.", es: "Este perfil ya existe." },
   "Fichiers scannés": { en: "Scanned files", de: "Durchsuchte Dateien", es: "Archivos analizados" },
   "Fichier à suivre": { en: "File to scan", de: "Zu verfolgende Datei", es: "Archivo a seguir" },
+  motif: { en: "pattern", de: "Muster", es: "patrón" },
+  processus: { en: "process", de: "Prozess", es: "proceso" },
+  "fichier caché": { en: "hidden file", de: "versteckte Datei", es: "archivo oculto" },
+  "dossier caché": { en: "hidden folder", de: "versteckter Ordner", es: "carpeta oculta" },
+  activé: { en: "enabled", de: "aktiviert", es: "activado" },
+  désactivé: { en: "disabled", de: "deaktiviert", es: "desactivado" },
   "Dossiers/fichiers ciblés pour le scan": { en: "Folders and files targeted for the scan", de: "Für den Scan anvisierte Ordner und Dateien", es: "Carpetas y archivos marcados para el análisis" },
   "Retour à l'entrée": { en: "Back to sign in", de: "Zurück zur Anmeldung", es: "Volver a la entrada" },
   "Code oublié": { en: "Forgotten code", de: "Code vergessen", es: "Código olvidado" },
@@ -183,6 +195,86 @@ function applyTitle(lang) {
   document.title = lang === "fr" ? source : PHRASES[source][lang] || source;
 }
 
+const ATTR_SOURCE = new WeakMap();
+const LOCALE_ATTRS = ["placeholder", "aria-label", "title", "alt"];
+
+function fold(value) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// Placeholders repeat a dictionary key with different case or accents.
+const FOLDED = new Map(Object.keys(PHRASES).map((key) => [fold(key), key]));
+
+function phraseKey(source) {
+  if (PHRASES[source]) {
+    return source;
+  }
+  return FOLDED.get(fold(source)) || "";
+}
+
+// The one-letter key à would rewrite unrelated labels.
+function partKeys(source) {
+  return Object.keys(PHRASES).filter((key) => key.length > 2 && source.includes(key));
+}
+
+function phraseParts(source, lang) {
+  let text = source;
+  // désactivé also contains the shorter key activé.
+  const keys = partKeys(source).sort((left, right) => right.length - left.length);
+  for (const key of keys) {
+    text = text.split(key).join(PHRASES[key][lang] || key);
+  }
+  return text;
+}
+
+function phraseOf(source, lang) {
+  if (lang === "fr") {
+    return source;
+  }
+  const key = phraseKey(source);
+  if (key) {
+    return PHRASES[key][lang] || source;
+  }
+  return phraseParts(source, lang);
+}
+
+function translatable(value) {
+  return Boolean(phraseKey(value) || partKeys(value).length);
+}
+
+function attrSource(element, name) {
+  const saved = ATTR_SOURCE.get(element) || {};
+  if (Object.hasOwn(saved, name)) {
+    return saved[name];
+  }
+  const value = element.getAttribute(name);
+  // An already translated value is left to phrase(), which owns the VPN placeholders.
+  if (value === null || !translatable(value)) {
+    return "";
+  }
+  saved[name] = value;
+  ATTR_SOURCE.set(element, saved);
+  return value;
+}
+
+function applyAttr(element, name, lang) {
+  const source = attrSource(element, name);
+  if (!source) {
+    return;
+  }
+  element.setAttribute(name, phraseOf(source, lang));
+}
+
+function applyAttrs(root, lang) {
+  const selector = LOCALE_ATTRS.map((name) => `[${name}]`).join(",");
+  root.querySelectorAll(selector).forEach((element) => {
+    if (element.closest("script, style, .nav-locales")) {
+      return;
+    }
+    LOCALE_ATTRS.forEach((name) => applyAttr(element, name, lang));
+  });
+}
+
 export function applyLocale(root) {
   const lang = readLocale();
   document.documentElement.lang = lang;
@@ -196,6 +288,7 @@ export function applyLocale(root) {
     nodes.push(node);
   }
   nodes.forEach((node) => applyText(node, lang));
+  applyAttrs(root, lang);
   applyTitle(lang);
   root.querySelectorAll(".nav-locales button").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.locale === lang ? "true" : "false");

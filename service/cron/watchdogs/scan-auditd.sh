@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-auditd.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -56,12 +56,21 @@ check_audit_line_anom() {
     return 1
 }
 
+check_audit_line_watch() {
+    local line="$1"
+    local key=""
+    for key in identity sudoers ssh-config ufw-config w-config; do
+        [[ "${line}" == *"key=${key}"* || "${line}" == *"key=\"${key}\""* ]] && return 0
+    done
+    return 1
+}
+
 collect_audit_hits() {
     local line=""
     : >"${kept}"
     while IFS= read -r line || [[ -n "${line}" ]]; do
         check_audit_line_own "${line}" && continue
-        if check_audit_line_exec "${line}" || check_audit_line_anom "${line}"; then
+        if check_audit_line_exec "${line}" || check_audit_line_anom "${line}" || check_audit_line_watch "${line}"; then
             printf '%s\n' "${line}" >>"${kept}"
         fi
     done <"${found}"

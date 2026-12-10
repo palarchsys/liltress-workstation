@@ -1,13 +1,7 @@
 import { phrase } from "./locale.js";
 import { notify } from "./notice.js";
-import { productOf } from "./paths.js";
-
 const PANELS = new Set(["aide", "clamav", "clamonacc"]);
 const FILE_PANELS = new Set(["auditd", "fingerprint"]);
-
-function productName() {
-  return productOf(location.pathname);
-}
 
 function setBusy(zone, busy) {
   if (!zone) {
@@ -29,7 +23,7 @@ function focusSwitch(body, path) {
 }
 
 async function reload(body, apply) {
-  const response = await fetch(`/api/${productName()}/${body.dataset.panel}`);
+  const response = await fetch(`/api/${body.dataset.panel}`);
   if (!response.ok) {
     return;
   }
@@ -42,7 +36,7 @@ async function toggleRoot(body, input, apply) {
   input.setAttribute("aria-checked", String(wanted));
   setBusy(input.closest(".roots"), true);
   try {
-    const response = await fetch(`/api/${productName()}/${body.dataset.panel}/root`, {
+    const response = await fetch(`/api/${body.dataset.panel}/root`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ path, on: wanted }),
@@ -79,7 +73,7 @@ async function toggleFile(body, input, apply) {
   input.setAttribute("aria-checked", String(wanted));
   setBusy(zone, true);
   try {
-    const response = await fetch(`/api/${productName()}/${body.dataset.panel}/target`, {
+    const response = await fetch(`/api/${body.dataset.panel}/target`, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({ op: wanted ? "add" : "del", path }),

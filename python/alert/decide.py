@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/decide.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -361,10 +361,21 @@ def check_audit_event(line):
     return "USER_LOGIN" in line or "USER_AUTH" in line
 
 
+def read_changed_audit_key(line):
+    for key in ("identity", "sudoers", "ssh-config", "ufw-config", "w-config"):
+        if f"key={key}" in line or f'key="{key}"' in line:
+            return key
+    return ""
+
+
 def audit_rows(text):
     rows = []
     for raw in text.splitlines():
         line = raw.strip()
+        key = read_changed_audit_key(line)
+        if key:
+            rows.append(("-", "audit." + key, "1", "auditd"))
+            continue
         if check_audit_exec(line):
             for path in audit_paths(line):
                 rows.append((path, "audit.exec", "1", "auditd"))

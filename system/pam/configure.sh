@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : system/pam/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -54,10 +54,10 @@ root_unlock_time = ${FAILLOCK_UNLOCK}
 EOF
     sed -i '/pam_faillock\.so/d' /etc/pam.d/common-auth /etc/pam.d/common-account 2>/dev/null || true
     install -m 644 "$(locate_config_file system/pam/faillock)" /usr/share/pam-configs/faillock
-    rm -f /usr/share/pam-configs/faillock-preauth
+    # Priority 512 puts preauth before pam_unix.
+    install -m 644 "$(locate_config_file system/pam/faillock-preauth)" /usr/share/pam-configs/faillock-preauth
     export DEBIAN_FRONTEND=noninteractive
-    pam-auth-update --force
-    pam-auth-update --enable faillock --remove faillock-preauth --force
+    pam-auth-update --enable faillock --enable faillock-preauth --force
     log_success "${INSTALL_WATCHER}" "configure.pam-faillock-configured"
     log_info "${INSTALL_WATCHER}" "configure.hardening-of-login-defs-umask-and-faillog-existi"
     if ! grep -q "^UMASK" /etc/login.defs; then

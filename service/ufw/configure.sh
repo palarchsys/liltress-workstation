@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/ufw/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -41,6 +41,8 @@ ufw_configure_run_01_get() {
     get_ssh_port
     copy_backup /etc/default/ufw
     copy_backup /etc/ufw/before.rules
+    copy_backup /etc/ufw/before6.rules
+    strip_ufw_discovery
     # shellcheck disable=SC1091
     # shellcheck source=../../config/service/ufw/policy.conf
     source "$(locate_config_file service/ufw/policy.conf)"
@@ -138,6 +140,7 @@ ufw_configure_run_06_remove() {
     run_silent "${INSTALL_WATCHER}" "configure.ufw.error" ufw allow out on lo
     log_info "${INSTALL_WATCHER}" "configure.activation-of-ufw"
     run_silent "${INSTALL_WATCHER}" "configure.ufw.error" ufw --force enable
+    run_optional "${INSTALL_WATCHER}" "configure.ufw.error" systemctl disable --now avahi-daemon.service avahi-daemon.socket
     if ! LANG=C LC_ALL=C LANGUAGE=C ufw status | grep -qw "Status: active"; then
         log_error "${INSTALL_WATCHER}" "configure.ufw-is-not-active-after-enable" "$(LANG=C LC_ALL=C LANGUAGE=C ufw status)"
     fi

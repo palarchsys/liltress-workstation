@@ -215,12 +215,6 @@
       "added": "2026-11-29"
     },
     {
-      "id": "aide-exclude-21",
-      "path": "/home/",
-      "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
       "id": "aide-exclude-22",
       "path": "/root/.cache/",
       "action": "exclude",

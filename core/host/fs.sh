@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/host/fs.sh
-# Updated at : 2026-12-06
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -79,6 +79,19 @@ copy_backup() {
     [[ -f "$backup" ]] && return 0
     log_info "${INSTALL_WATCHER:-BASH}" "install.fs.info" "${file}"
     cp -a "$file" "$backup" && log_success "${INSTALL_WATCHER:-BASH}" "install.fs.success" "${backup}"
+}
+
+# Ubuntu accepts ping, mDNS, and SSDP before the policy. Those lines leave the installed copy.
+strip_ufw_discovery() {
+    local file=""
+    for file in /etc/ufw/before.rules /etc/ufw/before6.rules; do
+        [[ -f "${file}" ]] || continue
+        sed -i -E \
+            -e '/echo-request/d' \
+            -e '/dport 5353/d' \
+            -e '/dport 1900/d' \
+            "${file}"
+    done
 }
 
 # A missing account name falls back to root.
@@ -165,9 +178,10 @@ read_file_mode() {
     chmod "${mode}" "${path}"
 }
 
-# Directory modes outside cron, secrets, and the log tree.
+# Directory modes outside cron, secrets, the log tree, and the VPN profile directories.
 apply_tree_directory_modes() {
     local root="$1"
+    local rel=""
     chmod 755 "${root}"
     chown root:root "${root}"
     if [[ -d "${root}/.git" ]]; then
@@ -179,6 +193,8 @@ apply_tree_directory_modes() {
         -path "${root}/cron" -prune -o \
         -path "${root}/secrets" -prune -o \
         -path "${root}/log" -prune -o \
+        -path "${root}/vpn/wireguard" -prune -o \
+        -path "${root}/vpn/openvpn" -prune -o \
         -type d -exec chmod 755 {} + -exec chown root:root {} +
     find "${root}" \
         -path "${root}/.git" -prune -o \
@@ -186,6 +202,11 @@ apply_tree_directory_modes() {
         -path "${root}/secrets" -prune -o \
         -path "${root}/log" -prune -o \
         -type f -name '*.sh' -exec chmod 644 {} + -exec chown root:root {} +
+    for rel in vpn/wireguard vpn/openvpn; do
+        [[ -d "${root}/${rel}" ]] || continue
+        chmod 700 "${root}/${rel}"
+        chown root:root "${root}/${rel}"
+    done
 }
 
 apply_tree_script_modes() {

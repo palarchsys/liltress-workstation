@@ -1,12 +1,6 @@
 {
   "chkrootkit": [
     {
-      "id": "chkrootkit-drift-01",
-      "category": "drift",
-      "action": "refresh-db",
-      "when": "immediate"
-    },
-    {
       "id": "chkrootkit-infected-01",
       "category": "infected",
       "action": "quarantine",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/clamav/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -17,12 +17,6 @@ add_onaccess_directory() {
     [[ -n "${path}" && "${path}" != "/" && -d "${path}" ]] || return 0
     grep -qxF "OnAccessIncludePath ${path}" "${clam_conf}" && return 0
     printf 'OnAccessIncludePath %s\n' "${path}" >>"${clam_conf}"
-}
-
-remove_onaccess_directory() {
-    local path="$1"
-    [[ -n "${path}" && -f "${clam_conf}" ]] || return 0
-    sed -i "\|^OnAccessIncludePath ${path}\$|d" "${clam_conf}"
 }
 
 ensure_xdg_directory() {
@@ -81,13 +75,6 @@ add_onaccess_places() {
     add_onaccess_directory /tmp
     add_onaccess_directory /var/tmp
     add_onaccess_directory /opt
-    if [[ "${ONACCESS_MOUNTS}" == "1" ]]; then
-        add_onaccess_directory /media
-        add_onaccess_directory /mnt
-    else
-        remove_onaccess_directory /media
-        remove_onaccess_directory /mnt
-    fi
 }
 
 write_onaccess_identity() {
@@ -124,10 +111,27 @@ write_onaccess_rules() {
     write_onaccess_event
 }
 
+read_onaccess_mounts() {
+    local file="${CONFIG_BASE_DIRECTORY}/config/service/clamav/clamonacc-mounts.list"
+    local had=0
+    local -a wanted=()
+    [[ -f "${file}" ]] || return 0
+    [[ -v BASE ]] && had=1
+    # shellcheck disable=SC1091
+    source "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-skip-lib.sh"
+    [[ "${had}" -eq 1 ]] || unset BASE
+    mapfile -t wanted < <(read_onaccess_mount_paths "${file}")
+    ONACCESS_MOUNTS=0
+    [[ ${#wanted[@]} -eq 0 ]] || ONACCESS_MOUNTS=1
+    [[ -n "${clam_conf:-}" && -f "${clam_conf}" ]] || return 0
+    publish_onaccess_includes "${clam_conf}" ${wanted[@]+"${wanted[@]}"} >/dev/null
+}
+
 apply_clamav_onaccess() {
     if [[ -f "${clam_conf}" ]]; then
         ensure_onaccess_marker
         add_onaccess_places
+        read_onaccess_mounts
         write_onaccess_rules
     fi
 }
@@ -197,21 +201,6 @@ run_clamonacc() {
         zone_label="$(get_text configure.clamav-onaccess-zones)"
     fi
     log_success "${INSTALL_WATCHER}" "configure.clamav-launched-in-monitoring-continues-on" "${zone_label}"
-}
-
-read_onaccess_mounts() {
-    local file="${CONFIG_BASE_DIRECTORY}/config/service/clamav/clamonacc-mounts.list"
-    local path
-    [[ -f "${file}" ]] || return 0
-    ONACCESS_MOUNTS=0
-    while IFS= read -r path || [[ -n "${path}" ]]; do
-        case "${path}" in
-            /media | /mnt)
-                ONACCESS_MOUNTS=1
-                return 0
-                ;;
-        esac
-    done <"${file}"
 }
 
 clamav_configure_run_restart() {

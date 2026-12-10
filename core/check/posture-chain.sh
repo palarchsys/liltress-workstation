@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/check/posture-chain.sh
-# Updated at : 2026-12-05
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -223,7 +223,7 @@ check_posture_boot_steps() {
         && grep -q 'chain-periodic.sh' "${boot_file}" \
         && grep -q 'arm-onaccess.sh' "${boot_file}" \
         && grep -q 'arm-periodic-scan.sh' "${boot_file}" \
-        && grep -q 'reboot-notice.sh' "${boot_file}"; then
+        && grep -q 'reboot-notice.service' "${boot_file}"; then
         result="chain onaccess period notice"
         status="pass"
     fi

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/aide/init-db.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -20,6 +20,10 @@ aide_init_db_run_01_take() {
     require_root
     if [[ "${REBUILD_BASE:-0}" != "1" && (-f /var/lib/aide/aide.db || -f /var/lib/aide/aide.db.gz) ]]; then
         log_info "${INSTALL_WATCHER}" "log.base-already-present"
+        if [[ -d /var/lib/aide ]]; then
+            chown root:root /var/lib/aide
+            chmod 700 /var/lib/aide
+        fi
         exit 0
     fi
     log_info "${INSTALL_WATCHER}" "log.the-calculation-of-the-fingerprints-can-take-sev"
@@ -38,6 +42,11 @@ aide_init_db_run_01_take() {
 aide_init_db_run_02_init() {
     if ! aide --config="/etc/aide/aide.conf" --init >"${aide_log}" 2>&1; then
         log_warn "${INSTALL_WATCHER}" "log.help-init-a-returned-an-error-detail" "${aide_log}"
+    fi
+    # aide --init leaves the database directory with the _aide account.
+    if [[ -d /var/lib/aide ]]; then
+        chown root:root /var/lib/aide
+        chmod 700 /var/lib/aide
     fi
     if [[ -f /var/lib/aide/aide.db.new.gz ]]; then
         mv -f /var/lib/aide/aide.db.new.gz /var/lib/aide/aide.db.gz

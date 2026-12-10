@@ -1,7 +1,5 @@
 import { phrase } from "./locale.js";
 import { notify } from "./notice.js";
-import { productOf } from "./paths.js";
-
 const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
 const NOTICE_ALIAS = {
@@ -47,10 +45,6 @@ function noticePhrase(text) {
 }
 
 let networkState = { mode: "off", killswitch: false, active: "", startup: "" };
-
-function productOfBody(body) {
-  return body.dataset.vpnProduct || productOf(location.pathname);
-}
 
 function readProfiles(body) {
   const node = body.querySelector("#vpn-data");
@@ -204,7 +198,7 @@ function renderProfiles(body) {
 }
 
 async function reloadProfiles(body) {
-  const response = await fetch(`/api/${productOfBody(body)}/vpn`);
+  const response = await fetch("/api/vpn");
   if (!response.ok) {
     notify(body, phrase("Lecture indisponible."));
     return;
@@ -233,7 +227,7 @@ async function runOp(body, op) {
   if (named && !name) {
     return;
   }
-  const response = await fetch(`/api/${productOfBody(body)}/vpn/act`, {
+  const response = await fetch("/api/vpn/act", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(named ? { op, name } : { op }),
@@ -248,7 +242,7 @@ async function runOp(body, op) {
 }
 
 async function browseFolder(body) {
-  const response = await fetch(`/api/${productOfBody(body)}/vpn/pick`, { method: "POST" });
+  const response = await fetch("/api/vpn/pick", { method: "POST" });
   if (!response.ok) {
     return;
   }
@@ -275,7 +269,7 @@ async function addProfile(body, form) {
     notify(body, phrase("Le dossier est introuvable."));
     return;
   }
-  const response = await fetch(`/api/${productOfBody(body)}/vpn/import`, {
+  const response = await fetch("/api/vpn/import", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
@@ -299,7 +293,7 @@ async function removeProfile(body) {
   if (!name) {
     return;
   }
-  const response = await fetch(`/api/${productOfBody(body)}/vpn/delete`, {
+  const response = await fetch("/api/vpn/delete", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ name }),
@@ -365,8 +359,7 @@ export function watchVpn() {
   });
 }
 
-export async function loadVpn(body, pageUrl) {
-  body.dataset.vpnProduct = productOf(pageUrl.pathname);
+export async function loadVpn(body) {
   fillPlaceholders(body);
   await reloadProfiles(body);
 }

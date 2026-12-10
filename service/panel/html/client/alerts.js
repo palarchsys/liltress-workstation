@@ -1,7 +1,5 @@
-import { phrase } from "./locale.js";
+import { applyLocale, phrase } from "./locale.js";
 import { notify } from "./notice.js";
-import { productOf } from "./paths.js";
-
 const KINDS = { chain: "Chaîne", clamonacc: "ClamOnAcc" };
 
 function dayOf(time) {
@@ -19,10 +17,6 @@ function readAlerts(body) {
   } catch {
     return [];
   }
-}
-
-function productOfBody(body) {
-  return body.dataset.alertProduct || productOf(location.pathname);
 }
 
 function filtered(alerts, from, to) {
@@ -228,7 +222,7 @@ function newestFirst(alerts) {
   return alerts.sort((left, right) => String(right.time).localeCompare(String(left.time)));
 }
 
-function renderList(body) {
+async function renderList(body) {
   const list = body.querySelector("#alert-list");
   if (!list) {
     return;
@@ -254,7 +248,8 @@ function renderList(body) {
   }
   const kept = alerts.some((item) => item.id === previous) ? previous : alerts[0].id;
   markCurrent(list, kept);
-  showSelected(body);
+  // The load promise stays open until the selected alert is on the page.
+  await showSelected(body);
 }
 
 async function showSelected(body) {
@@ -266,7 +261,7 @@ async function showSelected(body) {
     hideDetail(body);
     return;
   }
-  const response = await fetch(`/api/${productOfBody(body)}/alerts/${id}`);
+  const response = await fetch(`/api/alerts/${id}`);
   if (!response.ok) {
     notify(body, phrase("Lecture indisponible."));
     hideDetail(body);
@@ -274,9 +269,13 @@ async function showSelected(body) {
   }
   const data = await response.json();
   paintSheet(body, data.html || "");
+  // A detached page is translated after import, while the French source is still intact.
+  if (body.ownerDocument === document) {
+    applyLocale(document);
+  }
   if (archive) {
     archive.hidden = false;
-    archive.href = `/api/${productOfBody(body)}/alerts/${id}/archive`;
+    archive.href = `/api/alerts/${id}/archive`;
   }
   if (remove) {
     remove.hidden = false;
@@ -284,7 +283,7 @@ async function showSelected(body) {
 }
 
 async function reload(body) {
-  const response = await fetch(`/api/${productOfBody(body)}/alerts`);
+  const response = await fetch("/api/alerts");
   if (!response.ok) {
     notify(body, phrase("Lecture indisponible."));
     return;
@@ -295,7 +294,7 @@ async function reload(body) {
     node.textContent = JSON.stringify(data.alerts || []);
   }
   spanDates(body);
-  renderList(body);
+  await renderList(body);
 }
 
 async function removeCurrent(body) {
@@ -303,7 +302,7 @@ async function removeCurrent(body) {
   if (!id) {
     return;
   }
-  const response = await fetch(`/api/${productOfBody(body)}/alerts/${id}/delete`, { method: "POST" });
+  const response = await fetch(`/api/alerts/${id}/delete`, { method: "POST" });
   if (!response.ok) {
     notify(body, phrase("Enregistrement indisponible."));
     return;
@@ -312,7 +311,7 @@ async function removeCurrent(body) {
 }
 
 async function removeAll(body) {
-  const response = await fetch(`/api/${productOfBody(body)}/alerts/clear`, { method: "POST" });
+  const response = await fetch("/api/alerts/clear", { method: "POST" });
   if (!response.ok) {
     notify(body, phrase("Enregistrement indisponible."));
     return;
@@ -365,9 +364,8 @@ export function watchAlerts() {
   });
 }
 
-export async function loadAlerts(body, pageUrl) {
-  body.dataset.alertProduct = productOf(pageUrl.pathname);
-  const response = await fetch(`/api/${body.dataset.alertProduct}/alerts`);
+export async function loadAlerts(body) {
+  const response = await fetch("/api/alerts");
   if (!response.ok) {
     notify(body, phrase("Lecture indisponible."));
     return;
@@ -378,5 +376,5 @@ export async function loadAlerts(body, pageUrl) {
     node.textContent = JSON.stringify(data.alerts || []);
   }
   spanDates(body);
-  renderList(body);
+  await renderList(body);
 }

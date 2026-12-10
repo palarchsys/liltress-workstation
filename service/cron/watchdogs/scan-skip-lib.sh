@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-skip-lib.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : Resolve the paths kept out of the on-access scanner.
 # Note       : A marked home line wins over the paths in the file.
 # Note       : One home directory is accepted.
+# Note       : Mount includes are rewritten from clamonacc-mounts.list.
 # -----------------------------------------------------------------------------
 
 
@@ -247,6 +248,89 @@ ensure_scan_skip_file() {
     [[ "${home}" =~ ^/home/[^/]+$ && -d "${home}" ]] || return 1
     [[ -f "${template}" ]] || return 1
     render_scan_skip_template "${template}" "${dest}" "${home}"
+}
+
+# A path that left the list must not stay as a loose include.
+skip_mount_include_line() {
+    local line="$1"
+    local path
+    [[ "${line}" == OnAccessIncludePath\ * ]] || return 1
+    path="${line#OnAccessIncludePath }"
+    [[ -n "${listed[${path}]:-}" ]] && return 0
+    [[ "${path}" == /media || "${path}" == /mnt ]] && return 0
+    return 1
+}
+
+# The previous mount block is replaced. Other include lines stay.
+pass_onaccess_line() {
+    local line="$1"
+    if [[ "${line}" == "${ONACCESS_BEGIN}" ]]; then
+        ONACCESS_SKIP=1
+        return 1
+    fi
+    if [[ "${ONACCESS_SKIP}" -eq 1 ]]; then
+        [[ "${line}" == "${ONACCESS_END}" ]] && ONACCESS_SKIP=0
+        return 1
+    fi
+    skip_mount_include_line "${line}" && return 1
+    return 0
+}
+
+write_onaccess_mount_block() {
+    local path
+    [[ $# -eq 0 ]] && return 0
+    printf '%s\n' "${ONACCESS_BEGIN}"
+    for path in "$@"; do
+        [[ -n "${path}" && "${path}" != "/" ]] || continue
+        printf 'OnAccessIncludePath %s\n' "${path}"
+    done
+    printf '%s\n' "${ONACCESS_END}"
+}
+
+read_onaccess_mount_paths() {
+    local file="$1"
+    local path rendered base
+    base="${CONFIG_BASE_DIRECTORY:-${BASE:-}}"
+    [[ -f "${file}" ]] || return 0
+    while IFS= read -r path || [[ -n "${path}" ]]; do
+        case "${path}" in
+            "" | \#*) continue ;;
+        esac
+        rendered="${path//__HF_BASE__/${base}}"
+        rendered="${rendered//__BASE__/${base}}"
+        [[ -z "${rendered}" || "${rendered}" == "/" ]] && continue
+        printf '%s\n' "${rendered}"
+    done <"${file}"
+}
+
+publish_onaccess_includes() {
+    local conf="$1"
+    shift
+    local line path tmp parent
+    local -A listed=()
+    ONACCESS_BEGIN="# BEGIN Liltress on-access mounts"
+    ONACCESS_END="# END Liltress on-access mounts"
+    ONACCESS_SKIP=0
+    [[ -f "${conf}" ]] || return 0
+    for path in "$@"; do
+        [[ -n "${path}" ]] || continue
+        listed["${path}"]=1
+    done
+    parent="${ONACCESS_RUN_DIRECTORY:-/tmp}"
+    tmp="$(mktemp -p "${parent}")"
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        pass_onaccess_line "${line}" || continue
+        printf '%s\n' "${line}"
+    done <"${conf}" >"${tmp}"
+    write_onaccess_mount_block "$@" >>"${tmp}"
+    if cmp -s "${tmp}" "${conf}"; then
+        rm -f "${tmp}"
+        printf '%s\n' same
+        return 0
+    fi
+    cat "${tmp}" >"${conf}"
+    rm -f "${tmp}"
+    printf '%s\n' changed
 }
 
 BASE="${BASE:-/opt/liltress-workstation}"

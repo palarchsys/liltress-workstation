@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/crowdsec/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -51,17 +51,15 @@ crowdsec_configure_run_02_read() {
     log_info "${INSTALL_WATCHER}" "configure.configuration-of-the-journals-read-by-crowdsec"
     {
         grep -v '^#' "$(locate_config_file service/crowdsec/acquisition-journal.yaml)"
-        if [[ -f /var/log/auth.log ]]; then
-            grep -v '^#' "$(locate_config_file service/crowdsec/acquisition-auth.yaml)"
-        fi
         if [[ -f /var/log/syslog ]]; then
             grep -v '^#' "$(locate_config_file service/crowdsec/acquisition-syslog.yaml)"
         fi
-        if [[ -f /var/log/mail.log ]]; then
-            grep -v '^#' "$(locate_config_file service/crowdsec/acquisition-mail.yaml)"
-        fi
     } >/etc/crowdsec/acquisitions.yaml
     chmod 644 /etc/crowdsec/acquisitions.yaml
+    # auth.log and mail.log are not fed while ForwardToSyslog=no. The package copies read them again.
+    rm -f /etc/crowdsec/acquis.d/setup.sshd.yaml \
+        /etc/crowdsec/acquis.d/setup.postfix.yaml \
+        /etc/crowdsec/acquis.d/setup.linux.yaml
     log_success "${INSTALL_WATCHER}" "configure.journals-ssh-system-and-mail-configured"
     log_info "${INSTALL_WATCHER}" "configure.binding-of-the-bouncer-nftables-to-the-api-local"
     cscli bouncers delete firewall-bouncer >/dev/null 2>&1 || true

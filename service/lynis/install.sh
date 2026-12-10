@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/lynis/install.sh
-# Updated at : 2026-11-15
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -41,4 +41,11 @@ log_success "${INSTALL_WATCHER}" "install.repository-lynis-configured"
 
 log_info "${INSTALL_WATCHER}" "install.installation-of-lynis"
 run_silent_apt "${INSTALL_WATCHER}" "install -y lynis --no-install-recommends" "install.lynis.error"
+# Lynis ships no timer unit.
+DPKG_MAINTSCRIPT_PACKAGE=lynis deb-systemd-helper purge lynis.timer >/dev/null 2>&1 || true
+DPKG_MAINTSCRIPT_PACKAGE=lynis deb-systemd-helper purge lynis.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/timers.target.wants/lynis.timer \
+    /var/lib/systemd/deb-systemd-helper-enabled/lynis.timer.dsh-also \
+    /var/lib/systemd/deb-systemd-helper-enabled/lynis.service.dsh-also
+systemctl daemon-reload >/dev/null 2>&1 || true
 log_success "${INSTALL_WATCHER}" "install.lynis-installed"

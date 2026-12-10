@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/decide.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Mark real alerts and choose the catalog action for each one.
 # Note       : AIDE and rkhunter package drift asks for an immediate baseline refresh.
+# Note       : A real rk id is review unless the scan moved a file into quarantine.
 # Note       : The shared classifier reads the staged service logs.
 # -----------------------------------------------------------------------------
 
@@ -23,6 +24,7 @@ INTERESTING = ("FOUND", "INFECTED", "Warning", "chang", "différ", "refus", "blo
 QUIET = ("silencieux", "NO differences", "clamscan OK")
 KNOWN = {"aide", "debsums", "auditd", "chkrootkit", "rkhunter", "clamav"}
 REFRESH = {"aide", "rkhunter"}
+AUDIT_CHANGED = {"identity", "sudoers", "ssh-config", "ufw-config", "w-config"}
 
 
 def load_json(path):
@@ -53,7 +55,21 @@ def has_token(body, tokens):
     return any(token in body for token in tokens)
 
 
-def category_of(body):
+def check_quarantine_text(text):
+    return "moved in quarantine" in text or "déplacé en quarantaine" in text
+
+
+def check_audit_changed(class_id):
+    if not class_id.startswith("audit."):
+        return False
+    return class_id.split(".", 1)[1] in AUDIT_CHANGED
+
+
+def category_of(body, service=""):
+    if service in {"rkhunter", "chkrootkit"}:
+        if check_quarantine_text(body):
+            return "infected"
+        return "review"
     if has_token(body, ("FOUND", "INFECTED", "found", "infected")):
         return "infected"
     if has_token(body, ("chang", "différ")):
@@ -65,13 +81,17 @@ def category_of(body):
     return "review"
 
 
-def category_of_class(class_id):
+def category_of_class(class_id, quarantine=False):
+    if class_id.startswith(("rk.", "chk.")):
+        if quarantine:
+            return "infected"
+        return "review"
     if "found" in class_id or "infect" in class_id:
         return "infected"
     if class_id.startswith("aide.") or class_id.startswith("debsums."):
         return "changed"
-    if class_id.startswith("rk."):
-        return "warning"
+    if check_audit_changed(class_id):
+        return "changed"
     return "review"
 
 
@@ -97,12 +117,7 @@ def service_rows(action_dir, service):
 
 
 def rows_for_category(rows, category):
-    chosen = [row for row in rows if row.get("category") == category]
-    if chosen:
-        return chosen
-    if rows:
-        return [rows[0]]
-    return []
+    return [row for row in rows if row.get("category") == category]
 
 
 def baseline_row(row):
@@ -206,11 +221,11 @@ def item_from_row(row, service, path):
 
 
 def actions_for_status(rows, service, category, status, path):
-    matched = rows_for_category(rows, category)
     if status == "false":
-        chosen = [row for row in matched if baseline_row(row)]
+        chosen = [row for row in rows if baseline_row(row)]
     else:
-        chosen = [row for row in matched if not baseline_row(row)] or matched[:1]
+        matched = rows_for_category(rows, category)
+        chosen = [row for row in matched if not baseline_row(row)]
     if not chosen and status != "false":
         chosen = [{"id": f"{service}-review-01", "action": "review", "when": "propose"}]
     return [item_from_row(row, service, path) for row in chosen]
@@ -238,7 +253,8 @@ def action_for_row(row, action_dir, seen_refresh):
         return []
     if status == "false":
         seen_refresh.add(service)
-    return actions_for_status(rows, service, category_of_class(row["class_id"]), status, path)
+    quarantined = row.get("quarantine") == "1"
+    return actions_for_status(rows, service, category_of_class(row["class_id"], quarantined), status, path)
 
 
 def items_from_rows(rows, action_dir):
@@ -252,7 +268,7 @@ def items_from_rows(rows, action_dir):
             {
                 "service": row["service"],
                 "status": status,
-                "category": category_of_class(row["class_id"]),
+                "category": category_of_class(row["class_id"], row.get("quarantine") == "1"),
                 "path": path,
                 "detail": row["class_id"],
             }
@@ -268,7 +284,7 @@ def decide_sections(sections, action_dir):
         service = service_name(title)
         if not service or not body_hit(service, body):
             continue
-        category = "changed" if service == "fingerprint" else category_of(body)
+        category = "changed" if service == "fingerprint" else category_of(body, service)
         path = first_path(body)
         decisions.append(
             {
@@ -393,6 +409,19 @@ def add_rows(found, seen, rows):
         found.append(row)
 
 
+def set_quarantine_rows(rows, folder):
+    moved = set()
+    for path in sorted(folder.glob("*.log")):
+        if path.stem.startswith("crash-"):
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if check_quarantine_text(text):
+            moved.add(path.stem.removeprefix("scan-"))
+    for row in rows:
+        if row["service"] in moved and row["service"] in {"rkhunter", "chkrootkit"}:
+            row["quarantine"] = "1"
+
+
 def collect_rows(chain_dir):
     raw = Path(chain_dir) / "raw"
     found = []
@@ -411,6 +440,7 @@ def collect_rows(chain_dir):
                 continue
             ran = True
             add_rows(found, seen, parse_rows(state))
+        set_quarantine_rows(found, folder)
     return found, ran
 
 

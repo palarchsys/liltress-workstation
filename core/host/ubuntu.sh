@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/host/ubuntu.sh
-# Updated at : 2026-11-23
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -80,16 +80,17 @@ get_operating_system() {
     check_ubuntu_base
 }
 
+# A guest can expose /dev/kvm without hosting libvirt.
 check_virtual_machine() {
-    if command -v virsh >/dev/null 2>&1; then
+    local name=""
+    if [[ -d /etc/libvirt ]]; then
         return 0
     fi
-    if dpkg-query -W -f '${Status}\n' qemu-kvm qemu-system-x86 libvirt-daemon 2>/dev/null | grep -q 'install ok'; then
-        return 0
-    fi
-    if [[ -e /dev/kvm ]]; then
-        return 0
-    fi
+    for name in libvirt-daemon libvirt-daemon-system libvirt-clients; do
+        if dpkg-query -W -f '${Status}\n' "${name}" 2>/dev/null | grep -q 'install ok'; then
+            return 0
+        fi
+    done
     return 1
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/boot-scan.sh
-# Updated at : 2026-11-17
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Run the periodic chain, then arm access and the next pass.
 # Note       : The reboot notice is last. It is not a scan.
+# Note       : The timer measures OnUnitActiveSec from the service start.
 # -----------------------------------------------------------------------------
 
 
@@ -29,10 +30,25 @@ run_boot_link() {
 }
 
 run_boot_scan() {
+    local unit=""
+    local status=0
     run_boot_link chain-periodic.sh "chaîne"
     run_boot_link arm-onaccess.sh "accès"
     run_boot_link arm-periodic-scan.sh "période"
-    run_boot_link reboot-notice.sh "avis de redémarrage"
+    # The timer measures OnUnitActiveSec from this start.
+    command -v systemctl >/dev/null 2>&1 || return 0
+    for unit in w-reboot-notice.service s-reboot-notice.service; do
+        if systemctl cat "${unit}" >/dev/null 2>&1; then
+            set +e
+            systemctl start "${unit}"
+            status=$?
+            set -e
+            if [[ "${status}" -ne 0 ]]; then
+                log_alert "$(get_crash_sentence "avis de redémarrage" "${status}")" || true
+            fi
+            return 0
+        fi
+    done
 }
 
 set -euo pipefail

@@ -76,13 +76,19 @@ export function readText(file) {
 let targetListed = false;
 
 // Installed product. The test zone calls demo_gestion/liltress with the same words.
+// sudoers names these words without --quiet. A denied sudo is not an empty catalog.
 export function runMaintainTarget(args) {
-  const result = spawnSync("sudo", ["-n", "liltress", "--quiet", "maintain", "target", ...args], { encoding: "utf8" });
+  const result = spawnSync("sudo", ["-n", "liltress", "maintain", "target", ...args], { encoding: "utf8" });
   targetListed = args[0] === "list" && result.status === 0 && !result.error;
   if (result.status !== 0 || result.error) {
     return "";
   }
   return result.stdout;
+}
+
+// True when list exits 0, including a genuinely empty entries.json.
+export function targetListReady() {
+  return targetListed;
 }
 
 function spawnAlert(args, binary) {
@@ -158,6 +164,8 @@ let loadedCatalog = null;
 // One list command serves every page until a write drops it.
 function loadTargetCatalog(product) {
   if (loadedProduct === product && loadedCatalog) {
+    // A stored catalog came from a list that exited 0.
+    targetListed = true;
     return loadedCatalog;
   }
   const text = readTargetText(product);

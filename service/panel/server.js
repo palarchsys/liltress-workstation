@@ -5,6 +5,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { fileNames, publicPath, rewriteLinks } from "./html/client/paths.js";
 import { readService } from "./read/index.js";
+import { targetListReady } from "./read/common.js";
 import { setScanRoot } from "./read/scan-root.js";
 import { setTarget } from "./read/target-edit.js";
 import { alertArchive, alertClear, alertDelete, alertId, alertList, alertMail } from "./read/alerts.js";
@@ -18,6 +19,16 @@ const URI_LIMIT = 8192;
 const LOOPBACK = "127.0.0.1";
 const PRODUCT = process.env.PANEL_PRODUCT || "";
 const PRODUCTS = new Set(["workstation", "server"]);
+const TARGET_PAGES = new Set([
+  "aide",
+  "clamav",
+  "clamonacc",
+  "auditd",
+  "fingerprint",
+  "rkhunter",
+  "chkrootkit",
+  "mosaic",
+]);
 
 function findPage(product, leaf) {
   for (const name of fileNames(leaf)) {
@@ -41,16 +52,15 @@ function requestParts(urlPath) {
   }
 }
 
-function routeLeaf(product, parts) {
-  const leaf = parts[1] || "mosaic";
-  if (leaf.endsWith(".html") || leaf.startsWith("service-") || (leaf === "mosaic" && parts[1])) {
-    return { redirect: publicPath(product, leaf) };
+function installedPage(leaf) {
+  if (!PRODUCT) {
+    return null;
   }
-  const file = findPage(product, leaf);
+  const file = findPage(PRODUCT, leaf);
   if (!file) {
     return null;
   }
-  return { file, product };
+  return { file, product: PRODUCT };
 }
 
 function routeRequest(urlPath) {
@@ -59,12 +69,18 @@ function routeRequest(urlPath) {
     return null;
   }
   if (parts.length === 0) {
-    return { redirect: `/${PRODUCT || "workstation"}` };
+    return installedPage("mosaic");
   }
-  if (parts.length > 2 || !PRODUCTS.has(parts[0]) || (PRODUCT && parts[0] !== PRODUCT)) {
+  if (PRODUCTS.has(parts[0]) && parts.length <= 2) {
+    return { redirect: publicPath(parts[1] || "mosaic") };
+  }
+  if (parts.length !== 1) {
     return null;
   }
-  return routeLeaf(parts[0], parts);
+  if (parts[0].endsWith(".html") || parts[0].startsWith("service-")) {
+    return { redirect: publicPath(parts[0]) };
+  }
+  return installedPage(parts[0]);
 }
 
 function withScript(html) {
@@ -85,7 +101,7 @@ function sendPage(req, res, next) {
     res.redirect(302, found.redirect);
     return;
   }
-  const body = rewriteLinks(withScript(fs.readFileSync(found.file, "utf8")), found.product);
+  const body = rewriteLinks(withScript(fs.readFileSync(found.file, "utf8")));
   res.type("html").send(body);
 }
 
@@ -172,7 +188,7 @@ function targetPayload(body) {
 }
 
 function saveTarget(req, res) {
-  if (!PRODUCT || req.params.product !== PRODUCT) {
+  if (!PRODUCT) {
     sendError(res, 404);
     return;
   }
@@ -181,7 +197,7 @@ function saveTarget(req, res) {
     sendError(res, 400);
     return;
   }
-  const saved = setTarget(req.params.product, req.params.service, payload.op, payload.path, payload.action);
+  const saved = setTarget(PRODUCT, req.params.service, payload.op, payload.path, payload.action);
   if (!saved) {
     sendError(res, 400);
     return;
@@ -190,7 +206,7 @@ function saveTarget(req, res) {
 }
 
 function saveRoot(req, res) {
-  if (!PRODUCT || req.params.product !== PRODUCT) {
+  if (!PRODUCT) {
     sendError(res, 404);
     return;
   }
@@ -199,7 +215,7 @@ function saveRoot(req, res) {
     sendError(res, 400);
     return;
   }
-  const saved = setScanRoot(req.params.product, req.params.service, payload.path, payload.on);
+  const saved = setScanRoot(PRODUCT, req.params.service, payload.path, payload.on);
   if (!saved) {
     sendError(res, 400);
     return;
@@ -208,11 +224,11 @@ function saveRoot(req, res) {
 }
 
 function alertReady(req, res) {
-  if (!PRODUCT || req.params.product !== PRODUCT) {
+  if (!PRODUCT) {
     sendError(res, 404);
     return "";
   }
-  return req.params.product;
+  return PRODUCT;
 }
 
 function sendAlertList(req, res) {
@@ -293,11 +309,11 @@ function removeAlerts(req, res) {
 }
 
 function vpnReady(req, res) {
-  if (req.params.product !== "workstation" || (PRODUCT && req.params.product !== PRODUCT)) {
+  if (PRODUCT !== "workstation") {
     sendError(res, 404);
     return "";
   }
-  return req.params.product;
+  return PRODUCT;
 }
 
 function folderQuery(value) {
@@ -437,9 +453,9 @@ function pickVpn(req, res) {
   res.json({ path: folder });
 }
 
-app.post("/api/:product/vpn/pick", pickVpn);
-app.get("/api/:product/vpn/dirs", sendVpnDirs);
-app.get("/api/:product/vpn", sendVpnList);
+app.post("/api/vpn/pick", pickVpn);
+app.get("/api/vpn/dirs", sendVpnDirs);
+app.get("/api/vpn", sendVpnList);
 function acceptVpnJson(req, res, next) {
   express.json({ limit: "12mb" })(req, res, (err) => {
     if (err) {
@@ -450,30 +466,35 @@ function acceptVpnJson(req, res, next) {
   });
 }
 
-app.post("/api/:product/vpn/import", acceptVpnJson, saveVpn);
-app.post("/api/:product/vpn/delete", acceptJson, removeVpn);
-app.post("/api/:product/vpn/act", acceptJson, actVpn);
-app.get("/api/:product/alerts", sendAlertList);
-app.get("/api/:product/alerts/:id/archive", sendAlertArchive);
-app.get("/api/:product/alerts/:id", sendAlertMail);
-app.post("/api/:product/alerts/clear", removeAlerts);
-app.post("/api/:product/alerts/:id/delete", removeAlert);
+app.post("/api/vpn/import", acceptVpnJson, saveVpn);
+app.post("/api/vpn/delete", acceptJson, removeVpn);
+app.post("/api/vpn/act", acceptJson, actVpn);
+app.get("/api/alerts", sendAlertList);
+app.get("/api/alerts/:id/archive", sendAlertArchive);
+app.get("/api/alerts/:id", sendAlertMail);
+app.post("/api/alerts/clear", removeAlerts);
+app.post("/api/alerts/:id/delete", removeAlert);
 
-app.get("/api/:product/:service", (req, res) => {
-  if (!PRODUCT || req.params.product !== PRODUCT) {
+app.get("/api/:service", (req, res) => {
+  if (!PRODUCT) {
     sendError(res, 404);
     return;
   }
-  const body = readService(req.params.product, req.params.service);
+  const body = readService(PRODUCT, req.params.service);
   if (!body) {
     sendError(res, 404);
+    return;
+  }
+  // A missed list is not an empty entries.json. The client shows the read failure.
+  if (TARGET_PAGES.has(req.params.service) && !targetListReady()) {
+    sendError(res, 503);
     return;
   }
   res.json(body);
 });
 
-app.post("/api/:product/:service/root", acceptJson, saveRoot);
-app.post("/api/:product/:service/target", acceptTarget, saveTarget);
+app.post("/api/:service/root", acceptJson, saveRoot);
+app.post("/api/:service/target", acceptTarget, saveTarget);
 
 app.use((req, res, next) => {
   if (req.method === "GET" || req.method === "HEAD") {

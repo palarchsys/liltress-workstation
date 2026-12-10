@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/apply-scan-skip.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : Apply the on-access excludes to the scanner configuration.
+# Purpose    : Apply the on-access excludes and includes to the scanner configuration.
 # Note       : Fixed excludes from onaccess.conf join the same block.
 # Note       : The temporary file is created under the product run directory.
 # Note       : Each OnAccessExcludePath value matches that directory only.
@@ -109,6 +109,15 @@ load_fixed_excludes() {
     fi
 }
 
+apply_onaccess_includes() {
+    local conf="$1"
+    local directory="$2"
+    local -a mount_paths=()
+    mapfile -t mount_paths < <(read_onaccess_mount_paths "${BASE}/config/service/clamav/clamonacc-mounts.list")
+    ONACCESS_RUN_DIRECTORY="${directory}"
+    publish_onaccess_includes "${conf}" ${mount_paths[@]+"${mount_paths[@]}"}
+}
+
 # shellcheck disable=SC1091
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../../core/boot/python.sh"
 set -euo pipefail
@@ -135,12 +144,13 @@ conf="/etc/clamav/clamd.conf"
 if [[ -f "${conf}" ]]; then
     run_directory="$(read_scan_run_directory)"
     install -d -m 755 "${run_directory}"
+    include_state="$(apply_onaccess_includes "${conf}" "${run_directory}")"
     tmp="$(mktemp -p "${run_directory}")"
     trap 'rm -f "${tmp}"' EXIT
     changed="$(
         python3 "$(locate_python_directory)/scan/skip-apply.py" "${conf}" "${tmp}" "${#ONACCESS_FIXED[@]}" "${ONACCESS_FIXED[@]}" "${SCAN_SKIP_VALID[@]}"
     )"
-    if [[ "${changed}" == "changed" ]]; then
+    if [[ "${changed}" == "changed" || "${include_state}" == "changed" ]]; then
         cat "${tmp}" >"${conf}"
         restart_scan_skip_service
     fi

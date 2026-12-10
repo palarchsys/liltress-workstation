@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/mail/mail.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -184,6 +184,22 @@ apply_postfix() {
         value="${value//__SASL_TYPE__/${sasl_type}}"
         postconf -e "${key} = ${value}"
     done <"$(locate_config_file service/postfix/main.keys)"
+}
+
+# The chroot resolver is copied again on start. The retired btree map is removed after reload.
+finish_postfix_runtime() {
+    local data_directory="" resolv="/var/spool/postfix/etc/resolv.conf"
+    if [[ -f /etc/resolv.conf ]]; then
+        install -d -m 755 /var/spool/postfix/etc
+        cp -f /etc/resolv.conf "${resolv}"
+    fi
+    if [[ -f "${resolv}" ]]; then
+        chown root:root "${resolv}"
+    fi
+    data_directory="$(postconf -h data_directory 2>/dev/null || true)"
+    if [[ -n "${data_directory}" ]]; then
+        rm -f "${data_directory}/smtp_scache.db"
+    fi
 }
 
 # The caller owns about.

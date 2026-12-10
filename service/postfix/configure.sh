@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/postfix/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -59,6 +59,7 @@ postfix_configure_run_02_apply() {
     log_success "${INSTALL_WATCHER}" "configure.local-sender-rewritten-all-part-as" "${POSTFIX_MAIL_ADDRESS}"
     log_info "${INSTALL_WATCHER}" "configure.restart-of-postfix"
     run_silent "${INSTALL_WATCHER}" "configure.postfix.error" systemctl restart postfix
+    finish_postfix_runtime
     if ! systemctl is-active --quiet postfix; then
         log_error "${INSTALL_WATCHER}" "configure.postfix-is-not-active-after-the-configuration"
     fi

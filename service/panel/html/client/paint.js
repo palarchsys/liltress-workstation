@@ -1,7 +1,7 @@
 import { loadAlerts, watchAlerts } from "./alerts.js";
 import { loadVpn, watchVpn } from "./vpn.js";
 import { balanceColumns } from "./balance.js";
-import { productOf, publicPath } from "./paths.js";
+import { publicPath } from "./paths.js";
 import { columnCard, fillList, targetCard } from "./cards.js";
 import { esc, fileIcon, folderIcon, rootCard } from "./dom.js";
 import { phrase } from "./locale.js";
@@ -127,26 +127,37 @@ function fillUsb(body, data) {
   fillList(body.querySelector(".analyze-grid"), usbMarkup(data));
 }
 
-function serviceHref(product, href) {
+function serviceHref(href) {
   if (String(href).startsWith("/")) {
     return href;
   }
-  return publicPath(product, href);
+  return publicPath(href);
 }
 
-function mosaicCard(dir, product) {
+function mosaicCard(dir) {
   const chips = dir.services
     .map((service) => {
-      const href = serviceHref(product, service.href);
+      const href = serviceHref(service.href);
       return `<li><a class="svc ${esc(service.kind)}" href="${esc(href)}">${esc(service.name)}</a></li>`;
     })
     .join("");
   return `<article class="dir"><h2 class="dir-name">${folderIcon()}<span>${esc(dir.path)}</span></h2><div class="frame"><ul class="services">${chips}</ul></div></article>`;
 }
 
-function fillMosaic(body, data, pageUrl) {
-  const product = productOf(pageUrl && pageUrl.pathname);
-  fillList(body.querySelector(".mosaic"), (data.dirs || []).map((dir) => mosaicCard(dir, product)).join(""));
+function fillMosaic(body, data) {
+  const mosaic = body.querySelector(".mosaic");
+  const dirs = data.dirs || [];
+  // French source is the locale key. applyLocale translates a truly empty mosaic.
+  if (!dirs.length) {
+    const note = body.ownerDocument.createElement("p");
+    note.className = "mosaic-empty";
+    note.textContent = "Aucun dossier.";
+    if (mosaic) {
+      mosaic.replaceChildren(note);
+    }
+    return;
+  }
+  fillList(mosaic, dirs.map((dir) => mosaicCard(dir)).join(""));
 }
 
 const FILL = {
@@ -157,24 +168,20 @@ const FILL = {
   mosaic: fillMosaic,
 };
 
-function productName(pageUrl) {
-  return productOf(pageUrl.pathname);
-}
-
 async function loadPanel(body, pageUrl) {
   const panel = body.dataset.panel;
   if (panel === "alerts") {
-    await loadAlerts(body, pageUrl);
+    await loadAlerts(body);
     return;
   }
   if (panel === "vpn") {
-    await loadVpn(body, pageUrl);
+    await loadVpn(body);
     return;
   }
   if (!panel) {
     return;
   }
-  const response = await fetch(`/api/${productName(pageUrl)}/${panel}`);
+  const response = await fetch(`/api/${panel}`);
   if (!response.ok) {
     notify(body, phrase("Lecture indisponible."));
     return;

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/ssh/configure.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-10
 # Creator    : palarchsys
 # =============================================================================
 
@@ -27,6 +27,9 @@ require_root
 log_info "${INSTALL_WATCHER}" "configure.port-detected" "${SSH_PORT}"
 log_info "${INSTALL_WATCHER}" "configure.configuration-of-ssh"
 install_sshd_dropin "${SSH_USER}" "liltress-workstation"
+write_sshd_listen
+install_sshd_order liltress-workstation-sysctl.service
+run_silent "${INSTALL_WATCHER}" "configure.ssh.error.5" systemctl daemon-reload
 
 ensure_directory "$(dirname "${SSH_BANNER_PATH}")" 755
 ensure_directory /run/sshd 755
