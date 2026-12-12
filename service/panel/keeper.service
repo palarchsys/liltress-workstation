@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : service/panel/keeper.service
-# Updated at : 2026-12-06
+# Updated at : 2026-12-11
 # Creator    : palarchsys
 # =============================================================================
 
@@ -8,6 +8,8 @@
 Description=Liltress panel
 After=network-online.target tailscaled.service
 Wants=network-online.target
+# The tailnet address arrives after tailscaled. A failed start is tried again.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -21,6 +23,7 @@ ExecStartPre=+/usr/bin/bash __INSTALL_DIRECTORY__/service/panel/tailnet.sh
 EnvironmentFile=-/run/liltress-panel/bind.env
 ExecStart=/usr/bin/node __INSTALL_DIRECTORY__/service/panel/server.js
 Restart=on-failure
+RestartSec=10
 
 [Install]
 WantedBy=multi-user.target

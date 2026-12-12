@@ -89,17 +89,8 @@
               pattern="[a-z0-9][a-z0-9-]{0,31}"
               autocomplete="off"
             />
-            <label class="visually-hidden" for="vpn-chosen">Dossier</label>
-            <input
-              id="vpn-chosen"
-              class="field vpn-chosen"
-              name="folder"
-              type="text"
-              readonly
-              placeholder="choisir un dossier"
-              autocomplete="off"
-            />
-            <button class="btn" id="vpn-browse" type="button">Parcourir</button>
+            <label class="visually-hidden" for="vpn-archive">Archive</label>
+            <input id="vpn-archive" class="field" name="archive" type="file" accept=".zip,application/zip" required />
             <button class="btn" type="submit">Importer</button>
           </form>
         </section>
@@ -124,17 +115,6 @@
             []
           </script>
         </section>
-        <dialog id="vpn-picker" class="vpn-picker" closedby="any" aria-labelledby="vpn-picker-title">
-          <form method="dialog" class="vpn-picker-form">
-            <h1 id="vpn-picker-title">Dossier</h1>
-            <p id="vpn-picker-path" class="vpn-picker-path"></p>
-            <div id="vpn-picker-list" class="vpn-picker-list"></div>
-            <div class="vpn-picker-actions">
-              <button class="btn" type="submit" value="cancel">Fermer</button>
-              <button class="btn" type="submit" value="use">Choisir ce dossier</button>
-            </div>
-          </form>
-        </dialog>
       </main>
     </div>
     <script type="module" src="/panel.js"></script>

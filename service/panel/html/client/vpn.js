@@ -1,3 +1,4 @@
+import { beginAction, endAction, noteAction, noteCommands } from "./action.js";
 import { applyLocale, phrase } from "./locale.js";
 import { notify } from "./notice.js";
 const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -16,23 +17,17 @@ const NOTICE_ALIAS = {
 };
 
 function noticeShape(line) {
-  const connected = line.match(
-    /^(?:Connecté à|Bascule vers|Switched to|Gewechselt zu|Cambio a) ([a-z0-9][a-z0-9-]{0,31})\.$/,
-  );
+  const connected = line.match(/^(?:Bascule vers|Switched to|Gewechselt zu|Cambio a) ([a-z0-9][a-z0-9-]{0,31})\.$/);
   if (connected) {
-    return phrase("Connecté à {1}.").replace("{1}", connected[1]);
+    return `Connecté à ${connected[1]}.`;
   }
-  const fresh = line.match(/^Adresse de ([a-z0-9][a-z0-9-]{0,31}) actualisée\.$/);
   const legacy = line.match(/^Extrémité recalculée pour ([a-z0-9][a-z0-9-]{0,31})\.$/);
-  const address = fresh?.[1] || legacy?.[1];
-  if (address) {
-    return phrase("Adresse de {1} actualisée.").replace("{1}", address);
+  if (legacy) {
+    return `Adresse de ${legacy[1]} actualisée.`;
   }
-  const removed = line.match(
-    /^(?:Profil|Profile|Perfil) ([a-z0-9][a-z0-9-]{0,31}) (?:supprimé|retiré|gelöscht|deleted|removed|eliminado|retirado|entfernt)\.$/,
-  );
+  const removed = line.match(/^(?:Profil|Profile|Perfil) ([a-z0-9][a-z0-9-]{0,31}) (?:retiré|removed|retirado|entfernt)\.$/);
   if (removed) {
-    return phrase("Profil {1} supprimé.").replace("{1}", removed[1]);
+    return `Profil ${removed[1]} supprimé.`;
   }
   return "";
 }
@@ -40,12 +35,12 @@ function noticeShape(line) {
 function noticePhrase(text) {
   const line = String(text || "").trim();
   if (!line) {
-    return phrase("Commande exécutée.");
+    return "Commande exécutée.";
   }
   if (NOTICE_ALIAS[line]) {
-    return phrase(NOTICE_ALIAS[line]);
+    return NOTICE_ALIAS[line];
   }
-  return noticeShape(line) || phrase(line);
+  return noticeShape(line) || line;
 }
 
 let networkState = { mode: "off", killswitch: false, active: "", startup: "" };
@@ -177,12 +172,8 @@ function renderNetwork(body) {
 
 function fillPlaceholders(body) {
   const name = body.querySelector("#vpn-name");
-  const folder = body.querySelector("#vpn-chosen");
   if (name) {
     name.placeholder = phrase("nom du profil");
-  }
-  if (folder) {
-    folder.placeholder = phrase("choisir un dossier");
   }
 }
 
@@ -225,10 +216,18 @@ function renderProfiles(body) {
   }
 }
 
+async function timed(path, init) {
+  const started = performance.now();
+  const response = await fetch(path, init);
+  const elapsed = Math.round(performance.now() - started);
+  console.info(`vpn ${path} ${elapsed}ms`);
+  return response;
+}
+
 async function reloadProfiles(body) {
-  const response = await fetch("/api/vpn");
+  const response = await timed("/api/vpn");
   if (!response.ok) {
-    notify(body, phrase("Lecture indisponible."));
+    notify(body, "Lecture indisponible.");
     return;
   }
   const data = await response.json();
@@ -255,189 +254,66 @@ async function runOp(body, op) {
   if (named && !name) {
     return;
   }
-  const response = await fetch("/api/vpn/act", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(named ? { op, name } : { op }),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    notify(body, noticePhrase(data.message || "Enregistrement indisponible."));
-    return;
+  beginAction("Commande VPN");
+  if (named && name) {
+    noteAction("Nom", name);
   }
-  notify(body, noticePhrase(data.text));
-  await reloadProfiles(body);
-}
-
-function dirsUrl(_body, folder) {
-  return `/api/vpn/dirs?path=${encodeURIComponent(folder)}`;
-}
-
-function parentFolder(folder) {
-  if (!folder.startsWith("/") || folder === "/") {
-    return "";
-  }
-  const cut = folder.lastIndexOf("/");
-  return cut > 0 ? folder.slice(0, cut) : "/";
-}
-
-function folderLabel(folder, current) {
-  const start = current === "/" ? 1 : current.length + 1;
-  return folder.slice(start) || folder;
-}
-
-function folderButton(label, folder) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn vpn-dir";
-  button.dataset.folder = folder;
-  button.textContent = label;
-  return button;
-}
-
-function paintPicker(body, folder, dirs) {
-  const path = body.querySelector("#vpn-picker-path");
-  const list = body.querySelector("#vpn-picker-list");
-  if (path) {
-    path.textContent = folder;
-  }
-  if (!list) {
-    return;
-  }
-  const parent = parentFolder(folder);
-  const buttons = [];
-  if (parent) {
-    buttons.push(folderButton("Dossier parent", parent));
-  }
-  dirs.forEach((dir) => buttons.push(folderButton(folderLabel(dir, folder), dir)));
-  list.replaceChildren(...buttons);
-  if (!buttons.length) {
-    const empty = document.createElement("p");
-    empty.className = "vpn-picker-empty";
-    empty.textContent = "Aucun dossier.";
-    list.append(empty);
-  }
-  const first = list.querySelector("button");
-  if (first) {
-    first.autofocus = true;
-  }
-  applyLocale(list);
-}
-
-function armPickerDismiss(dialog) {
-  if (!dialog || dialog.dataset.dismiss === "1") {
-    return;
-  }
-  dialog.dataset.dismiss = "1";
-  dialog.addEventListener("close", onPickerClose);
-  if ("closedBy" in HTMLDialogElement.prototype) {
-    return;
-  }
-  let pressedOutside = false;
-  const outside = (event) => {
-    const rect = dialog.getBoundingClientRect();
-    return (
-      event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
-    );
-  };
-  dialog.addEventListener("pointerdown", (event) => {
-    pressedOutside = outside(event);
-  });
-  dialog.addEventListener("pointerup", (event) => {
-    if (pressedOutside && outside(event)) {
-      dialog.close();
+  try {
+    const response = await timed("/api/vpn/act", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(named ? { op, name } : { op }),
+    });
+    const data = await response.json().catch(() => ({}));
+    noteCommands(data.commands);
+    const text = data.message || data.text || (response.ok ? "Commande exécutée." : "Enregistrement indisponible.");
+    noteAction("Résultat", noticePhrase(text));
+    if (response.ok) {
+      await reloadProfiles(body);
     }
-  });
-}
-
-async function showPicker(body, folder) {
-  const dialog = body.querySelector("#vpn-picker");
-  if (!dialog) {
-    return false;
+  } catch {
+    noteAction("Résultat", "Enregistrement indisponible.");
+  } finally {
+    endAction();
   }
-  const response = await fetch(dirsUrl(body, folder));
-  if (!response.ok) {
-    return false;
-  }
-  const data = await response.json().catch(() => ({}));
-  const next = typeof data.path === "string" ? data.path : folder;
-  const dirs = Array.isArray(data.dirs) ? data.dirs.filter((dir) => typeof dir === "string") : [];
-  paintPicker(body, next, dirs);
-  armPickerDismiss(dialog);
-  if (!dialog.open) {
-    dialog.showModal();
-  } else {
-    dialog.querySelector("#vpn-picker-list button")?.focus();
-  }
-  return true;
-}
-
-async function openPicker(body, folder) {
-  if (await showPicker(body, folder)) {
-    return;
-  }
-  if (folder !== "/" && (await showPicker(body, "/"))) {
-    return;
-  }
-  notify(body, phrase("Le dossier est introuvable."));
-}
-
-function usePicker(body) {
-  const path = body.querySelector("#vpn-picker-path");
-  const folder = path?.textContent || "";
-  if (!folder.startsWith("/")) {
-    return;
-  }
-  body.dataset.vpnPath = folder;
-  const chosen = body.querySelector("#vpn-chosen");
-  if (chosen) {
-    chosen.value = folder;
-  }
-}
-
-function onPickerClose(event) {
-  const dialog = event.target;
-  if (!(dialog instanceof HTMLDialogElement) || dialog.id !== "vpn-picker") {
-    return;
-  }
-  if (dialog.returnValue === "use") {
-    usePicker(document.body);
-  }
-  dialog.returnValue = "";
 }
 
 async function addProfile(body, form) {
-  const payload = {
-    proto: form.proto.value,
-    brand: form.brand.value,
-    name: form.name.value.trim(),
-    path: body.dataset.vpnPath || "",
-  };
-  if (!NAME.test(payload.name)) {
-    notify(body, phrase("Ce nom est refusé."));
+  const name = form.name.value.trim();
+  const file = form.archive?.files?.[0];
+  if (!NAME.test(name)) {
+    notify(body, "Ce nom est refusé.");
     return;
   }
-  if (!payload.path.startsWith("/")) {
-    notify(body, phrase("Le dossier est introuvable."));
+  if (!file || !file.name.toLowerCase().endsWith(".zip")) {
+    notify(body, "L'archive est refusée.");
     return;
   }
-  const response = await fetch("/api/vpn/import", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) {
+  const query = new URLSearchParams({ proto: form.proto.value, brand: form.brand.value, name });
+  beginAction("Importer");
+  noteAction("Nom", name);
+  noteAction("Archive", file.name);
+  try {
+    const response = await timed(`/api/vpn/import?${query}`, {
+      method: "POST",
+      headers: { "content-type": "application/zip" },
+      body: file,
+    });
     const data = await response.json().catch(() => ({}));
-    notify(body, phrase(data.message || "Enregistrement indisponible."));
-    return;
+    noteCommands(data.commands);
+    if (!response.ok) {
+      noteAction("Résultat", data.message || "Enregistrement indisponible.");
+      return;
+    }
+    noteAction("Résultat", data.text || "L'archive est importée.");
+    form.name.value = "";
+    form.archive.value = "";
+    await reloadProfiles(body);
+  } catch {
+    noteAction("Résultat", "Enregistrement indisponible.");
+  } finally {
+    endAction();
   }
-  form.name.value = "";
-  body.dataset.vpnPath = "";
-  const chosen = body.querySelector("#vpn-chosen");
-  if (chosen) {
-    chosen.value = "";
-  }
-  await reloadProfiles(body);
 }
 
 async function removeProfile(body) {
@@ -445,16 +321,27 @@ async function removeProfile(body) {
   if (!name) {
     return;
   }
-  const response = await fetch("/api/vpn/delete", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name }),
-  });
-  if (!response.ok) {
-    notify(body, phrase("Enregistrement indisponible."));
-    return;
+  beginAction("Supprimer");
+  noteAction("Nom", name);
+  try {
+    const response = await timed("/api/vpn/delete", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const data = await response.json().catch(() => ({}));
+    noteCommands(data.commands);
+    if (!response.ok) {
+      noteAction("Résultat", data.message || "Enregistrement indisponible.");
+      return;
+    }
+    noteAction("Résultat", "Le profil est supprimé.");
+    await reloadProfiles(body);
+  } catch {
+    noteAction("Résultat", "Enregistrement indisponible.");
+  } finally {
+    endAction();
   }
-  await reloadProfiles(body);
 }
 
 function onClick(event) {
@@ -472,14 +359,6 @@ function onClick(event) {
       showProfile(body, profile);
     }
   }
-  const dir = event.target.closest("#vpn-picker [data-folder]");
-  if (dir) {
-    openPicker(body, dir.dataset.folder || "/");
-    return;
-  }
-  if (event.target.closest("#vpn-browse")) {
-    openPicker(body, body.dataset.vpnPath || "/");
-  }
   const button = event.target.closest("[data-vpn-op]");
   if (button && !button.disabled) {
     runOp(body, button.dataset.vpnOp);
@@ -491,16 +370,7 @@ function onClick(event) {
 
 function onSubmit(event) {
   const form = event.target;
-  if (!(form instanceof HTMLFormElement)) {
-    return;
-  }
-  if (form.closest("#vpn-picker")) {
-    if (event.submitter?.value === "use") {
-      usePicker(document.body);
-    }
-    return;
-  }
-  if (form.id !== "vpn-add") {
+  if (!(form instanceof HTMLFormElement) || form.id !== "vpn-add") {
     return;
   }
   event.preventDefault();

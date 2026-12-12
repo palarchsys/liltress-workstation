@@ -11,8 +11,8 @@ Uso: liltress vpn <orden>
   status
   list
   dirs [carpeta]
-  import openvpn <marca> <nombre> <carpeta o archivo>
-  import wireguard <marca> <nombre> <carpeta o archivo>
+  import openvpn <marca> <nombre> <archivo.zip>
+  import wireguard <marca> <nombre> <archivo.zip>
   test <nombre>
   switch <nombre>
   mode on
@@ -238,8 +238,11 @@ La palabra REPLACE sigue presente en {1}.
 [vpn.import.absent]
 Archivo no encontrado: {1}.
 
+[vpn.import.plain]
+{1} no es un archivo zip.
+
 [vpn.import.zipfile]
-{1} es un archivo comprimido. Indique la carpeta o el archivo.
+{1} es un archivo ilegible.
 
 [vpn.import.zipdir]
 La carpeta {1} no se acepta. Solo se abre una carpeta, y solo auth.txt puede estar al lado.

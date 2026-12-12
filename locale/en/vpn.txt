@@ -11,8 +11,8 @@ Usage: liltress vpn <command>
   status
   list
   dirs [directory]
-  import openvpn <brand> <name> <directory or file>
-  import wireguard <brand> <name> <directory or file>
+  import openvpn <brand> <name> <archive.zip>
+  import wireguard <brand> <name> <archive.zip>
   test <name>
   switch <name>
   mode on
@@ -238,8 +238,11 @@ The word REPLACE is still present in {1}.
 [vpn.import.absent]
 File not found: {1}.
 
+[vpn.import.plain]
+{1} is not a zip archive.
+
 [vpn.import.zipfile]
-{1} is an archive. Pass the directory or the file.
+{1} is an unreadable archive.
 
 [vpn.import.zipdir]
 Folder {1} is refused. Only one folder is opened, and only auth.txt may sit beside it.

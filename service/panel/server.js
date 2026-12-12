@@ -1,15 +1,17 @@
 import express from "express";
 import fs from "fs";
 import http from "http";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { fileNames, publicPath, rewriteLinks } from "./html/client/paths.js";
 import { readService } from "./read/index.js";
-import { targetListReady } from "./read/common.js";
+import { takeCommands, targetListReady } from "./read/common.js";
 import { setScanRoot } from "./read/scan-root.js";
 import { setTarget } from "./read/target-edit.js";
 import { alertArchive, alertClear, alertDelete, alertId, alertList, alertMail } from "./read/alerts.js";
-import { parseVpnStatus, pickVpnDirectory, stageVpnBundle, vpnAct, vpnDirs, vpnImport, vpnList, vpnName, vpnRemove, vpnStatus } from "./read/vpn.js";
+import { readFooter } from "./read/footer.js";
+import { parseVpnStatus, vpnAct, vpnDirs, vpnImport, vpnList, vpnName, vpnRemove, vpnStatus } from "./read/vpn.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HTML = path.join(HERE, "html");
@@ -199,7 +201,7 @@ function saveTarget(req, res) {
   }
   const saved = setTarget(PRODUCT, req.params.service, payload.op, payload.path, payload.action);
   if (!saved) {
-    sendError(res, 400);
+    res.status(400).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
     return;
   }
   res.json(saved);
@@ -217,7 +219,7 @@ function saveRoot(req, res) {
   }
   const saved = setScanRoot(PRODUCT, req.params.service, payload.path, payload.on);
   if (!saved) {
-    sendError(res, 400);
+    res.status(400).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
     return;
   }
   res.json(saved);
@@ -281,6 +283,7 @@ function sendAlertArchive(req, res) {
 }
 
 function removeAlert(req, res) {
+  takeCommands();
   const product = alertReady(req, res);
   const id = alertId(req.params.id);
   if (!product || !id) {
@@ -290,22 +293,23 @@ function removeAlert(req, res) {
     return;
   }
   if (alertDelete(product, id) === null) {
-    sendError(res, 404);
+    res.status(404).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
     return;
   }
-  res.json({ ok: true });
+  res.json({ ok: true, commands: takeCommands() });
 }
 
 function removeAlerts(req, res) {
+  takeCommands();
   const product = alertReady(req, res);
   if (!product) {
     return;
   }
   if (alertClear(product) === null) {
-    sendError(res, 400);
+    res.status(400).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
     return;
   }
-  res.json({ ok: true });
+  res.json({ ok: true, commands: takeCommands() });
 }
 
 function vpnReady(req, res) {
@@ -354,47 +358,38 @@ function sendVpnDirs(req, res) {
   res.json({ path: folder, dirs });
 }
 
-function importPayload(body) {
-  if (!body || Array.isArray(body)) {
-    return null;
-  }
-  if (body.proto !== "openvpn" && body.proto !== "wireguard") {
-    return null;
-  }
-  if (!vpnName(body.brand) || !vpnName(body.name)) {
-    return null;
-  }
-  const hasFiles = Array.isArray(body.files) && body.files.length > 0;
-  if (!hasFiles && !folderQuery(body.path)) {
-    return null;
-  }
-  return body;
-}
-
 function saveVpn(req, res) {
+  takeCommands();
   const product = vpnReady(req, res);
-  const payload = importPayload(req.body);
-  if (!product || !payload) {
+  const proto = req.query.proto;
+  const brand = vpnName(String(req.query.brand || ""));
+  const name = vpnName(String(req.query.name || ""));
+  if (!product || (proto !== "openvpn" && proto !== "wireguard") || !brand || !name) {
     if (product) {
       sendError(res, 400);
     }
     return;
   }
-  const staged = Array.isArray(payload.files) ? stageVpnBundle(payload.name, payload.files) : payload.path;
-  if (!staged) {
+  if (!Buffer.isBuffer(req.body) || req.body.length < 4 || req.body.length > 1048576) {
     sendError(res, 400);
     return;
   }
-  const result = vpnImport(product, payload.proto, payload.brand, payload.name, staged);
+  const file = path.join(os.tmpdir(), `liltress-vpn-${name}.zip`);
+  fs.writeFileSync(file, req.body, { mode: 0o600 });
+  const result = vpnImport(product, proto, brand, name, file);
+  fs.rmSync(file, { force: true });
+  const commands = takeCommands();
   if (!result || !result.ok) {
-    const message = String(result?.stderr || "").trim().split("\n")[0];
-    res.status(400).json({ message: message || "Enregistrement indisponible." });
+    const message = String(result?.stderr || result?.stdout || "").trim().split("\n").find(Boolean);
+    res.status(400).json({ message: message || "Enregistrement indisponible.", commands });
     return;
   }
-  res.json({ ok: true });
+  const text = String(result.stdout || "").trim().split("\n").find(Boolean) || "";
+  res.json({ ok: true, text, commands });
 }
 
 function removeVpn(req, res) {
+  takeCommands();
   const product = vpnReady(req, res);
   const name = vpnName(req.body?.name);
   if (!product || !name) {
@@ -404,11 +399,12 @@ function removeVpn(req, res) {
     return;
   }
   const result = vpnRemove(product, name);
+  const commands = takeCommands();
   if (!result || !result.ok) {
-    sendError(res, 404);
+    res.status(404).json({ message: "Enregistrement indisponible.", commands });
     return;
   }
-  res.json({ ok: true });
+  res.json({ ok: true, commands });
 }
 
 function vpnMessage(result) {
@@ -421,6 +417,7 @@ function vpnMessage(result) {
 }
 
 function actVpn(req, res) {
+  takeCommands();
   const product = vpnReady(req, res);
   const op = typeof req.body?.op === "string" ? req.body.op : "";
   const name = vpnName(req.body?.name || "");
@@ -430,40 +427,27 @@ function actVpn(req, res) {
   const rows = vpnList(product);
   const tested = Array.isArray(rows) && rows.some((row) => row.valid === true);
   if ((op === "mode-on" || op === "bypass") && !tested) {
-    res.status(400).json({ message: "Aucun profil testé." });
+    res.status(400).json({ message: "Aucun profil testé.", commands: takeCommands() });
     return;
   }
   const result = vpnAct(product, op, name);
+  const commands = takeCommands();
   if (!result) {
-    sendError(res, 400);
+    res.status(400).json({ message: "Enregistrement indisponible.", commands });
     return;
   }
   const text = vpnMessage(result);
   if (!result.ok) {
-    res.status(400).json({ message: text || "Enregistrement indisponible." });
+    res.status(400).json({ message: text || "Enregistrement indisponible.", commands });
     return;
   }
-  res.json({ ok: true, text });
+  res.json({ ok: true, text, commands });
 }
 
-function pickVpn(req, res) {
-  const product = vpnReady(req, res);
-  if (!product) {
-    return;
-  }
-  const folder = pickVpnDirectory();
-  if (!folder) {
-    res.status(400).json({ message: "Le dossier est introuvable." });
-    return;
-  }
-  res.json({ path: folder });
-}
-
-app.post("/api/vpn/pick", pickVpn);
 app.get("/api/vpn/dirs", sendVpnDirs);
 app.get("/api/vpn", sendVpnList);
-function acceptVpnJson(req, res, next) {
-  express.json({ limit: "12mb" })(req, res, (err) => {
+function acceptVpnZip(req, res, next) {
+  express.raw({ type: () => true, limit: "2mb" })(req, res, (err) => {
     if (err) {
       sendError(res, 400);
       return;
@@ -472,9 +456,18 @@ function acceptVpnJson(req, res, next) {
   });
 }
 
-app.post("/api/vpn/import", acceptVpnJson, saveVpn);
+app.post("/api/vpn/import", acceptVpnZip, saveVpn);
 app.post("/api/vpn/delete", acceptJson, removeVpn);
 app.post("/api/vpn/act", acceptJson, actVpn);
+async function sendFooter(req, res) {
+  if (!PRODUCT) {
+    sendError(res, 404);
+    return;
+  }
+  res.json(await readFooter());
+}
+
+app.get("/api/footer", sendFooter);
 app.get("/api/alerts", sendAlertList);
 app.get("/api/alerts/:id/archive", sendAlertArchive);
 app.get("/api/alerts/:id", sendAlertMail);

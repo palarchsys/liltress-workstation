@@ -3,7 +3,7 @@
 ## 📋 Tunnel
 
 Le poste s'installe sans VPN. Le réseau reste direct.<br/>
-L'import est `sudo ./liltress vpn import openvpn <marque> <nom> <dossier ou fichier>` ou `sudo ./liltress vpn import wireguard <marque> <nom> <dossier ou fichier>`.<br/>
+L'import est `sudo ./liltress vpn import openvpn <marque> <nom> <archive.zip>` ou `sudo ./liltress vpn import wireguard <marque> <nom> <archive.zip>`.<br/>
 La marque est obligatoire. Un fichier sans marque est refusé.<br/>
 Le premier profil valide devient le VPN de démarrage et arme le killswitch.<br/>
 Un dossier invalide n'est pas ajouté. S'il est le premier, le killswitch reste coupé.<br/>

@@ -3,7 +3,7 @@
 ## 📋 Tunnel
 
 La instalación del puesto empieza sin VPN. La red sigue directa.<br/>
-La importación es `sudo ./liltress vpn import openvpn <marca> <nombre> <carpeta o archivo>` o `sudo ./liltress vpn import wireguard <marca> <nombre> <carpeta o archivo>`.<br/>
+La importación es `sudo ./liltress vpn import openvpn <marca> <nombre> <archivo.zip>` o `sudo ./liltress vpn import wireguard <marca> <nombre> <archivo.zip>`.<br/>
 La marca es obligatoria. Un archivo sin marca se rechaza.<br/>
 El primer perfil válido pasa a ser el VPN de arranque y arma el killswitch.<br/>
 Una carpeta inválida no se añade. Si es la primera, el killswitch sigue cortado.<br/>

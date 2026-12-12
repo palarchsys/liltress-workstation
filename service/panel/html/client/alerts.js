@@ -1,3 +1,4 @@
+import { beginAction, endAction, noteAction, noteCommands } from "./action.js";
 import { applyLocale, phrase } from "./locale.js";
 import { notify } from "./notice.js";
 const KINDS = { chain: "Chaîne", clamonacc: "ClamOnAcc" };
@@ -257,7 +258,7 @@ async function showSelected(body) {
   }
   const response = await fetch(`/api/alerts/${id}`);
   if (!response.ok) {
-    notify(body, phrase("Lecture indisponible."));
+    notify(body, "Lecture indisponible.");
     hideDetail(body);
     return;
   }
@@ -279,7 +280,7 @@ async function showSelected(body) {
 async function reload(body) {
   const response = await fetch("/api/alerts");
   if (!response.ok) {
-    notify(body, phrase("Lecture indisponible."));
+    notify(body, "Lecture indisponible.");
     return;
   }
   const data = await response.json();
@@ -296,21 +297,44 @@ async function removeCurrent(body) {
   if (!id) {
     return;
   }
-  const response = await fetch(`/api/alerts/${id}/delete`, { method: "POST" });
-  if (!response.ok) {
-    notify(body, phrase("Enregistrement indisponible."));
-    return;
+  beginAction("Supprimer l'alerte");
+  noteAction("Identifiant", id);
+  try {
+    const response = await fetch(`/api/alerts/${id}/delete`, { method: "POST" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      noteCommands(data.commands);
+      noteAction("Résultat", "Enregistrement indisponible.");
+      return;
+    }
+    noteAction("Résultat", "L'alerte est supprimée.");
+    noteCommands(data.commands);
+    await reload(body);
+  } catch {
+    noteAction("Résultat", "Enregistrement indisponible.");
+  } finally {
+    endAction();
   }
-  await reload(body);
 }
 
 async function removeAll(body) {
-  const response = await fetch("/api/alerts/clear", { method: "POST" });
-  if (!response.ok) {
-    notify(body, phrase("Enregistrement indisponible."));
-    return;
+  beginAction("Supprimer toutes les alertes");
+  try {
+    const response = await fetch("/api/alerts/clear", { method: "POST" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      noteCommands(data.commands);
+      noteAction("Résultat", "Enregistrement indisponible.");
+      return;
+    }
+    noteAction("Résultat", "Toutes les alertes sont supprimées.");
+    noteCommands(data.commands);
+    await reload(body);
+  } catch {
+    noteAction("Résultat", "Enregistrement indisponible.");
+  } finally {
+    endAction();
   }
-  await reload(body);
 }
 
 function onChange(event) {
@@ -361,7 +385,7 @@ export function watchAlerts() {
 export async function loadAlerts(body) {
   const response = await fetch("/api/alerts");
   if (!response.ok) {
-    notify(body, phrase("Lecture indisponible."));
+    notify(body, "Lecture indisponible.");
     return;
   }
   const data = await response.json();

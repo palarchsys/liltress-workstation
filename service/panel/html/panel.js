@@ -1,3 +1,4 @@
+import { mountFooter } from "./client/footer.js";
 import { holdLoading, mountLoader, setLoading } from "./client/loader.js";
 import { applyLocale, mountLocales } from "./client/locale.js";
 import { ensureNotice } from "./client/notice.js";
@@ -6,6 +7,7 @@ import { bindRouter } from "./client/router.js";
 
 setLoading(true);
 mountLoader(document);
+mountFooter(document);
 ensureNotice(document);
 mountLocales(document);
 bindRouter();

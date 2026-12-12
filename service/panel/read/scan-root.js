@@ -1,4 +1,4 @@
-import { dropTargetCatalog, folderKey, runMaintainTarget, showPath, targetRows } from "./common.js";
+import { dropTargetCatalog, folderKey, runMaintainTarget, showPath, takeCommands, targetRows } from "./common.js";
 import { readService } from "./index.js";
 
 const TOOLS = new Set(["aide", "clamav", "clamonacc"]);
@@ -102,17 +102,28 @@ function disableRoot(product, tool, root, rows) {
   return saved ? saved.body : null;
 }
 
+function finish(body) {
+  if (!body) {
+    return null;
+  }
+  return { ...body, commands: takeCommands() };
+}
+
 export function setScanRoot(product, tool, root, enabled) {
+  takeCommands();
   const shown = folderKey(typeof root === "string" ? root.trim() : "");
   if (!TOOLS.has(tool) || !pathOk(shown) || typeof enabled !== "boolean") {
     return null;
   }
   const current = snapshot(product, tool, shown);
-  if (!current || current.on === enabled) {
-    return current ? current.body : null;
+  if (!current) {
+    return null;
+  }
+  if (current.on === enabled) {
+    return finish(current.body);
   }
   if (enabled) {
-    return enableRoot(product, tool, shown, current.rows);
+    return finish(enableRoot(product, tool, shown, current.rows));
   }
-  return disableRoot(product, tool, shown, current.rows);
+  return finish(disableRoot(product, tool, shown, current.rows));
 }

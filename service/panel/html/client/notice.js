@@ -1,4 +1,4 @@
-import { phrase } from "./locale.js";
+import { applyLocale, forgetPhrase, writePhrase } from "./locale.js";
 
 const bound = new WeakSet();
 
@@ -21,6 +21,7 @@ function dismiss(region) {
   const text = region.querySelector(".notice-text");
   region.hidden = true;
   if (text) {
+    forgetPhrase(text);
     text.textContent = "";
   }
   const title = head && head.querySelector("h1");
@@ -44,8 +45,9 @@ function buildNotice(doc) {
   const close = doc.createElement("button");
   close.type = "button";
   close.className = "notice-close";
-  close.textContent = phrase("Fermer");
+  writePhrase(close, "Fermer");
   region.append(text, close);
+  applyLocale(region);
   bindClose(region);
   return region;
 }
@@ -97,6 +99,7 @@ export function clearNotice(root) {
   region.hidden = true;
   const text = region.querySelector(".notice-text");
   if (text) {
+    forgetPhrase(text);
     text.textContent = "";
   }
 }
@@ -110,9 +113,10 @@ export function notify(root, message) {
   const region = head.querySelector(".notice");
   const text = region.querySelector(".notice-text");
   region.hidden = false;
-  text.textContent = message;
+  writePhrase(text, message);
+  applyLocale(region);
   if ((root.body || root) === document.body) {
-    announce(message);
+    announce(text.textContent);
   }
 }
 

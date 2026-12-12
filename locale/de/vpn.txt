@@ -11,8 +11,8 @@ Aufruf: liltress vpn <Befehl>
   status
   list
   dirs [Ordner]
-  import openvpn <Marke> <Name> <Ordner oder Datei>
-  import wireguard <Marke> <Name> <Ordner oder Datei>
+  import openvpn <Marke> <Name> <Archiv.zip>
+  import wireguard <Marke> <Name> <Archiv.zip>
   test <Name>
   switch <Name>
   mode on
@@ -238,8 +238,11 @@ Das Wort REPLACE steht noch in {1}.
 [vpn.import.absent]
 Datei nicht gefunden: {1}.
 
+[vpn.import.plain]
+{1} ist kein Zip-Archiv.
+
 [vpn.import.zipfile]
-{1} ist ein Archiv. Den Ordner oder die Datei angeben.
+{1} ist ein unlesbares Archiv.
 
 [vpn.import.zipdir]
 Der Ordner {1} wird abgelehnt. Nur ein Ordner wird geöffnet, und nur auth.txt darf daneben liegen.

@@ -3,7 +3,7 @@
 ## 📋 Tunnel
 
 Die Installation des Rechners startet ohne VPN. Das Netz bleibt direkt.<br/>
-Der Import ist `sudo ./liltress vpn import openvpn <Marke> <Name> <Ordner oder Datei>` oder `sudo ./liltress vpn import wireguard <Marke> <Name> <Ordner oder Datei>`.<br/>
+Der Import ist `sudo ./liltress vpn import openvpn <Marke> <Name> <Archiv.zip>` oder `sudo ./liltress vpn import wireguard <Marke> <Name> <Archiv.zip>`.<br/>
 Die Marke ist Pflicht. Eine Datei ohne Marke wird abgelehnt.<br/>
 Das erste gültige Profil wird zum Start-VPN und schärft den Killswitch.<br/>
 Ein ungültiger Ordner wird nicht hinzugefügt. Ist er der erste, bleibt der Killswitch aus.<br/>

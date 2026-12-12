@@ -166,7 +166,7 @@ get_mail_service_label() {
 }
 
 get_mail_services_label() {
-    local filu="$1"
+    local file="$1"
     local line label joined=""
     [[ -f "${file}" ]] || return 0
     while IFS= read -r line; do

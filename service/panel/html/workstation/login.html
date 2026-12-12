@@ -24,5 +24,12 @@
         <a class="link" href="login-reset.html">Envoyer un nouveau code PIN</a>
       </form>
     </main>
+    <script type="module">
+      import { mountFooter } from "/client/footer.js";
+      import { mountLocales } from "/client/locale.js";
+
+      mountFooter(document);
+      mountLocales(document);
+    </script>
   </body>
 </html>

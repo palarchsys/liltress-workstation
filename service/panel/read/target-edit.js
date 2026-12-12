@@ -1,4 +1,4 @@
-import { dropTargetCatalog, folderKey, runMaintainTarget, showPath, targetRows } from "./common.js";
+import { dropTargetCatalog, folderKey, runMaintainTarget, showPath, takeCommands, targetRows } from "./common.js";
 import { readService } from "./index.js";
 
 const ACTIONS = {
@@ -73,7 +73,7 @@ function withResult(body, result) {
   if (!body) {
     return null;
   }
-  return { ...body, result };
+  return { ...body, result, commands: takeCommands() };
 }
 
 function listed(rows, product, path, action) {
@@ -142,6 +142,7 @@ function addPath(product, tool, path, action) {
 }
 
 export function setTarget(product, tool, op, path, requested) {
+  takeCommands();
   const action = chosenAction(tool, requested);
   const shownPath = cleanPath(tool, path);
   if (!action || (op !== "add" && op !== "del") || !shownPath) {

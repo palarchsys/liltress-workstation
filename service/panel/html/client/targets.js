@@ -1,5 +1,6 @@
-import { phrase } from "./locale.js";
-import { clearNotice, notify } from "./notice.js";
+import { beginAction, endAction, noteAction, noteCommands } from "./action.js";
+import { phrase, sourceOf } from "./locale.js";
+import { clearNotice } from "./notice.js";
 const PANELS = new Set(["aide", "clamav", "clamonacc", "auditd", "fingerprint", "rkhunter", "chkrootkit"]);
 const NOTICES = {
   base: "L'état de base est conservé.",
@@ -53,29 +54,29 @@ async function send(body, apply, op, path, control, input, action) {
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(payload),
     });
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      notify(body, phrase("Enregistrement indisponible."));
+      noteCommands(data.commands);
+      noteAction("Résultat", data.message || "Enregistrement indisponible.");
       return;
     }
-    const data = await response.json();
     if (input && data.result === "ok") {
       input.value = "";
     }
     apply(body, data);
     if (data.result === "ok") {
       clearNotice(body);
-      if (input?.isConnected) {
-        input.focus();
-      }
+      noteAction("Résultat", op === "add" ? "La cible est enregistrée." : "La cible est retirée.");
+      noteCommands(data.commands);
       return;
     }
-    if (NOTICES[data.result]) {
-      notify(body, phrase(NOTICES[data.result]));
-    }
+    noteAction("Résultat", NOTICES[data.result] || "Enregistrement indisponible.");
+    noteCommands(data.commands);
   } catch {
-    notify(body, phrase("Enregistrement indisponible."));
+    noteAction("Résultat", "Enregistrement indisponible.");
   } finally {
     release(control);
+    endAction();
   }
 }
 
@@ -90,12 +91,14 @@ function onSubmit(apply, event) {
   const path = input ? input.value.trim() : "";
   if (!input || !path) {
     if (input) {
-      markInvalid(input, "Indiquez un chemin.");
+      markInvalid(input, phrase("Indiquez un chemin."));
     }
     return;
   }
   markValid(input);
   const button = form.querySelector('button[type="submit"]');
+  beginAction((button && sourceOf(button)) || "Action");
+  noteAction("Chemin", path);
   send(body, apply, "add", path, button, input, form.dataset.action || "");
 }
 
@@ -110,6 +113,8 @@ function onTrash(apply, event) {
     return;
   }
   const action = button.closest("[data-action]")?.dataset.action || "";
+  beginAction("Supprimer");
+  noteAction("Chemin", path);
   send(body, apply, "del", path, button, null, action);
 }
 

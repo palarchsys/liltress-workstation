@@ -1,3 +1,4 @@
+import { mountFooter } from "./footer.js";
 import { rebalanceLive } from "./balance.js";
 import { applyLocale, mountLocales, phrase } from "./locale.js";
 import { cleanPath } from "./paths.js";
@@ -112,6 +113,7 @@ function apply(doc, url) {
   }
   document.body.className = doc.body.className;
   copyPanel(doc);
+  mountFooter(document);
   rebalanceLive(document);
   mountLoader(document);
   ensureNotice(document);
@@ -129,7 +131,7 @@ async function show(href, push) {
   try {
     const response = await fetch(shown);
     if (!response.ok) {
-      notify(document, phrase("Page indisponible."));
+      notify(document, "Page indisponible.");
       return;
     }
     const doc = new DOMParser().parseFromString(await response.text(), "text/html");
@@ -142,7 +144,7 @@ async function show(href, push) {
       history.replaceState(null, "", shown);
     }
   } catch {
-    notify(document, phrase("Page indisponible."));
+    notify(document, "Page indisponible.");
   } finally {
     await holdLoading();
     setLoading(false);

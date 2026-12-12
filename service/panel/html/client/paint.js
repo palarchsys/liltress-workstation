@@ -163,7 +163,7 @@ async function loadPanel(body, pageUrl) {
   }
   const response = await fetch(`/api/${panel}`);
   if (!response.ok) {
-    notify(body, phrase("Lecture indisponible."));
+    notify(body, "Lecture indisponible.");
     return;
   }
   showPanel(body, await response.json(), pageUrl);

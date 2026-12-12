@@ -32,6 +32,8 @@ const PHRASES = {
   "Enregistrement indisponible.": { en: "Saving is unavailable.", de: "Speichern ist nicht verfügbar.", es: "El registro no está disponible." },
   "Page indisponible.": { en: "Page unavailable.", de: "Seite nicht verfügbar.", es: "Página no disponible." },
   Fermer: { en: "Close", de: "Schließen", es: "Cerrar" },
+  Action: { en: "Action", de: "Aktion", es: "Acción" },
+  Notifications: { en: "Notifications", de: "Hinweise", es: "Avisos" },
   "L'état de base est conservé.": { en: "The base state is kept.", de: "Der Basiszustand bleibt erhalten.", es: "Se conserva el estado base." },
   "Cette cible est déjà enregistrée.": { en: "This target is already stored.", de: "Dieses Ziel ist bereits gespeichert.", es: "Este objetivo ya está registrado." },
   "Ce chemin n'est pas dans un dossier racine actif.": {
@@ -76,6 +78,9 @@ const PHRASES = {
   Protocole: { en: "Protocol", de: "Protokoll", es: "Protocolo" },
   Marque: { en: "Brand", de: "Marke", es: "Marca" },
   Nom: { en: "Name", de: "Name", es: "Nombre" },
+  Chemin: { en: "Path", de: "Pfad", es: "Ruta" },
+  Résultat: { en: "Result", de: "Ergebnis", es: "Resultado" },
+  Commande: { en: "Command", de: "Befehl", es: "Comando" },
   Dossier: { en: "Folder", de: "Ordner", es: "Carpeta" },
   "nom du profil": { en: "profile name", de: "Profilname", es: "nombre del perfil" },
   "dossier sur le disque": { en: "folder on disk", de: "Ordner auf der Festplatte", es: "carpeta en el disco" },
@@ -85,6 +90,7 @@ const PHRASES = {
   "Choisir ce dossier": { en: "Choose this folder", de: "Diesen Ordner wählen", es: "Elegir esta carpeta" },
   Ajouter: { en: "Add", de: "Hinzufügen", es: "Añadir" },
   Importer: { en: "Import", de: "Importieren", es: "Importar" },
+  "Commande VPN": { en: "VPN command", de: "VPN-Befehl", es: "Comando VPN" },
   Parcourir: { en: "Browse", de: "Durchsuchen", es: "Explorar" },
   "Activer Mode VPN": { en: "Enable VPN mode", de: "VPN-Modus aktivieren", es: "Activar modo VPN" },
   "Aucun profil testé.": { en: "No profile has been tested.", de: "Kein Profil wurde geprüft.", es: "Ningún perfil ha sido probado." },
@@ -104,6 +110,49 @@ const PHRASES = {
   "Profil de démarrage": { en: "Startup profile", de: "Startprofil", es: "Perfil de arranque" },
   Aucun: { en: "None", de: "Keins", es: "Ninguno" },
   "Commande exécutée.": { en: "Command completed.", de: "Befehl ausgeführt.", es: "Comando ejecutado." },
+  "Le dossier entre dans le scan.": {
+    en: "The folder joins the scan.",
+    de: "Der Ordner kommt in den Scan.",
+    es: "La carpeta entra en el análisis.",
+  },
+  "Le dossier sort du scan.": {
+    en: "The folder leaves the scan.",
+    de: "Der Ordner verlässt den Scan.",
+    es: "La carpeta sale del análisis.",
+  },
+  "Aucune commande n'a été lancée.": {
+    en: "No command was run.",
+    de: "Es wurde kein Befehl gestartet.",
+    es: "No se lanzó ningún comando.",
+  },
+  "La cible est enregistrée.": {
+    en: "The target is stored.",
+    de: "Das Ziel ist gespeichert.",
+    es: "El objetivo queda registrado.",
+  },
+  "La cible est retirée.": { en: "The target is removed.", de: "Das Ziel ist entfernt.", es: "El objetivo queda retirado." },
+  "Le fichier est suivi.": { en: "The file is watched.", de: "Die Datei wird verfolgt.", es: "El archivo queda seguido." },
+  "Le fichier n'est plus suivi.": {
+    en: "The file is no longer watched.",
+    de: "Die Datei wird nicht mehr verfolgt.",
+    es: "El archivo ya no se sigue.",
+  },
+  "L'alerte est supprimée.": {
+    en: "The alert is deleted.",
+    de: "Der Hinweis ist gelöscht.",
+    es: "La alerta queda eliminada.",
+  },
+  "Toutes les alertes sont supprimées.": {
+    en: "All alerts are deleted.",
+    de: "Alle Hinweise sind gelöscht.",
+    es: "Todas las alertas quedan eliminadas.",
+  },
+  "Le profil est supprimé.": { en: "The profile is deleted.", de: "Das Profil ist gelöscht.", es: "El perfil queda eliminado." },
+  "L'archive est importée.": {
+    en: "The archive is imported.",
+    de: "Das Archiv ist importiert.",
+    es: "El archivo queda importado.",
+  },
   "Règle réseau.": { en: "Network rule.", de: "Netzregel.", es: "Regla de red." },
   "Règle réseau rechargée.": { en: "Network rule reloaded.", de: "Netzregel neu geladen.", es: "Regla de red recargada." },
   "Connecté à {1}.": { en: "Connected to {1}.", de: "Verbunden mit {1}.", es: "Conectado a {1}." },
@@ -120,9 +169,17 @@ const PHRASES = {
   "Aucun dossier.": { en: "No folder.", de: "Kein Ordner.", es: "Ninguna carpeta." },
   "Ce nom est refusé.": { en: "This name is refused.", de: "Dieser Name wird abgelehnt.", es: "Este nombre se rechaza." },
   "Le dossier est introuvable.": { en: "The folder cannot be found.", de: "Der Ordner ist nicht auffindbar.", es: "La carpeta no se encuentra." },
+  "L'archive est refusée.": { en: "The archive is refused.", de: "Das Archiv wird abgelehnt.", es: "El archivo se rechaza." },
   "Ce profil existe déjà.": { en: "This profile already exists.", de: "Dieses Profil existiert bereits.", es: "Este perfil ya existe." },
   "Fichiers scannés": { en: "Scanned files", de: "Durchsuchte Dateien", es: "Archivos analizados" },
   "Fichier à suivre": { en: "File to scan", de: "Zu verfolgende Datei", es: "Archivo a seguir" },
+  "Dossier racine": { en: "Root folder", de: "Stammordner", es: "Carpeta raíz" },
+  "Adresse publique": { en: "Public address", de: "Öffentliche Adresse", es: "Dirección pública" },
+  Géolocalisation: { en: "Geolocation", de: "Geolokalisierung", es: "Geolocalización" },
+  "Adresse tailnet": { en: "Tailnet address", de: "Tailnet-Adresse", es: "Dirección tailnet" },
+  "Indisponible.": { en: "Unavailable.", de: "Nicht verfügbar.", es: "No disponible." },
+  Actif: { en: "Active", de: "Aktiv", es: "Activo" },
+  Arrêté: { en: "Stopped", de: "Angehalten", es: "Detenido" },
   motif: { en: "pattern", de: "Muster", es: "patrón" },
   processus: { en: "process", de: "Prozess", es: "proceso" },
   "fichier caché": { en: "hidden file", de: "versteckte Datei", es: "archivo oculto" },
@@ -135,9 +192,59 @@ const PHRASES = {
   "Code PIN": { en: "PIN code", de: "PIN-Code", es: "Código PIN" },
   Entrer: { en: "Enter", de: "Eintreten", es: "Entrar" },
   "Envoyer un nouveau code PIN": { en: "Send a new PIN code", de: "Neuen PIN-Code senden", es: "Enviar un nuevo código PIN" },
+  Archive: { en: "Archive", de: "Archiv", es: "Archivo" },
+  Retirer: { en: "Remove", de: "Entfernen", es: "Quitar" },
+  "Cible de base": { en: "Base target", de: "Basisziel", es: "Objetivo base" },
+  Chargement: { en: "Loading", de: "Laden", es: "Carga" },
+  Identifiant: { en: "Identifier", de: "Kennung", es: "Identificador" },
+  Catégorie: { en: "Category", de: "Kategorie", es: "Categoría" },
+  Moment: { en: "When", de: "Zeitpunkt", es: "Momento" },
+  Réponse: { en: "Response", de: "Reaktion", es: "Respuesta" },
+  "Indiquez un chemin.": { en: "Enter a path.", de: "Geben Sie einen Pfad ein.", es: "Indique una ruta." },
+  "8 chiffres": { en: "8 digits", de: "8 Ziffern", es: "8 dígitos" },
+  "en cours": { en: "running", de: "läuft", es: "en curso" },
+  arrêté: { en: "stopped", de: "gestoppt", es: "detenido" },
+  Redémarrer: { en: "Restart", de: "Neu starten", es: "Reiniciar" },
+  "Piles du profil installé": {
+    en: "Stacks of the installed profile",
+    de: "Stapel des installierten Profils",
+    es: "Pilas del perfil instalado",
+  },
+  "Profil affiché :": { en: "Shown profile:", de: "Angezeigtes Profil:", es: "Perfil mostrado:" },
+  "Les autres profils restent affichés pour la maquette.": {
+    en: "The other profiles stay on screen for the mockup.",
+    de: "Die anderen Profile bleiben für die Attrappe sichtbar.",
+    es: "Los demás perfiles siguen visibles para la maqueta.",
+  },
+  "Le formulaire ne demande pas d'adresse. Un envoi réussi bloque le suivant pendant 5 minutes.": {
+    en: "The form does not ask for an address. A successful send blocks the next one for 5 minutes.",
+    de: "Das Formular fragt keine Adresse ab. Ein erfolgreicher Versand sperrt den nächsten für 5 Minuten.",
+    es: "El formulario no pide una dirección. Un envío correcto bloquea el siguiente durante 5 minutos.",
+  },
 };
 
 const SOURCE = new WeakMap();
+// textContent replaces the text node. The element keeps the French source.
+const MARK = new WeakMap();
+const LANGS = ["en", "de", "es"];
+const TEMPLATES = Object.keys(PHRASES)
+  .filter((key) => key.includes("{1}"))
+  .sort((left, right) => right.length - left.length);
+const REVERSE = new Map();
+
+for (const [key, row] of Object.entries(PHRASES)) {
+  for (const lang of LANGS) {
+    const value = row[lang];
+    if (!value || value === key || value.includes("{1}")) {
+      continue;
+    }
+    if (!REVERSE.has(value)) {
+      REVERSE.set(value, key);
+    } else if (REVERSE.get(value) !== key) {
+      REVERSE.set(value, "");
+    }
+  }
+}
 
 export function readLocale() {
   const match = document.cookie.match(/(?:^|; )liltress-locale=(en|fr|de|es)(?:;|$)/);
@@ -146,6 +253,102 @@ export function readLocale() {
 
 export function writeLocale(lang) {
   document.cookie = `${COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
+}
+
+export function sourceOf(element) {
+  if (MARK.has(element)) {
+    return MARK.get(element);
+  }
+  const node = [...element.childNodes].find((item) => item.nodeType === Node.TEXT_NODE);
+  const saved = node && SOURCE.get(node);
+  if (saved?.key) {
+    return saved.key;
+  }
+  return element.textContent.trim();
+}
+
+function variantParts(variant) {
+  const parts = String(variant || "").split("{1}");
+  if (parts.length !== 2 || !parts[0]) {
+    return null;
+  }
+  return parts;
+}
+
+function matchTemplate(source) {
+  let found = null;
+  let score = -1;
+  for (const key of TEMPLATES) {
+    const row = PHRASES[key];
+    for (const variant of [key, row.en, row.de, row.es]) {
+      const parts = variantParts(variant);
+      if (!parts || !source.startsWith(parts[0]) || !source.endsWith(parts[1])) {
+        continue;
+      }
+      if (source.length <= parts[0].length + parts[1].length || parts[0].length + parts[1].length <= score) {
+        continue;
+      }
+      found = { key, arg: source.slice(parts[0].length, source.length - parts[1].length) };
+      score = parts[0].length + parts[1].length;
+    }
+  }
+  return found;
+}
+
+function canonical(source) {
+  if (PHRASES[source]) {
+    return source;
+  }
+  const hit = matchTemplate(source);
+  if (hit) {
+    return hit.key.replace("{1}", hit.arg);
+  }
+  return REVERSE.get(source) || source;
+}
+
+function renderPhrase(source, lang) {
+  const hit = matchTemplate(source);
+  if (hit) {
+    const template = lang === "fr" ? hit.key : PHRASES[hit.key][lang] || hit.key;
+    return template.replace("{1}", hit.arg);
+  }
+  if (lang === "fr" || !PHRASES[source]) {
+    return source;
+  }
+  return PHRASES[source][lang] || source;
+}
+
+export function writePhrase(element, source) {
+  const french = canonical(String(source ?? "").trim());
+  MARK.set(element, french);
+  element.textContent = renderPhrase(french, readLocale());
+}
+
+export function phraseLine(source) {
+  const french = canonical(String(source ?? "").trim());
+  return renderPhrase(french, readLocale());
+}
+
+export function forgetPhrase(element) {
+  MARK.delete(element);
+}
+
+function paintMarked(element, lang) {
+  const next = renderPhrase(MARK.get(element), lang);
+  if (element.textContent !== next) {
+    element.textContent = next;
+  }
+}
+
+function applyMarked(root, lang) {
+  if (root.nodeType === Node.ELEMENT_NODE && MARK.has(root)) {
+    paintMarked(root, lang);
+  }
+  root.querySelectorAll?.("*").forEach((element) => {
+    if (MARK.has(element)) {
+      paintMarked(element, lang);
+    }
+  });
 }
 
 export function phrase(source) {
@@ -284,7 +487,10 @@ export function applyLocale(root) {
   const nodes = [];
   while (walker.nextNode()) {
     const node = walker.currentNode;
-    if (node.parentElement?.closest("script, style, .nav-locales")) {
+    if (node.parentElement?.closest("script, style, .nav-locales, #panel-live")) {
+      continue;
+    }
+    if (node.parentElement && MARK.has(node.parentElement)) {
       continue;
     }
     nodes.push(node);
@@ -292,6 +498,7 @@ export function applyLocale(root) {
   nodes.forEach((node) => applyText(node, lang));
   applyAttrs(root, lang);
   applyTitle(lang);
+  applyMarked(root, lang);
   root.querySelectorAll(".nav-locales button").forEach((button) => {
     button.setAttribute("aria-pressed", button.dataset.locale === lang ? "true" : "false");
   });
@@ -312,8 +519,21 @@ function flagButton(doc, code, label) {
   return button;
 }
 
+function placeFlags(host) {
+  let bar = host.querySelector(":scope > .nav-locales");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "nav-locales";
+    host.append(bar);
+  }
+  if (!bar.childElementCount) {
+    LOCALES.forEach(([code, label]) => bar.append(flagButton(document, code, label)));
+  }
+}
+
 export function mountLocales(root) {
-  root.querySelectorAll(".nav").forEach((nav) => {
+  const navs = root.querySelectorAll(".nav");
+  navs.forEach((nav) => {
     if (!nav.querySelector(".nav-scroll")) {
       const scroll = document.createElement("div");
       scroll.className = "nav-scroll";
@@ -322,16 +542,14 @@ export function mountLocales(root) {
       }
       nav.append(scroll);
     }
-    let bar = nav.querySelector(".nav-locales");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.className = "nav-locales";
-      nav.append(bar);
-    }
-    if (!bar.childElementCount) {
-      LOCALES.forEach(([code, label]) => bar.append(flagButton(document, code, label)));
-    }
+    placeFlags(nav);
   });
+  if (!navs.length) {
+    const gate = root.querySelector(".gate-card");
+    if (gate) {
+      placeFlags(gate);
+    }
+  }
   if (!root.documentElement?.dataset.localeBound) {
     document.addEventListener("click", onLocaleClick);
     if (root.documentElement) {

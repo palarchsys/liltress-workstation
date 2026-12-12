@@ -3,7 +3,7 @@
 ## 📋 Tunnel
 
 The workstation install starts with no VPN. The network stays direct.<br/>
-Import with `sudo ./liltress vpn import openvpn <brand> <name> <directory or file>` or `sudo ./liltress vpn import wireguard <brand> <name> <directory or file>`.<br/>
+Import with `sudo ./liltress vpn import openvpn <brand> <name> <archive.zip>` or `sudo ./liltress vpn import wireguard <brand> <name> <archive.zip>`.<br/>
 The brand is required. A file without a brand is refused.<br/>
 The first valid profile becomes the startup VPN and arms the killswitch.<br/>
 An invalid bundle is not added. When it is the first, the killswitch stays off.<br/>

@@ -1025,6 +1025,7 @@ log_vpn_import_fault() {
     record_vpn_log import "${name}" fail "${kind} ${rest}"
     case "${kind}" in
         absent) log_error "${INSTALL_WATCHER:-BASH}" "vpn.import.absent" "${rest}" ;;
+        plain) log_error "${INSTALL_WATCHER:-BASH}" "vpn.import.plain" "${rest}" ;;
         zipfile) log_error "${INSTALL_WATCHER:-BASH}" "vpn.import.zipfile" "${rest}" ;;
         zipdir) log_error "${INSTALL_WATCHER:-BASH}" "vpn.import.zipdir" "${rest}" ;;
         zipdeep) log_error "${INSTALL_WATCHER:-BASH}" "vpn.import.zipdeep" "${rest}" ;;
@@ -1187,8 +1188,19 @@ copy_vpn_directory_nested() {
 }
 
 # shellcheck disable=SC2154
+copy_vpn_flat_entry() {
+    local src="$1" dest="$2" alone="$3" base
+    base="$(basename -- "${src}")"
+    # A zip of one WireGuard file keeps its contents under the name the brand checks.
+    if [[ "${alone}" == "1" && "${base}" == *.conf ]]; then
+        copy_vpn_named_file "${src}" "${dest}" "config.conf"
+        return
+    fi
+    take_vpn_import_file "${src}" "${dest}"
+}
+
 copy_vpn_directory_flat() {
-    local dest="$1" name
+    local dest="$1" name alone=0
     if ((${#roots[@]} == 0)); then
         VPN_IMPORT_FAULT=$'zipcount\t0'
         return 1
@@ -1197,8 +1209,11 @@ copy_vpn_directory_flat() {
         VPN_IMPORT_FAULT=$'zipcount\t'"${#roots[@]}"
         return 1
     fi
+    if ((${#roots[@]} == 1)); then
+        alone=1
+    fi
     for name in "${roots[@]}"; do
-        take_vpn_import_file "${name}" "${dest}" || return 1
+        copy_vpn_flat_entry "${name}" "${dest}" "${alone}" || return 1
     done
     return 0
 }
@@ -1239,23 +1254,69 @@ copy_vpn_one_file() {
     copy_vpn_named_file "${src}" "${dest}" "config.conf"
 }
 
+# A zip is expanded in a private directory. A folder or a bare file is refused.
+extract_vpn_zip() {
+    python3 - "$1" "$2" <<'PY'
+import sys
+import zipfile
+from pathlib import Path
+
+src, dest = sys.argv[1], sys.argv[2]
+root = Path(dest).resolve()
+total = 0
+try:
+    bundle = zipfile.ZipFile(src)
+except zipfile.BadZipFile:
+    sys.exit(1)
+with bundle:
+    infos = [item for item in bundle.infolist() if not item.is_dir()]
+    if not infos or len(infos) > 12:
+        sys.exit(3)
+    for item in infos:
+        name = item.filename.replace("\\", "/")
+        parts = name.split("/")
+        if name.startswith("/") or ".." in parts:
+            sys.exit(2)
+        total += item.file_size
+        if total > 1048576:
+            sys.exit(4)
+        target = (root / name).resolve()
+        if root != target and root not in target.parents:
+            sys.exit(2)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(bundle.read(item))
+PY
+}
+
+note_vpn_zip_fault() {
+    local src="$1" code="$2"
+    local base
+    base="$(basename -- "${src}")"
+    case "${code}" in
+        2) VPN_IMPORT_FAULT=$'zipdeep\t'"${base}" ;;
+        3) VPN_IMPORT_FAULT=$'zipcount\t0' ;;
+        4) VPN_IMPORT_FAULT=$'zipsize\t'"${base}" ;;
+        *) VPN_IMPORT_FAULT=$'zipfile\t'"${base}" ;;
+    esac
+}
+
 read_vpn_bundle() {
-    local path="$1" dest="$2" base
+    local path="$1" dest="$2" unpacked="" rc=0
     VPN_IMPORT_FAULT=""
-    if [[ -d "${path}" ]]; then
-        read_vpn_directory "${path}" "${dest}"
-        return
-    fi
-    if [[ ! -e "${path}" ]]; then
-        VPN_IMPORT_FAULT=$'absent\t'"${path}"
+    if [[ -L "${path}" || ! -f "${path}" ]] || ! check_vpn_zip_file "${path}"; then
+        VPN_IMPORT_FAULT=$'plain\t'"$(basename -- "${path}")"
         return 1
     fi
-    base="$(basename -- "${path}")"
-    if [[ -L "${path}" || ! -f "${path}" ]]; then
-        VPN_IMPORT_FAULT=$'notfile\t'"${base}"
+    unpacked="$(mktemp -d "$(dirname -- "${dest}")/.zip.XXXXXX")"
+    if ! extract_vpn_zip "${path}" "${unpacked}"; then
+        rc=$?
+        rm -rf "${unpacked}"
+        note_vpn_zip_fault "${path}" "${rc}"
         return 1
     fi
-    copy_vpn_one_file "${path}" "${dest}"
+    read_vpn_directory "${unpacked}" "${dest}" || rc=$?
+    rm -rf "${unpacked}"
+    return "${rc}"
 }
 
 # shellcheck disable=SC2154

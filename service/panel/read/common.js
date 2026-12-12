@@ -74,10 +74,35 @@ export function readText(file) {
 }
 
 let targetListed = false;
+let traced = [];
+const QUIET_VERBS = new Set(["list", "show", "archive", "status", "dirs"]);
+
+function shellWord(word) {
+  const text = String(word);
+  if (/^[A-Za-z0-9_./:@+=,-]+$/.test(text)) {
+    return text;
+  }
+  return `'${text.replaceAll("'", "'\\''")}'`;
+}
+
+// Reads stay out of the dialog. The user needs the write that changed the machine.
+function rememberWrite(prefix, args) {
+  if (!args.length || QUIET_VERBS.has(String(args[0]))) {
+    return;
+  }
+  traced.push(["liltress", ...prefix, ...args].map(shellWord).join(" "));
+}
+
+export function takeCommands() {
+  const lines = traced;
+  traced = [];
+  return lines;
+}
 
 // Installed product. The test zone calls demo_gestion/liltress with the same words.
 // sudoers names these words without --quiet. A denied sudo is not an empty catalog.
 export function runMaintainTarget(args) {
+  rememberWrite(["maintain", "target"], args);
   const result = spawnSync("sudo", ["-n", "liltress", "maintain", "target", ...args], { encoding: "utf8" });
   targetListed = args[0] === "list" && result.status === 0 && !result.error;
   if (result.status !== 0 || result.error) {
@@ -92,6 +117,7 @@ export function targetListReady() {
 }
 
 function spawnAlert(args, binary) {
+  rememberWrite(["maintain", "alert"], args);
   const result = spawnSync("sudo", ["-n", "liltress", "maintain", "alert", ...args], {
     encoding: binary ? "buffer" : "utf8",
   });
@@ -110,6 +136,7 @@ export function runMaintainAlertFile(args) {
 }
 
 export function runVpn(args) {
+  rememberWrite(["vpn"], args);
   const result = spawnSync("sudo", ["-n", "liltress", "vpn", ...args], { encoding: "utf8" });
   if (result.error) {
     return null;

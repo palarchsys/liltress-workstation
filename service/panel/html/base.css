@@ -18,6 +18,7 @@
   --auditd: #44aae6;
   --fingerprint: #c58bd0;
   --nav: 240px;
+  --foot-space: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   --font: "Share Tech Mono", ui-monospace, "Liberation Mono", monospace;
 }
 
@@ -69,6 +70,40 @@ body:has(.shell) {
   height: 100dvh;
   min-height: 0;
   overflow: hidden;
+}
+
+.panel-foot {
+  position: fixed;
+  z-index: 4;
+  inset-block-end: 0;
+  inset-inline: var(--nav) 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+  margin: 0;
+  padding-block: 0.7rem max(0.7rem, env(safe-area-inset-bottom, 0px));
+  padding-inline: max(1.5rem, env(safe-area-inset-left, 0px)) max(1.5rem, env(safe-area-inset-right, 0px));
+  color: var(--muted);
+  background: var(--paper);
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+}
+
+.panel-foot .foot-part {
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+}
+
+.panel-foot .foot-value {
+  color: var(--blue);
+}
+
+.panel-foot .foot-rule {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
 }
 
 .nav {
@@ -126,6 +161,10 @@ body:has(.shell) {
 .nav-locales button:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
+}
+
+.gate-card .nav-locales {
+  margin-top: 1rem;
 }
 
 .brand {
@@ -193,7 +232,8 @@ body:has(.shell) {
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 1.5rem 1.5rem 2rem;
+  padding: 1.5rem 1.5rem var(--foot-space);
+  scroll-padding-bottom: var(--foot-space);
 }
 
 .page-head {
@@ -225,11 +265,12 @@ body:has(.shell) {
 .notice {
   order: 1;
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
   max-width: min(36rem, 100%);
   margin-left: auto;
-  padding: 0.3rem 0.55rem;
+  padding: 0.45rem 0.7rem;
   background: var(--zone);
   border: 1px solid var(--clamonacc);
   border-radius: 3px;
@@ -237,11 +278,13 @@ body:has(.shell) {
 
 .notice-text {
   margin: 0;
+  min-inline-size: 0;
   color: var(--gold);
   overflow-wrap: anywhere;
 }
 
 .notice-close {
+  align-self: flex-end;
   padding: 0.35rem 0.7rem;
   color: var(--blue);
   background: transparent;
@@ -616,6 +659,12 @@ input[type="text"].field {
   min-height: 100vh;
   place-items: center;
   padding: 1.5rem;
+  padding-block-end: var(--foot-space);
+  scroll-padding-bottom: var(--foot-space);
+}
+
+.gate .panel-foot {
+  inset-inline-start: 0;
 }
 
 .gate-card {
@@ -674,6 +723,10 @@ input[type="text"].field {
   .nav {
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+
+  .panel-foot {
+    inset-inline-start: 0;
   }
 
   .loader {
@@ -1223,13 +1276,24 @@ body[data-panel]:not([data-ready]) .response-block {
 .page-vpn .vpn-add {
   display: flex;
   flex-wrap: wrap;
-  align-items: safe center;
+  align-items: stretch;
   gap: 0.6rem;
 }
 
+.page-vpn .vpn-add input[type="file"].field {
+  align-self: auto;
+  block-size: max-content;
+}
+
 .page-vpn .vpn-add .select,
+.page-vpn .vpn-add input[type="text"].field,
 .page-vpn .vpn-add > .btn {
-  padding-block: calc(0.15rem + 4px);
+  block-size: auto;
+  align-self: stretch;
+}
+
+.page-vpn .vpn-add input[type="text"].field {
+  padding-block: 0.35rem;
 }
 
 .page-vpn .vpn-add > .btn {
@@ -1347,6 +1411,150 @@ body[data-panel]:not([data-ready]) .response-block {
 }
 
 .vpn-picker-actions .btn {
+  color: var(--bg);
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.action-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1rem 1.1rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.action-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  block-size: min(18rem, calc(100dvh - 2rem));
+  overflow: hidden;
+}
+
+.action-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.action-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+
+.action-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-block-size: 28px;
+}
+
+.action-title {
+  margin: 0;
+  color: var(--blue);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.action-log-frame {
+  display: flex;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  margin-block: 0.8rem;
+}
+
+.action-log {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding-block: 0.55rem;
+  padding-inline: 0.7rem 1.4rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  resize: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.action-log:focus,
+.action-log:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.action-status {
+  position: relative;
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  color: var(--blue);
+}
+
+.action-ring,
+.action-mark {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  transition: opacity 160ms ease-out;
+}
+
+.action-mark {
+  opacity: 0;
+}
+
+.action-ring {
+  transform-origin: center;
+  animation: progress-spin 1.1s linear infinite;
+}
+
+.action-status.is-done .action-ring {
+  animation: none;
+  opacity: 0;
+}
+
+.action-status.is-done .action-mark {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-ring {
+    animation-duration: 6s;
+  }
+}
+
+@media (forced-colors: active) {
+  .action-status {
+    forced-color-adjust: none;
+    color: LinkText;
+  }
+}
+
+.action-dialog .action-close {
+  display: block;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.action-dialog .action-close:disabled {
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--line);
+  cursor: wait;
+}
+
+.action-dialog .action-close:not(:disabled) {
   color: var(--bg);
   background: var(--blue);
   border-color: var(--blue);
