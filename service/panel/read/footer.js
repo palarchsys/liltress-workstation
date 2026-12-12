@@ -8,9 +8,13 @@ const IPV4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 let cachedPlace = null;
 let cachedAt = 0;
 
-function readUrl(url) {
+function readUrl(url, localAddress) {
+  const options = { family: 4, timeout: WAIT_MS };
+  if (localAddress) {
+    options.localAddress = localAddress;
+  }
   return new Promise((resolve, reject) => {
-    const request = https.get(url, { family: 4, timeout: WAIT_MS }, (response) => {
+    const request = https.get(url, options, (response) => {
       const chunks = [];
       response.on("data", (chunk) => chunks.push(chunk));
       response.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
@@ -23,15 +27,31 @@ function readUrl(url) {
   });
 }
 
-function tailnetAddress() {
-  const result = spawnSync("ip", ["-4", "-o", "addr", "show", "dev", "tailscale0"], { encoding: "utf8" });
+function ifaceIpv4(name) {
+  const result = spawnSync("ip", ["-4", "-o", "addr", "show", "dev", name], { encoding: "utf8" });
   const match = String(result.stdout || "").match(/inet ([0-9.]+)/);
   return match && IPV4.test(match[1]) ? match[1] : "";
 }
 
-async function publicIpv4() {
-  const raw = (await readUrl("https://api4.ipify.org")).trim();
+function tailnetAddress() {
+  return ifaceIpv4("tailscale0");
+}
+
+async function publicIpv4(localAddress) {
+  const raw = (await readUrl("https://api4.ipify.org", localAddress)).trim();
   return IPV4.test(raw) ? raw : "";
+}
+
+async function vpnExit() {
+  const local = ifaceIpv4("tun-liltress");
+  if (!local) {
+    return "";
+  }
+  try {
+    return await publicIpv4(local);
+  } catch {
+    return "";
+  }
 }
 
 async function placeOf(ip) {
@@ -42,31 +62,32 @@ async function placeOf(ip) {
   return [body.city, body.country].filter(Boolean).join(", ");
 }
 
-async function publicPlace() {
+async function publicPlace(fresh) {
   const now = Date.now();
-  if (cachedPlace && now - cachedAt < CACHE_MS) {
+  const empty = { publicIp: "", place: "" };
+  if (!fresh && cachedPlace && now - cachedAt < CACHE_MS) {
     return cachedPlace;
   }
-  const empty = { publicIp: "", place: "" };
   try {
     const publicIp = await publicIpv4();
     if (!publicIp) {
-      return cachedPlace || empty;
+      return fresh ? empty : cachedPlace || empty;
     }
     const place = await placeOf(publicIp);
     cachedPlace = { publicIp, place };
     cachedAt = now;
     return cachedPlace;
   } catch {
-    return cachedPlace || empty;
+    return fresh ? empty : cachedPlace || empty;
   }
 }
 
-export async function readFooter() {
-  const place = await publicPlace();
+export async function readFooter(fresh = false) {
+  const [place, vpnIp] = await Promise.all([publicPlace(fresh), vpnExit()]);
   return {
     publicIp: place.publicIp,
     place: place.place,
     tailscale: tailnetAddress(),
+    vpnIp,
   };
 }

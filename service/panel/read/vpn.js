@@ -2,7 +2,7 @@ import { spawnSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { runVpn } from "./common.js";
+import { openVpn, runVpn } from "./common.js";
 
 const INCOMING = path.join(os.tmpdir(), "liltress-panel-vpn");
 
@@ -52,6 +52,47 @@ export function vpnList(product) {
     return null;
   }
   return vpnRows(result.stdout);
+}
+
+export function vpnPage(product) {
+  if (!owned(product)) {
+    return Promise.resolve(null);
+  }
+  return Promise.all([openVpn(["list"]), openVpn(["status"])]).then(([listed, status]) => {
+    if (!listed || !listed.ok) {
+      return null;
+    }
+    const text = status && status.ok ? status.stdout : "";
+    return { profiles: vpnRows(listed.stdout), status: String(text || "").trim() };
+  });
+}
+
+function cleanVpnLine(line) {
+  const text = line.replace(/\u001b\[[0-9;]*m/g, "").trim();
+  const tagged = text.match(/^\[(?:INFO|SUCCESS|WARNING|DEBUG)\]\s*(.*)$/);
+  if (tagged) {
+    return tagged[1].trim();
+  }
+  if (text.length < 8 || /^[╭╰│┌└├┤─\s]+$/.test(text)) {
+    return "";
+  }
+  return text;
+}
+
+export function vpnSentence(result) {
+  if (!result) {
+    return "";
+  }
+  let last = "";
+  const blob = `${result.stdout || ""}\n${result.stderr || ""}`;
+  for (const line of blob.split("\n")) {
+    const text = cleanVpnLine(line);
+    if (!text || /n'a pas pu se terminer/i.test(text)) {
+      continue;
+    }
+    last = text;
+  }
+  return last;
 }
 
 export function vpnDirs(product, folder) {

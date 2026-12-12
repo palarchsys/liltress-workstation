@@ -1,4 +1,4 @@
-import { spawnSync } from "child_process";
+import { spawn, spawnSync } from "child_process";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -142,6 +142,26 @@ export function runVpn(args) {
     return null;
   }
   return { ok: result.status === 0, stdout: result.stdout || "", stderr: result.stderr || "" };
+}
+
+// List and status start together. Each one still pays for its own sudo.
+export function openVpn(args) {
+  rememberWrite(["vpn"], args);
+  return new Promise((resolve) => {
+    const child = spawn("sudo", ["-n", "liltress", "vpn", ...args]);
+    const out = [];
+    const err = [];
+    child.stdout.on("data", (chunk) => out.push(chunk));
+    child.stderr.on("data", (chunk) => err.push(chunk));
+    child.on("error", () => resolve(null));
+    child.on("close", (status) => {
+      resolve({
+        ok: status === 0,
+        stdout: Buffer.concat(out).toString("utf8"),
+        stderr: Buffer.concat(err).toString("utf8"),
+      });
+    });
+  });
 }
 
 function pushTargetRow(catalog, tool, row) {

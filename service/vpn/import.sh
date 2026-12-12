@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/import.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-12
 # Creator    : palarchsys
 # =============================================================================
 
@@ -125,15 +125,10 @@ finish_vpn_import_open() {
     if declare -F log_success >/dev/null 2>&1; then
         log_success "${INSTALL_WATCHER:-BASH}" "vpn.import.ok" "${name}" "${endpoint}"
     fi
-    refresh_rc=0
-    (
-        refresh_vpn_integrity
-    ) || refresh_rc=$?
+    # The profile is already stored and tested. An integrity fault stays in its own log.
+    refresh_vpn_integrity || true
     if declare -F set_vpn_nm_hold_off >/dev/null 2>&1; then
         set_vpn_nm_hold_off
-    fi
-    if [[ "${refresh_rc}" -ne 0 ]]; then
-        exit "${refresh_rc}"
     fi
 }
 

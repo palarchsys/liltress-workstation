@@ -22,17 +22,57 @@ function rule(doc) {
 
 function paint(bar, data) {
   const doc = bar.ownerDocument;
-  bar.replaceChildren(
+  const nodes = [
     part(doc, "Adresse publique", data.publicIp),
     rule(doc),
     part(doc, "Géolocalisation", data.place),
     rule(doc),
     part(doc, "Adresse tailnet", data.tailscale),
-  );
+  ];
+  if (data.vpnIp) {
+    nodes.push(rule(doc), part(doc, "Adresse VPN", data.vpnIp));
+  }
+  bar.replaceChildren(...nodes);
 }
 
 function hostOf(body) {
   return body.querySelector(".shell") || (body.classList.contains("gate") ? body : null);
+}
+
+const EMPTY = { publicIp: "", place: "", tailscale: "", vpnIp: "" };
+let freshToken = 0;
+
+function showBar(bar, data) {
+  const next = data || EMPTY;
+  bar.dataset.raw = JSON.stringify(next);
+  bar.dataset.loading = "0";
+  paint(bar, next);
+}
+
+function loadBar(bar, fresh) {
+  const token = ++freshToken;
+  bar.dataset.loading = "1";
+  const path = fresh ? "/api/footer?fresh=1" : "/api/footer";
+  fetch(path, { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (token === freshToken) {
+        showBar(bar, data);
+      }
+    })
+    .catch(() => {
+      if (token === freshToken) {
+        showBar(bar, EMPTY);
+      }
+    });
+}
+
+export function refreshFooter() {
+  const host = hostOf(document.body);
+  const bar = host && host.querySelector(":scope > .panel-foot");
+  if (bar) {
+    loadBar(bar, true);
+  }
 }
 
 export function mountFooter(root) {
@@ -47,10 +87,6 @@ export function mountFooter(root) {
     bar.className = "panel-foot";
     host.append(bar);
   }
-  const show = (data) => {
-    bar.dataset.raw = JSON.stringify(data);
-    paint(bar, data);
-  };
   if (bar.dataset.locale !== "1") {
     bar.dataset.locale = "1";
     body.addEventListener("liltress-locale", () => {
@@ -66,9 +102,5 @@ export function mountFooter(root) {
   if (bar.dataset.loading === "1") {
     return;
   }
-  bar.dataset.loading = "1";
-  fetch("/api/footer")
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => show(data || { publicIp: "", place: "", tailscale: "" }))
-    .catch(() => show({ publicIp: "", place: "", tailscale: "" }));
+  loadBar(bar, false);
 }

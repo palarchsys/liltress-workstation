@@ -1,4 +1,5 @@
 import { beginAction, endAction, noteAction, noteCommands } from "./action.js";
+import { refreshFooter } from "./footer.js";
 import { applyLocale, phrase } from "./locale.js";
 import { notify } from "./notice.js";
 const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -237,12 +238,18 @@ async function reloadProfiles(body) {
   }
   const state = data.state;
   if (state && typeof state === "object") {
+    const mode = state.mode === "on" ? "on" : "off";
+    const active = typeof state.active === "string" ? state.active : "";
+    const changed = networkState.mode !== mode || networkState.active !== active;
     networkState = {
-      mode: state.mode === "on" ? "on" : "off",
+      mode,
       killswitch: state.killswitch === true,
-      active: typeof state.active === "string" ? state.active : "",
+      active,
       startup: typeof state.startup === "string" ? state.startup : "",
     };
+    if (changed) {
+      refreshFooter();
+    }
   }
   renderNetwork(body);
   renderProfiles(body);

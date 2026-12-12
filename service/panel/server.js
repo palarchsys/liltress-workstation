@@ -11,7 +11,7 @@ import { setScanRoot } from "./read/scan-root.js";
 import { setTarget } from "./read/target-edit.js";
 import { alertArchive, alertClear, alertDelete, alertId, alertList, alertMail } from "./read/alerts.js";
 import { readFooter } from "./read/footer.js";
-import { parseVpnStatus, vpnAct, vpnDirs, vpnImport, vpnList, vpnName, vpnRemove, vpnStatus } from "./read/vpn.js";
+import { parseVpnStatus, vpnAct, vpnDirs, vpnImport, vpnList, vpnName, vpnPage, vpnRemove, vpnSentence } from "./read/vpn.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HTML = path.join(HERE, "html");
@@ -332,13 +332,15 @@ function sendVpnList(req, res) {
   if (!product) {
     return;
   }
-  const profiles = vpnList(product);
-  if (!profiles) {
-    sendError(res, 400);
-    return;
-  }
-  const status = vpnStatus(product);
-  res.json({ profiles, status, state: parseVpnStatus(status) });
+  vpnPage(product)
+    .then((page) => {
+      if (!page) {
+        sendError(res, 400);
+        return;
+      }
+      res.json({ profiles: page.profiles, status: page.status, state: parseVpnStatus(page.status) });
+    })
+    .catch(() => sendError(res, 400));
 }
 
 function sendVpnDirs(req, res) {
@@ -379,12 +381,11 @@ function saveVpn(req, res) {
   const result = vpnImport(product, proto, brand, name, file);
   fs.rmSync(file, { force: true });
   const commands = takeCommands();
+  const text = vpnSentence(result);
   if (!result || !result.ok) {
-    const message = String(result?.stderr || result?.stdout || "").trim().split("\n").find(Boolean);
-    res.status(400).json({ message: message || "Enregistrement indisponible.", commands });
+    res.status(400).json({ message: text || "Enregistrement indisponible.", commands });
     return;
   }
-  const text = String(result.stdout || "").trim().split("\n").find(Boolean) || "";
   res.json({ ok: true, text, commands });
 }
 
@@ -408,12 +409,7 @@ function removeVpn(req, res) {
 }
 
 function vpnMessage(result) {
-  const source = result.ok ? result.stdout : result.stderr || result.stdout;
-  const line = String(source || "")
-    .split("\n")
-    .map((item) => item.trim())
-    .find(Boolean);
-  return line || "";
+  return vpnSentence(result);
 }
 
 function actVpn(req, res) {
@@ -464,7 +460,8 @@ async function sendFooter(req, res) {
     sendError(res, 404);
     return;
   }
-  res.json(await readFooter());
+  res.set("Cache-Control", "no-store");
+  res.json(await readFooter(req.query.fresh === "1"));
 }
 
 app.get("/api/footer", sendFooter);

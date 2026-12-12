@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/refresh-integrity.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-12
 # Creator    : palarchsys
 # =============================================================================
 
@@ -15,7 +15,7 @@
 refresh_aide_database() {
     if [[ -f /etc/aide/aide.conf && -f "${root}/service/aide/refresh-db.sh" ]]; then
         if ! bash "${root}/service/aide/refresh-db.sh"; then
-            log_error "${INSTALL_WATCHER}" "vpn.integrity.aide"
+            log_warn "${INSTALL_WATCHER}" "vpn.integrity.aide"
         fi
         wrote=1
     else
@@ -26,7 +26,7 @@ refresh_aide_database() {
 refresh_rkhunter_database() {
     if command -v rkhunter >/dev/null 2>&1 && [[ -f "${root}/service/rkhunter/refresh-db.sh" ]]; then
         if ! bash "${root}/service/rkhunter/refresh-db.sh"; then
-            log_error "${INSTALL_WATCHER}" "vpn.integrity.rkhunter"
+            log_warn "${INSTALL_WATCHER}" "vpn.integrity.rkhunter"
         fi
         wrote=1
     else

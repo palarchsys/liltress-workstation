@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/cli.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-12
 # Creator    : palarchsys
 # =============================================================================
 
@@ -236,12 +236,15 @@ list_vpn_profiles() {
                 tested="$(printf '%s\n' "${state}" | sed -n '4p')"
             fi
             brand="$(get_vpn_meta "${name}" brand 2>/dev/null || true)"
-            printf '%s  %s\n' "$(get_text vpn.list.line "${name}" "${proto}" "${valid}" "${validated}" "${observed}" "${tested}" "${brand}")" "${directory%/}"
+            # The seven columns are the panel protocol. The phrase catalog stays unloaded.
+            printf '%s %s %s %s %s %s %s  %s\n' \
+                "${name}" "${proto}" "${valid}" "${validated}" "${observed}" "${tested}" "${brand}" \
+                "${directory%/}"
             found=1
         done
     done
     shopt -u nullglob
-    if ((found == 0)); then
+    if ((found == 0)) && declare -F get_text >/dev/null 2>&1; then
         printf '%s\n' "$(get_text vpn.list.empty)"
     fi
 }

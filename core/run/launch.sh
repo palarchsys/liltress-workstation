@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/launch.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-12
 # Creator    : palarchsys
 # =============================================================================
 
@@ -36,7 +36,7 @@ load_launch_text() {
         return 0
     fi
     case "${2:-} ${3:-}" in
-        "maintain target" | "maintain alert") return 0 ;;
+        "maintain target" | "maintain alert" | "vpn list") return 0 ;;
     esac
     if [[ -z "${PRODUCT_ROOT:-}" ]]; then
         PRODUCT_ROOT="${root}"
