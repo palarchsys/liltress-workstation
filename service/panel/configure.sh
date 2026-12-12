@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/panel/configure.sh
-# Updated at : 2026-12-11
+# Updated at : 2026-12-12
 # Creator    : palarchsys
 # =============================================================================
 
@@ -65,7 +65,10 @@ write_panel_unit() {
 
 enable_panel_unit() {
     run_silent "${INSTALL_WATCHER}" "install.panel.error" systemctl daemon-reload
-    run_silent "${INSTALL_WATCHER}" "install.panel.error" systemctl reset-failed liltress-panel.service
+    # A unit created in this step is not loaded. reset-failed then exits 1.
+    if systemctl is-failed --quiet liltress-panel.service; then
+        run_silent "${INSTALL_WATCHER}" "install.panel.error" systemctl reset-failed liltress-panel.service
+    fi
     run_silent "${INSTALL_WATCHER}" "install.panel.error" systemctl enable --now liltress-panel.service
 }
 
