@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/clamav/configure.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-13
 # Creator    : palarchsys
 # =============================================================================
 
@@ -18,7 +18,9 @@ record_onaccess_entry() {
     [[ -n "${path}" && -d "${path}" ]] || return 0
     entries="${CONFIG_BASE_DIRECTORY}/config/security_target/entries.json"
     today="$(date +%F)"
-    python3 "$(locate_python_directory)/scan/targets.py" add "${entries}" "${path}" clamonacc include - install "${today}"
+    # The new id belongs to the catalog. The install tree already has its own lines.
+    run_silent "${INSTALL_WATCHER}" "configure.clamav.error" \
+        python3 "$(locate_python_directory)/scan/targets.py" add "${entries}" "${path}" clamonacc include - install "${today}"
 }
 
 record_onaccess_places() {

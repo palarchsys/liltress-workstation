@@ -18,19 +18,22 @@ function fillRoots(body, data) {
   fillGrouped(body, data, "dossier");
 }
 
-function fileCards(items, live) {
-  return (items || []).map((item) => rootCard(item, fileIcon(), live)).join("");
+function fileCards(items, live, fixed) {
+  return (items || []).map((item) => rootCard(item, fileIcon(), live, fixed)).join("");
 }
 
 function fillFiles(body, data) {
-  const live = ["auditd", "fingerprint"].includes(body.dataset.panel);
   const baseList = body.querySelector(".file-grid.file-base");
-  fillList(baseList, fileCards(data.files, live));
+  // A base or forced file stays watched. A switch would say that it can be turned off.
+  fillList(baseList, fileCards(data.files, false, true));
   const baseSection = baseList && baseList.closest("section");
   if (baseSection) {
     baseSection.hidden = (data.files || []).length === 0;
   }
-  fillList(body.querySelector(".file-grid.file-user"), fileCards(data.included, live));
+  const locked = new Set((data.files || []).map((item) => item.path));
+  const added = (data.included || []).filter((item) => !locked.has(item.path));
+  const editable = ["auditd", "fingerprint"].includes(body.dataset.panel);
+  fillList(body.querySelector(".file-grid.file-user"), fileCards(added, editable));
   fillGrouped(body, data, "fichier");
 }
 

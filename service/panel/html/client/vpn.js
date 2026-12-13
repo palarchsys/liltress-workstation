@@ -178,7 +178,7 @@ function fillPlaceholders(body) {
   }
 }
 
-function renderProfiles(body) {
+function renderProfiles(body, focus) {
   const list = body.querySelector("#vpn-list");
   if (!list) {
     return;
@@ -206,10 +206,19 @@ function renderProfiles(body) {
     link.append(title, kind);
     list.append(link);
   }
-  const chosen = profiles.some((item) => item.name === previous) ? previous : profiles[0].name;
+  let chosen = profiles[0].name;
+  if (previous && profiles.some((item) => item.name === previous)) {
+    chosen = previous;
+  }
+  if (focus && profiles.some((item) => item.name === focus)) {
+    chosen = focus;
+  }
   const link = list.querySelector(`a[data-name="${chosen}"]`);
   if (link) {
     link.setAttribute("aria-current", "true");
+    if (focus && link.dataset.name === focus) {
+      link.scrollIntoView({ block: "nearest" });
+    }
   }
   const profile = profiles.find((item) => item.name === chosen);
   if (profile) {
@@ -219,13 +228,14 @@ function renderProfiles(body) {
 
 async function timed(path, init) {
   const started = performance.now();
-  const response = await fetch(path, init);
+  // A stored list would keep hiding a profile that was just imported.
+  const response = await fetch(path, { ...init, cache: "no-store" });
   const elapsed = Math.round(performance.now() - started);
   console.info(`vpn ${path} ${elapsed}ms`);
   return response;
 }
 
-async function reloadProfiles(body) {
+async function reloadProfiles(body, focus) {
   const response = await timed("/api/vpn");
   if (!response.ok) {
     notify(body, "Lecture indisponible.");
@@ -252,7 +262,7 @@ async function reloadProfiles(body) {
     }
   }
   renderNetwork(body);
-  renderProfiles(body);
+  renderProfiles(body, focus);
 }
 
 async function runOp(body, op) {
@@ -315,7 +325,7 @@ async function addProfile(body, form) {
     noteAction("Résultat", data.text || "L'archive est importée.");
     form.name.value = "";
     form.archive.value = "";
-    await reloadProfiles(body);
+    await reloadProfiles(body, name);
   } catch {
     noteAction("Résultat", "Enregistrement indisponible.");
   } finally {
@@ -380,7 +390,9 @@ function onSubmit(event) {
   if (!(form instanceof HTMLFormElement) || form.id !== "vpn-add") {
     return;
   }
+  // This form creates a profile. The router must not reload the page over that result.
   event.preventDefault();
+  event.stopImmediatePropagation();
   addProfile(document.body, form);
 }
 

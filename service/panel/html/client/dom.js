@@ -38,13 +38,16 @@ function liveSwitch(path, on, word) {
   return `<label class="switch-label"><input class="switch" type="checkbox" switch${switchRole()}${checked} aria-checked="${on}" aria-label="${path} ${word}"></label>`;
 }
 
-export function rootCard(item, icon, live) {
+export function rootCard(item, icon, live, fixed) {
   const state = item.on ? " on" : "";
   const word = item.on ? "activé" : "désactivé";
   const path = esc(item.path);
-  const control = live
-    ? liveSwitch(path, item.on, word)
-    : `<span class="switch${state}" role="switch" aria-checked="${item.on}" aria-label="${path} ${word}"></span>`;
+  let control = "";
+  if (!fixed) {
+    control = live
+      ? liveSwitch(path, item.on, word)
+      : `<span class="switch${state}" role="switch" aria-checked="${item.on}" aria-label="${path} ${word}"></span>`;
+  }
   const remove = item.user ? `<button class="trash" type="button" aria-label="Retirer ${path}">${TRASH}</button>` : "";
   return `<article class="root"><p class="root-line">${icon}<span class="root-path">${path}</span>${remove}${control}</p></article>`;
 }

@@ -338,6 +338,8 @@ function sendVpnList(req, res) {
         sendError(res, 400);
         return;
       }
+      // The list changes after import. A stored response would keep the previous page.
+      res.set("Cache-Control", "no-store");
       res.json({ profiles: page.profiles, status: page.status, state: parseVpnStatus(page.status) });
     })
     .catch(() => sendError(res, 400));
