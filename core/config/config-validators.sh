@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/config/config-validators.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -101,8 +101,12 @@ emit_config() {
     if [[ ${#CONFIG_ERRORS[@]} -eq 0 ]]; then
         return 0
     fi
+    # The install frame already prints the result. A raw error would break that frame.
+    if [[ "${CHECK_TREE:-}" == "1" ]]; then
+        return 1
+    fi
     for e in "${CONFIG_ERRORS[@]}"; do
-        printf "$(get_text configure.error "${e}")" >&2
+        printf '%s\n' "$(get_text configure.error "${e}")" >&2
     done
     return 1
 }
