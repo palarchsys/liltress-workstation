@@ -611,6 +611,9 @@ duración de bloqueo no válido
 [configure.effective-permitrootlogin-expected-no]
 PermitRootLogin efectivo: {1}. Esperado: no.
 
+[configure.alert-mail.title]
+Correo de alerta
+
 [configure.enable-the-alerts-by-emails-y-n]
 Activar los alertas por e-mails (Y/N).
 

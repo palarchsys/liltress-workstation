@@ -70,6 +70,9 @@ mail_pin() {
     local pin="$1"
     local root
     root="$(get_panel_root)"
+    # sudo clears the caller environment. The secret file is read only when this is set.
+    INSTALL_DIRECTORY="${root}"
+    export INSTALL_DIRECTORY
     # shellcheck disable=SC1091
     source "${root}/core/boot/lib.sh"
     # shellcheck disable=SC1091
@@ -100,12 +103,12 @@ reset_pin() {
         return 2
     fi
     pin="$(make_pin)"
+    mail_pin "${pin}"
     store_pin "${pin}"
     now="$(date +%s)"
     umask 077
     printf '%s\n' "${now}" >"$(pin_stamp)"
     chmod 600 "$(pin_stamp)"
-    mail_pin "${pin}"
 }
 
 check_pin() {

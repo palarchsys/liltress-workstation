@@ -316,9 +316,101 @@ ${detail}"
         "${WATCHDOG_MAIL}"
 }
 
-# The trial uses the alert template. Alerts off leaves no message.
+# One stamp means the configuration test already left. Installation does not send it again.
+mail_test_stamp_path() {
+    local root="${INSTALL_DIRECTORY:-${CONFIG_BASE_DIRECTORY:-}}"
+    printf '%s\n' "${root}/config/mail-test.sent"
+}
+
+mail_test_was_sent() {
+    local stamp=""
+    stamp="$(mail_test_stamp_path)"
+    [[ -n "${stamp}" && -f "${stamp}" ]]
+}
+
+mark_mail_test_sent() {
+    local dest=""
+    dest="$(mail_test_stamp_path)"
+    [[ -n "${dest}" ]] || return 1
+    install -d -m 700 "$(dirname -- "${dest}")"
+    umask 077
+    date -Iseconds >"${dest}"
+    chmod 600 "${dest}"
+}
+
+# The same fields feed the configuration trial and the installation trial.
+fill_install_test_mail() {
+    local mail_host="" mail_date=""
+    mail_host="$(hostname -s 2>/dev/null || hostname)"
+    mail_date="$(date '+%Y-%m-%d %H:%M:%S')"
+    TITLE="$(get_text mail.install.test.title)"
+    MODULE_NAME="${TITLE}"
+    HOSTNAME="${mail_host}"
+    DATE="${mail_date}"
+    MAIL_SUBTITLE="${PROJECT_NAME} • ${mail_host} • ${mail_date}"
+    MAIL_FOOTER="${PROJECT_NAME}"
+    MAIL_BLOCK_SERVICES="$(get_text mail.install.test.block)"
+    MAIL_SERVICES="$(get_text mail.install.test.body)"
+    CONTENT="${MAIL_SERVICES}"
+    MAIL_FILES=""
+    MAIL_ACTIONS=""
+    MAIL_IGNORE=""
+    MAIL_TEMPLATE_FILE="${INSTALL_DIRECTORY}/service/cron/watchdogs/mail-alert.html"
+    export TITLE MODULE_NAME PROJECT_NAME WATCHDOG_MAIL HOSTNAME DATE
+    export MAIL_SUBTITLE MAIL_FOOTER MAIL_BLOCK_SERVICES MAIL_SERVICES CONTENT
+    export MAIL_FILES MAIL_ACTIONS MAIL_IGNORE MAIL_TEMPLATE_FILE
+}
+
+render_filled_test_mail() {
+    [[ -f "${MAIL_TEMPLATE_FILE}" ]] || return 1
+    MAIL_CONTENT="$(render_mail "${MAIL_TEMPLATE_FILE}")" || return 1
+    export MAIL_CONTENT
+}
+
+ensure_swaks() {
+    command -v swaks >/dev/null 2>&1 && return 0
+    [[ "${EUID}" -eq 0 ]] || return 1
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq swaks >/dev/null
+}
+
+# The configuration trial uses the installation message, sent straight to the relay.
+send_config_test_mail() {
+    local body="" host="" port="" subject="" out="" text=""
+    fill_install_test_mail
+    render_filled_test_mail || return 1
+    ensure_swaks || return 1
+    host="${POSTFIX_MAIL_SMTP%:*}"
+    port="${POSTFIX_MAIL_SMTP##*:}"
+    subject="${PROJECT_NAME} - ${HOSTNAME} - ${TITLE}"
+    body="$(mktemp)"
+    printf '%s\n' "${MAIL_CONTENT}" >"${body}"
+    out="$(mktemp)"
+    if swaks --to "${WATCHDOG_MAIL}" --from "${POSTFIX_MAIL_ADDRESS}" \
+        --server "${host}" --port "${port}" \
+        --auth LOGIN \
+        --auth-user "${POSTFIX_SMTP_LOGIN}" \
+        --auth-password "${POSTFIX_MAIL_PASSWORD}" \
+        --tls --timeout 25 \
+        --header "Subject: ${subject}" \
+        --header "Content-Type: text/html; charset=UTF-8" \
+        --body @"${body}" >"${out}" 2>&1; then
+        rm -f "${body}" "${out}"
+        mark_mail_test_sent
+        return 0
+    fi
+    text="$(cat "${out}")"
+    text="${text//${POSTFIX_MAIL_PASSWORD}/$(get_text mail.redacted)}"
+    printf '%s\n' "${text}" | tail -n 12 >&2
+    rm -f "${body}" "${out}"
+    return 1
+}
+
+# The trial uses the alert template. A stamp from configuration skips the second send.
 send_install_test_mail() {
-    local mail_host mail_date
+    if mail_test_was_sent; then
+        log_info "${INSTALL_WATCHER}" "log.mail-test-already-sent"
+        return 0
+    fi
     if [[ "${MAIL_ALERTS:-0}" != "1" ]]; then
         log_info "${INSTALL_WATCHER}" "log.alerts-e-mail-off-no-message-of-end-not-is-sent"
         return 0
@@ -327,29 +419,18 @@ send_install_test_mail() {
         log_error "${INSTALL_WATCHER}" "log.g-watchdog-mail-is-empty-l-e-mail-of-end-of-inst"
     fi
     log_info "${INSTALL_WATCHER}" "log.send-of-the-e-mail-of-test-to" "${WATCHDOG_MAIL}"
-    mail_host="$(hostname -s 2>/dev/null || hostname)"
-    mail_date="$(date '+%Y-%m-%d %H:%M:%S')"
-    export TITLE="$(get_text mail.install.test.title)"
-    export MODULE_NAME="${TITLE}"
-    export PROJECT_NAME
-    export WATCHDOG_MAIL
-    export HOSTNAME="${mail_host}"
-    export DATE="${mail_date}"
-    export MAIL_SUBTITLE="${PROJECT_NAME} • ${mail_host} • ${mail_date}"
-    export MAIL_FOOTER="${PROJECT_NAME}"
-    export MAIL_BLOCK_SERVICES="$(get_text mail.install.test.block)"
-    export MAIL_SERVICES="$(get_text mail.install.test.body)"
-    export CONTENT="${MAIL_SERVICES}"
-    export MAIL_FILES=""
-    export MAIL_ACTIONS=""
-    export MAIL_IGNORE=""
-    export MAIL_TEMPLATE_FILE="${INSTALL_DIRECTORY}/service/cron/watchdogs/mail-alert.html"
+    fill_install_test_mail
     if ! bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/send.sh"; then
         log_error "${INSTALL_WATCHER}" "log.l-e-mail-of-test-toward-was-not-accepted-by-post" "${WATCHDOG_MAIL}"
     fi
+    mark_mail_test_sent
 }
 
 ask_install_test_mail() {
+    if mail_test_was_sent; then
+        log_success "${INSTALL_WATCHER}" "log.mail-test-already-sent"
+        return 0
+    fi
     send_install_test_mail
     [[ "${MAIL_ALERTS:-0}" == "1" ]] || return 0
     ask_yes "$(get_text install.mail-test-received)" || log_error "${INSTALL_WATCHER}" "install.stopped"

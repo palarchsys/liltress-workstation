@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/log.txt
-# Updated at : 2026-12-10
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -604,6 +604,9 @@ Installation
 
 [mail.install.test.body]
 L'envoi du courrier s'est bien déroulé.
+
+[log.mail-test-already-sent]
+Le message de test a déjà été envoyé pendant la configuration.
 
 [log.base-already-present]
 La base existe déjà. Elle n'est pas reconstruite.

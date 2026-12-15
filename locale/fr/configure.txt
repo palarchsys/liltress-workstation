@@ -614,6 +614,9 @@ PermitRootLogin effectif : {1}. Attendu : no.
 [configure.enable-the-alerts-by-emails-y-n]
 Activer les alertes par e-mails (Y/N).
 
+[configure.alert-mail.title]
+Courrier d'alerte
+
 [configure.enter-the-address-email-of-the-account-smtp]
 Indiquez l'adresse e-mail du compte SMTP.
 

@@ -96,32 +96,6 @@ prompt() {
     log_error "${INSTALL_WATCHER}" "configure.three-attempts-without-an-accepted-answer-exampl" "${field_label}" "${field_example}"
 }
 
-check_smtp_probe() {
-    local out="" rc=0 safe=""
-    if ! command -v swaks >/dev/null 2>&1; then
-        log_info "${INSTALL_WATCHER}" "configure.installation-of-swaks-for-the-attempt-of-send"
-        run_silent_apt "${INSTALL_WATCHER}" "install -y swaks" "configure.script.error.5"
-    fi
-    out="$(swaks \
-        --to "${POSTFIX_MAIL_ADDRESS}" \
-        --from "${POSTFIX_MAIL_ADDRESS}" \
-        --server "${POSTFIX_MAIL_SMTP}" \
-        --auth LOGIN \
-        --auth-user "${POSTFIX_SMTP_LOGIN}" \
-        --auth-password "${POSTFIX_MAIL_PASSWORD}" \
-        --tls \
-        --timeout 25 \
-        2>&1)" || rc=$?
-    safe="${out//${POSTFIX_MAIL_PASSWORD}/$(get_text mail.redacted)}"
-    if [[ "${rc}" -eq 0 ]] && printf '%s\n' "${safe}" | grep -qE '(^|[^0-9])250([^0-9]|$)'; then
-        return 0
-    fi
-    echo ""
-    log_warn "${INSTALL_WATCHER}" "configure.the-data-email-are-not-good"
-    printf '%s\n' "${safe}" | tail -n 12 >&2
-    return 1
-}
-
 ask_smtp_values() {
     clear_mail
     ask_smtp_host
@@ -129,14 +103,13 @@ ask_smtp_values() {
     ask_smtp_secret
     ask_smtp_from
     WATCHDOG_MAIL="${POSTFIX_MAIL_ADDRESS}"
-    log_info "${INSTALL_WATCHER}" "configure.attempt-of-send-swaks-checks-server-login-passwo"
-    if check_smtp_probe; then
-        MAIL_ALERTS=1
+    MAIL_ALERTS=1
+    if send_config_test_mail; then
         log_success "${INSTALL_WATCHER}" "configure.attempt-of-send-accepted"
         return 0
     fi
     clear_mail
-    log_info "${INSTALL_WATCHER}" "configure.return-to-the-choice-of-the-alerts"
+    log_warn "${INSTALL_WATCHER}" "configure.the-data-email-are-not-good"
     return 1
 }
 
@@ -152,6 +125,7 @@ workstation_configure_run_01_check() {
     source "${DIR_SCRIPT}/script/config/common.sh"
     # shellcheck disable=SC1091
     source "${DIR_SCRIPT}/core/boot/lib.sh"
+    source_core mail/mail.sh
 
 }
 
@@ -220,29 +194,11 @@ workstation_configure_run_04_load() {
 }
 
 workstation_configure_run_06_get() {
-    set_step_visible "$(get_text configure.enable-the-alerts-by-emails-y-n)"
-    begin_step_tree "$(get_text configure.enable-the-alerts-by-emails-y-n)"
-    log_info "${INSTALL_WATCHER}" "configure.enable-the-alerts-by-emails-y-n"
-    mail_choice=""
-    while true; do
-        ask_line "$(get_text configure.enable-the-alerts-by-emails-y-n)" mail_choice || log_error "${INSTALL_WATCHER}" "configure.input-interrupted"
-        case "${mail_choice}" in
-            Y | y)
-                if ask_smtp_values; then
-                    break
-                fi
-                ;;
-            N | n | non)
-                log_info "${INSTALL_WATCHER}" "configure.cutoff-of-the-alerts-email"
-                clear_mail
-                MAIL_ALERTS=0
-                log_success "${INSTALL_WATCHER}" "configure.alerts-email-off-the-checks-will-start-without-s-2"
-                break
-                ;;
-            *)
-                log_warn "${INSTALL_WATCHER}" "log.answer-y-or-n"
-                ;;
-        esac
+    set_step_visible "$(get_text configure.alert-mail.title)"
+    begin_step_tree "$(get_text configure.alert-mail.title)"
+    MAIL_ALERTS=1
+    while ! ask_smtp_values; do
+        true
     done
     finish_step_tree
 

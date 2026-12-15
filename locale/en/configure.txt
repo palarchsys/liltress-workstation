@@ -611,6 +611,9 @@ duration of block invalid
 [configure.effective-permitrootlogin-expected-no]
 effective PermitRootLogin: {1}. Expected: no.
 
+[configure.alert-mail.title]
+Alert mail
+
 [configure.enable-the-alerts-by-emails-y-n]
 Enable the alerts by e-mails (Y/N).
 

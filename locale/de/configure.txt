@@ -611,6 +611,9 @@ Dauer von Sperre ungültig
 [configure.effective-permitrootlogin-expected-no]
 PermitRootLogin wirksam: {1}. Erwartet: no.
 
+[configure.alert-mail.title]
+Alarmpost
+
 [configure.enable-the-alerts-by-emails-y-n]
 Aktivieren die Alarme durch e-mails (Y/N).
 
