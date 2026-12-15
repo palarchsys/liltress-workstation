@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/configure.txt
-# Updated at : 2026-11-25
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1030,6 +1030,12 @@ Geheimnisse.conf: Syntax Shell ungültig. Beispiel:./liltress konfiguriert
 
 [configure.ubuntu-pro-accepted]
 Ubuntu-Pro-Token akzeptiert
+
+[configure.tailscale-accepted]
+Tailscale-Schlüssel akzeptiert
+
+[configure.ssh-port-accepted]
+SSH-Port akzeptiert
 
 [configure.ubuntu-pro-token-url]
 Jeton : https://ubuntu.com/pro/dashboard

@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/configure.txt
-# Updated at : 2026-11-25
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1030,6 +1030,12 @@ secretos.conf: sintaxis shell no válido. ejemplo:./liltress configura
 
 [configure.ubuntu-pro-accepted]
 Token de Ubuntu Pro aceptado
+
+[configure.tailscale-accepted]
+Clave Tailscale aceptada
+
+[configure.ssh-port-accepted]
+Puerto SSH aceptado
 
 [configure.ubuntu-pro-token-url]
 Jeton : https://ubuntu.com/pro/dashboard

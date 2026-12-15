@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/configure.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -314,10 +314,11 @@ workstation_configure_run_05_prompt() {
         "" \
         tailscale \
         "$(get_text configure.hint.tailscale)"
-    log_success "${INSTALL_WATCHER}" "configure.ubuntu-pro-accepted"
+    log_success "${INSTALL_WATCHER}" "configure.tailscale-accepted"
     prompt SSH_USER "$(get_text configure.field.ssh-user)" "drawbridge" "${SSH_USER:-drawbridge}" user "$(get_text configure.hint.ssh-user)"
     prompt SSH_GROUP "$(get_text configure.field.ssh-group)" "drawbridge" "${SSH_GROUP:-drawbridge}" user "$(get_text configure.hint.ssh-group)"
     prompt SSH_PORT "$(get_text configure.field.ssh-port)" "2501" "${SSH_PORT:-2501}" ssh_port "$(get_text configure.hint.ssh-port)"
+    log_success "${INSTALL_WATCHER}" "configure.ssh-port-accepted"
     finish_step_tree
 
 }
