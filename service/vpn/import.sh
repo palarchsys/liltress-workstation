@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/import.sh
-# Updated at : 2026-12-12
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1233,20 +1233,6 @@ check_vpn_zip_file() {
     esac
     sig="$(od -An -tx1 -N 4 -- "${src}" 2>/dev/null | tr -d ' \n')"
     [[ "${sig}" == 504b0304 || "${sig}" == 504b0506 || "${sig}" == 504b0708 ]]
-}
-
-copy_vpn_one_file() {
-    local src="$1" dest="$2" base
-    base="$(basename -- "${src}")"
-    if [[ -L "${src}" || ! -f "${src}" ]]; then
-        VPN_IMPORT_FAULT=$'notfile\t'"${base}"
-        return 1
-    fi
-    if check_vpn_zip_file "${src}"; then
-        VPN_IMPORT_FAULT=$'zipfile\t'"${base}"
-        return 1
-    fi
-    copy_vpn_named_file "${src}" "${dest}" "config.conf"
 }
 
 # A zip is expanded in a private directory. A folder or a bare file is refused.

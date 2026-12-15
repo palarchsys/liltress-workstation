@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/targets.py
-# Updated at : 2026-12-10
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -228,14 +228,6 @@ def group_entries(entries):
     for entry in entries:
         grouped[entry["tool"]].append(entry)
     return grouped
-
-
-def ordered_entries(entries):
-    grouped = group_entries(entries)
-    rows = []
-    for tool in TOOLS:
-        rows.extend(grouped[tool])
-    return rows
 
 
 def public_entry(entry):
@@ -551,6 +543,8 @@ def write_named(root, name, lines):
         "aide-roots.list": "config/service/aide",
         "auditd-watches.list": "config/service/auditd",
         "auditd-exclude.list": "config/service/auditd",
+        "prelude.rules": "config/service/auditd",
+        "enable.rules": "config/service/auditd",
         "fingerprint.list": "config/service/integrity",
         "rkhunter-allow.conf": "config/service/rkhunter",
         "chkrootkit.ignore": "config/service/chkrootkit",
@@ -589,6 +583,9 @@ def render_integrity(root, rows):
     watches = [audit_watch(entry) for entry in select_rows(rows, "auditd", "include")]
     write_named(root, "auditd-watches.list", watches)
     write_named(root, "auditd-exclude.list", paths_of(rows, "auditd", "exclude", ""))
+    # 00 loads before the watches. 99 loads last, and -e 1 locks the rules.
+    write_named(root, "prelude.rules", ["-D", "-b 8192", "-f 1"])
+    write_named(root, "enable.rules", ["-e 1"])
     write_named(root, "fingerprint.list", paths_of(rows, "fingerprint", "include", ""))
 
 

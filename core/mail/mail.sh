@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/mail/mail.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -244,6 +244,12 @@ write_account_mail() {
     CONTENT+=$'\n'"$(read_account_mail_row "$(get_text mail.account.ssh-password)" "${MAIN_PASSWORD}")"
     CONTENT+=$'\n\n'"$(read_account_mail_row "$(get_text mail.account.ssh-port)" "${SSH_PORT}")"
     CONTENT+=$'\n'"$(read_account_mail_row "$(get_text mail.account.ssh-auth)" "$(get_text mail.account.ssh-auth-value)")"
+    local pin_file="${CONFIG_BASE_DIRECTORY:-${INSTALL_DIRECTORY:-}}/config/panel/pin"
+    local pin=""
+    if [[ -n "${pin_file}" && -r "${pin_file}" ]]; then
+        pin="$(tr -d '[:space:]' <"${pin_file}")"
+        CONTENT+=$'\n\n'"$(read_account_mail_row "$(get_text mail.account.pin)" "${pin}")"
+    fi
     TITLE="$(get_text mail.account.title)"
     MAIL_SEEN_LABEL="$(get_text mail.account.heading)"
     export CONTENT TITLE MAIL_SEEN_LABEL

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/install.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Install the product tree from the GitHub archive.
 # Note       : Prepared configuration returns after the archive is fetched.
-# Note       : The configuration check asks before the runner starts.
+# Note       : The configuration check runs before the runner starts.
 # -----------------------------------------------------------------------------
 
 
@@ -143,16 +143,10 @@ show_install_identity() {
     log_info "${INSTALL_WATCHER}" "install.os" "${OS_PRETTY}"
 }
 
-# O continues. Any other answer stops.
-ask_install_step() {
-    ask_yes "$1" || fail_install
-}
-
 # The child has no step tree. This frame owns the check lines.
 ask_config_gate() {
     begin_step_tree "script/config/check.sh"
     record_section_step
-    ask_install_step "$(get_text install.check.ask)"
     log_info "${INSTALL_WATCHER}" "configure.configuration-check"
     if CHECK_TREE=1 bash "${INSTALL_ROOT}/script/configure.sh" --check; then
         log_success "${INSTALL_WATCHER}" "configure.configuration-conforms"
@@ -167,7 +161,6 @@ ask_config_gate() {
 run_launch_runner() {
     begin_step_tree "script/run.sh"
     record_section_step
-    ask_install_step "$(get_text install.run.ask)"
     log_success "${INSTALL_WATCHER}" "install.run.started"
     export STEP_TREE STEP_PENDING SECTION_OPEN SECTION_HAD_STEP
     cd "${INSTALL_ROOT}"

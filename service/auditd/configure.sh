@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/auditd/configure.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-14
 # Creator    : palarchsys
 # =============================================================================
 
@@ -73,9 +73,17 @@ write_audit_list() {
     done <"${file}"
 }
 
+write_audit_copy() {
+    local name="$1"
+    local rules="$2"
+    local file=""
+    file="$(read_audit_fragment "${name}")" || log_error "${INSTALL_WATCHER}" "configure.auditd.error"
+    grep -v '^#' "${file}" >"${rules}"
+}
+
 write_audit_prelude() {
     local rules="/etc/audit/rules.d/00-liltress-workstation.rules"
-    grep -v '^#' "$(locate_config_file service/auditd/prelude.rules)" >"${rules}"
+    write_audit_copy prelude.rules "${rules}"
     add_audit_never "${rules}"
 }
 
@@ -102,7 +110,7 @@ write_audit_prelude
     done
     grep -v '^#' "$(locate_config_file service/auditd/tail.rules)"
 } >/etc/audit/rules.d/50-liltress-workstation.rules
-grep -v '^#' "$(locate_config_file service/auditd/enable.rules)" >/etc/audit/rules.d/99-liltress-workstation.rules
+write_audit_copy enable.rules /etc/audit/rules.d/99-liltress-workstation.rules
 chmod 640 /etc/audit/rules.d/00-liltress-workstation.rules \
     /etc/audit/rules.d/50-liltress-workstation.rules \
     /etc/audit/rules.d/99-liltress-workstation.rules

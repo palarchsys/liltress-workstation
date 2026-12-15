@@ -1,42 +1,67 @@
-<div align="center">
+<div align="right">
 
-# 🛡️ Liltress Workstation 🛡️
-
-![Ubuntu 26.04 or newer](https://img.shields.io/badge/Ubuntu-26.04%2B-E95420?logo=ubuntu&logoColor=white)
-![Workstation](https://img.shields.io/badge/profile-workstation-1f6feb)
-![Unbound](https://img.shields.io/badge/DNS-Unbound-0055A4)
-![UFW](https://img.shields.io/badge/firewall-UFW-0055A4)
-![Security checks](https://img.shields.io/badge/checks-AIDE%20%C2%B7%20ClamAV%20%C2%B7%20Lynis-2ea44f)
-
-Liltress Workstation prepares an Ubuntu 26.04 or newer workstation.<br/>
-It installs the local DNS resolver, the firewall, and the security checks.
+[![English](https://img.shields.io/badge/🇬🇧_English-1f6feb?style=for-the-badge)](README.md)
+[![Français](https://img.shields.io/badge/🇫🇷_Français-555555?style=for-the-badge)](doc/readme.fr.md)
+[![Deutsch](https://img.shields.io/badge/🇩🇪_Deutsch-555555?style=for-the-badge)](doc/readme.de.md)
+[![Español](https://img.shields.io/badge/🇪🇸_Español-555555?style=for-the-badge)](doc/readme.es.md)
 
 </div>
+
+<br/>
+<br/>
+
+<div align="center">
+
+# Liltress Workstation
+
+![Ubuntu 26.04 or newer](https://img.shields.io/badge/Ubuntu-26.04%2B-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)
+![Unbound](https://img.shields.io/badge/DNS-Unbound-0055A4?style=for-the-badge)
+![UFW](https://img.shields.io/badge/firewall-UFW-0055A4?style=for-the-badge)
+![Tailscale](https://img.shields.io/badge/network-Tailscale-0055A4?style=for-the-badge)
+![Crowdsec](https://img.shields.io/badge/ids-Crowdsec-0055A4?style=for-the-badge)
+![Fail2Ban](https://img.shields.io/badge/ban-Fail2Ban-0055A4?style=for-the-badge)
+![AIDE](https://img.shields.io/badge/integrity-AIDE-2ea44f?style=for-the-badge)
+![ClamAV](https://img.shields.io/badge/antivirus-ClamAV-2ea44f?style=for-the-badge)
+![Lynis](https://img.shields.io/badge/audit-Lynis-2ea44f?style=for-the-badge)
+![RKHunter](https://img.shields.io/badge/rootkit-RKHunter-2ea44f?style=for-the-badge)
+![AuditD](https://img.shields.io/badge/watch-AuditD-2ea44f?style=for-the-badge)
+![CKRootkit](https://img.shields.io/badge/check-CKRootkit-2ea44f?style=for-the-badge)
+
+Liltress Workstation prepares an Ubuntu 26.04 or newer workstation.<br/>
+Hardening and installation of the security services.<br/>
+
+</div>
+
+<br/>
+
+## 📋 Minimum prerequisites
+
+Before you start, make sure you have the following.
+
+<table>
+<tr><td><strong>Ubuntu</strong></td><td>26.04+</td><td>This distribution only</td></tr>
+<tr><td><strong>Ubuntu Pro</strong></td><td>One token</td><td>For Livepatch</td></tr>
+<tr><td><strong>Tailscale</strong></td><td>One token</td><td>For the Tailnet</td></tr>
+<tr><td><strong>Email</strong></td><td>SMTP access</td><td>To send the alerts</td></tr>
+</table>
+
+
+## 📋 Installation
 
 ```bash
 sudo apt-get install -y ca-certificates curl git swaks >/dev/null 2>&1
 curl -fsSL https://raw.githubusercontent.com/palarchsys/liltress-workstation/main/script/install.sh | sudo bash
 ```
 
-`install.sh` asks `[O/N]` on the terminal.<br/>
-`O` replaces the installed tree with the fetched branch.<br/>
-`O` runs `script/run.sh` when `script/configure.sh --check` succeeds.<br/>
-Any other answer stops.<br/>
-A failed check runs `script/configure.sh`.
+<br/>
 
-## Documentation
+---
 
-<div align="center">
+<br/>
+<br/>
 
-Click a flag to open all the information.
+<div align="right">
 
-<table align="center">
-  <tr>
-    <td align="center"><a href="doc/en/README.md"><img src="doc/flags/en.svg" alt="English"></a><br/>English</td>
-    <td align="center"><a href="doc/fr/README.md"><img src="doc/flags/fr.svg" alt="Français"></a><br/>Français</td>
-    <td align="center"><a href="doc/de/README.md"><img src="doc/flags/de.svg" alt="Deutsch"></a><br/>Deutsch</td>
-    <td align="center"><a href="doc/es/README.md"><img src="doc/flags/es.svg" alt="Español"></a><br/>Español</td>
-  </tr>
-</table>
+[![Open the full documentation](https://img.shields.io/badge/%F0%9F%93%9A-Open_the_full_documentation-1f6feb?style=for-the-badge)](doc/config.en.md)
 
 </div>

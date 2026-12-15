@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/decide.py
-# Updated at : 2026-12-10
+# Updated at : 2026-12-14
 # Creator    : palarchsys
 # =============================================================================
 
@@ -126,12 +126,21 @@ def tool_of(name):
     return ""
 
 
+def expand_exclude(line, source):
+    if source.name != "alert-exclude.list" or len(source.parents) < 4:
+        return line
+    base = str(source.parents[3])
+    return line.replace("__HF_BASE__", base).replace("__BASE__", base)
+
+
 def excludes_of(spec):
     paths, ips, scenarios = [], [], []
     for chunk in (spec or "").split(":"):
         if not chunk:
             continue
-        for line in load_lines(Path(chunk)):
+        source = Path(chunk)
+        for line in load_lines(source):
+            line = expand_exclude(line, source)
             if line.startswith("ip:"):
                 ips.append(line[3:].strip())
             elif line.startswith("scenario:"):

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/installer.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,23 +11,47 @@
 # -----------------------------------------------------------------------------
 
 
-# A free answer stays visible. The line matches the yes question.
+# The spine stays. The question uses the same blue as an info mark.
+prompt_gap() {
+    if [[ "${STEP_TREE:-0}" == "1" ]]; then
+        printf '%s│\n' "$(render_step_bar)" >&2
+        return 0
+    fi
+    printf '\n' >&2
+}
+
+show_ask_prompt() {
+    local label="$1"
+    if [[ "${STEP_TREE:-0}" == "1" ]]; then
+        render_step_branch
+        prompt_gap
+        printf '%s├── \e[34m? %s : ' "$(render_step_bar)" "$(shorten_text "${label}" 60)" >&2
+        return 0
+    fi
+    printf '\n         \e[34m%s : ' "${label}" >&2
+}
+
+finish_ask_prompt() {
+    printf '\e[0m' >&2
+    prompt_gap
+}
+
 # __answer stays local. The caller's name is the one printf -v writes.
 ask_line() {
     local label="$1"
     local __var="$2"
     local __answer=""
-    if [[ "${STEP_TREE:-0}" == "1" ]]; then
-        render_step_branch
-        printf '%s├── \e[34m?\e[0m %s : ' "$(render_step_bar)" "$(shorten_text "${label}" 60)" >&2
-    else
-        printf '\n         \e[34m%s\e[0m : ' "${label}" >&2
-    fi
+    show_ask_prompt "${label}"
     if [[ ! -r /dev/tty ]]; then
+        printf '\e[0m' >&2
         log_info "${INSTALL_WATCHER:-BASH}" "install.no-terminal"
         return 1
     fi
-    IFS= read -r __answer </dev/tty || return 1
+    if ! IFS= read -r __answer </dev/tty; then
+        printf '\e[0m' >&2
+        return 1
+    fi
+    finish_ask_prompt
     printf -v "${__var}" '%s' "${__answer}"
 }
 
@@ -49,17 +73,14 @@ ask_yes() {
 ask_yes_line() {
     local label="$1"
     local answer=""
-    if [[ "${STEP_TREE:-0}" == "1" ]]; then
-        render_step_branch
-        printf '%s├── \e[34m?\e[0m %s : ' "$(render_step_bar)" "$(shorten_text "${label}" 60)" >&2
-    else
-        printf '\n         \e[34m%s\e[0m : ' "${label}" >&2
-    fi
+    show_ask_prompt "${label}"
     if [[ ! -r /dev/tty ]]; then
+        printf '\e[0m' >&2
         log_info "${INSTALL_WATCHER:-BASH}" "install.no-terminal"
         return 1
     fi
     IFS= read -r answer </dev/tty || answer=""
+    finish_ask_prompt
     case "${answer}" in
         O | o) return 0 ;;
     esac
@@ -76,12 +97,14 @@ ask_yes_box() {
     fi
     printf '\n' >&2
     show_title_box "${title}"
-    printf '\n         \e[34m%*s\e[0m : ' "${width}" "${label}" >&2
+    printf '\n         \e[34m%*s : ' "${width}" "${label}" >&2
     if [[ ! -r /dev/tty ]]; then
+        printf '\e[0m' >&2
         log_info "${INSTALL_WATCHER:-BASH}" "install.no-terminal"
         return 1
     fi
     IFS= read -r answer </dev/tty || answer=""
+    finish_ask_prompt
     case "${answer}" in
         O | o) return 0 ;;
     esac

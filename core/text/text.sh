@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/text/text.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -261,44 +261,6 @@ get_text() {
         return 0
     fi
     apply_text "${text}" "$@"
-}
-
-# The caller owns found. A later block with the same key replaces it.
-read_text_key_file() {
-    local file="$1" key="$2"
-    local line="" current="" value=""
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        if [[ "${line}" =~ ^\[([a-z][a-z0-9-]*(\.[a-z0-9-]+)+|LABEL_[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)\]$ ]]; then
-            if [[ "${current}" == "${key}" ]]; then
-                strip_text_newlines "${value}"
-                found="${stripped}"
-            fi
-            current="${BASH_REMATCH[1]}"
-            value=""
-            continue
-        fi
-        if [[ -n "${current}" ]]; then
-            value+="${line}"$'\n'
-        fi
-    done <"${file}"
-    if [[ "${current}" == "${key}" ]]; then
-        strip_text_newlines "${value}"
-        found="${stripped}"
-    fi
-}
-
-read_text_record() {
-    local lang="$1" key="$2"
-    local -a directories=()
-    local directory="" file="" found=""
-    collect_text_directories "${lang}" directories
-    for directory in "${directories[@]}"; do
-        for file in "${directory}"/*.txt; do
-            [[ -f "${file}" ]] || continue
-            read_text_key_file "${file}" "${key}"
-        done
-    done
-    printf '%s' "${found}"
 }
 
 # A missing language in the main file can live in the sibling file.

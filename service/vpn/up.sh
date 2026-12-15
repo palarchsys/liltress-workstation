@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/up.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -153,24 +153,6 @@ check_vpn_handshake() {
     return 0
 }
 
-# Poll the greeting until it succeeds or the clock runs out.
-wait_vpn_handshake() {
-    local name="$1" deadline state
-    deadline=$((SECONDS + VPN_HANDSHAKE_TIMEOUT))
-    while ((SECONDS <= deadline)); do
-        state=0
-        check_vpn_handshake "${name}" || state=$?
-        if ((state == 0)); then
-            return 0
-        fi
-        if ((state == 2)); then
-            return 1
-        fi
-        sleep 1
-    done
-    return 1
-}
-
 # The interface exists and the greeting is healthy.
 check_vpn_tunnel() {
     local name="$1" iface proto
@@ -201,15 +183,6 @@ wait_vpn_iface() {
         sleep 1
     done
     return 1
-}
-
-# Close the network around one profile.
-arm_vpn_closed() {
-    local name="$1"
-    apply_vpn_nft "${name}" 0
-    clear_vpn_conntrack "${name}"
-    apply_vpn_bypass_routes
-    apply_vpn_endpoint_routes "${name}"
 }
 
 # Let the probe reach its endpoint on the current table.
@@ -355,57 +328,6 @@ clear_vpn_probe_iface() {
     if declare -F set_vpn_nm_unmanaged >/dev/null 2>&1; then
         set_vpn_nm_unmanaged "${iface}"
     fi
-}
-
-# Open routes and the packet filter before the probe.
-begin_vpn_probe_link() {
-    local name="$1" active="$2"
-    add_vpn_probe_routes "${name}" || return 1
-    if ! apply_vpn_nft "${active}" 1 "${name}"; then
-        clear_vpn_rule_prio 41
-        return 1
-    fi
-}
-
-# Remove both probe interfaces and restore the filter.
-fail_vpn_probe_link() {
-    local active="$1" directory="$2"
-    clear_vpn_probe "wgl-probe" "${directory}"
-    clear_vpn_probe "tun-probe" "${directory}"
-    apply_vpn_nft "${active}" 1 || true
-}
-
-# Wait, then remove the probe and restore the filter.
-finish_vpn_probe_link() {
-    local name="$1" active="$2" directory="$3" iface="$4"
-    clear_vpn_probe_iface "${iface}"
-    if ! wait_vpn_probe "${name}" "${iface}"; then
-        clear_vpn_probe_iface "${iface}"
-        clear_vpn_probe "${iface}" "${directory}"
-        apply_vpn_nft "${active}" 1 || true
-        return 1
-    fi
-    clear_vpn_probe_iface "${iface}"
-    clear_vpn_probe "${iface}" "${directory}"
-    apply_vpn_nft "${active}" 1 || true
-    return 0
-}
-
-# Prove a profile during the time another tunnel stays in place.
-run_vpn_probe() {
-    local name="$1" active="$2" iface="" raised=0 directory
-    directory="$(get_vpn_profile_directory "${name}")"
-    if check_vpn_encrypted "${name}" && ! check_vpn_passphrase; then
-        return 2
-    fi
-    begin_vpn_probe_link "${name}" "${active}" || return 1
-    iface="$(apply_vpn_probe "${name}")" || raised=$?
-    if ((raised != 0)); then
-        fail_vpn_probe_link "${active}" "${directory}"
-        return "${raised}"
-    fi
-    finish_vpn_probe_link "${name}" "${active}" "${directory}" "${iface}" || return 1
-    return 0
 }
 
 # First error sentence, with directory names removed.

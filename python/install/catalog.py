@@ -2256,7 +2256,7 @@ def product_documents(product):
     found[f"{product}/config/installer/{schema}"] = schema_text(product, variables)
     for list_mode in ("basic", "advanced"):
         rows = list_rows(product, variables, list_mode)
-        found[f"census/parameters/config-{product}-{list_mode}.csv"] = list_text(rows)
+        found[f"agents_census/parameters/config-{product}-{list_mode}.csv"] = list_text(rows)
     return found
 
 

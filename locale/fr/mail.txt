@@ -121,3 +121,12 @@ Auth SSH
 
 [mail.account.ssh-auth-value]
 mot de passe
+
+[mail.account.pin]
+Code PIN du panneau
+
+[mail.panel.pin.title]
+Code PIN du panneau
+
+[mail.panel.pin.body]
+Le code PIN du panneau est {1}.

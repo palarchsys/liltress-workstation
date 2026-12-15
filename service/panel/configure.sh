@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/panel/configure.sh
-# Updated at : 2026-12-12
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -40,7 +40,7 @@ write_panel_sudoers() {
     local root="${INSTALL_DIRECTORY}/service/panel/script"
     log_info "${INSTALL_WATCHER}" "install.panel-sudoers"
     printf '%s\n' "# Liltress panel" \
-        "panelkeeper ALL=(root) NOPASSWD: ${bin} maintain target list, ${bin} maintain target apply, ${bin} maintain target add *, ${bin} maintain target del *, ${bin} maintain alert list, ${bin} maintain alert clear, ${bin} maintain alert show *, ${bin} maintain alert archive *, ${bin} maintain alert del *, ${bin} vpn list, ${bin} vpn dirs, ${bin} vpn dirs *, ${bin} vpn rm *, ${bin} vpn import openvpn *, ${bin} vpn import wireguard *, ${bin} vpn status, ${bin} vpn test *, ${bin} vpn switch *, ${bin} vpn mode on, ${bin} vpn mode off, ${bin} vpn default, ${bin} vpn default off, ${bin} vpn default *, ${bin} vpn refresh-endpoint *, ${bin} vpn bypass, ${bin} vpn bypass reload, ${root}/read-text.sh" \
+        "panelkeeper ALL=(root) NOPASSWD: ${bin} maintain target list, ${bin} maintain target apply, ${bin} maintain target add *, ${bin} maintain target del *, ${bin} maintain alert list, ${bin} maintain alert clear, ${bin} maintain alert show *, ${bin} maintain alert archive *, ${bin} maintain alert del *, ${bin} vpn list, ${bin} vpn dirs, ${bin} vpn dirs *, ${bin} vpn rm *, ${bin} vpn import openvpn *, ${bin} vpn import wireguard *, ${bin} vpn status, ${bin} vpn test *, ${bin} vpn switch *, ${bin} vpn mode on, ${bin} vpn mode off, ${bin} vpn default, ${bin} vpn default off, ${bin} vpn default *, ${bin} vpn refresh-endpoint *, ${bin} vpn bypass, ${bin} vpn bypass reload, ${root}/read-text.sh, ${root}/pin.sh" \
         >"${out}"
     chmod 440 "${out}"
     chown root:root "${out}"
@@ -80,6 +80,7 @@ configure_panel_run() {
     chmod 755 "${INSTALL_DIRECTORY}/service/panel/tailnet.sh"
     write_panel_sudoers
     write_panel_unit "${product}"
+    run_silent "${INSTALL_WATCHER}" "install.panel.error" bash "${INSTALL_DIRECTORY}/service/panel/script/pin.sh" issue
     enable_panel_unit
     log_success "${INSTALL_WATCHER}" "install.panel-configure-ready"
 }

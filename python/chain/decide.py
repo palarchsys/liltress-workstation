@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/decide.py
-# Updated at : 2026-12-10
+# Updated at : 2026-12-14
 # Creator    : palarchsys
 # =============================================================================
 
@@ -15,6 +15,7 @@
 
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -373,16 +374,27 @@ def engine_command(phase, folder, since, state):
         "/var/log/apt/history.log",
         "/var/log/dpkg.log",
         str(state),
-        str(root / "config/service/alert/action.json"),
     ]
 
 
-def run_engine(phase, folder, since, state):
+def alert_exclude_file(chain_dir):
+    base = Path(chain_dir).resolve().parent.parent.parent
+    path = base / "config/service/alert/alert-exclude.list"
+    if path.is_file():
+        return str(path)
+    return ""
+
+
+def run_engine(phase, folder, since, state, excludes):
+    env = os.environ.copy()
+    if excludes:
+        env["WATCHDOG_EXCLUDES"] = excludes
     done = subprocess.run(
         engine_command(phase, folder, since, state),
         capture_output=True,
         text=True,
         check=False,
+        env=env,
     )
     return done.returncode == 0
 
@@ -430,13 +442,14 @@ def collect_rows(chain_dir):
     if not raw.is_dir():
         return found, ran
     since = read_stamp(chain_dir)
+    excludes = alert_exclude_file(chain_dir)
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         copy_stage(take_raw(raw), folder)
         state = folder / "state"
         state.mkdir()
         for phase in ("integrity", "malware"):
-            if not run_engine(phase, folder, since, state):
+            if not run_engine(phase, folder, since, state, excludes):
                 continue
             ran = True
             add_rows(found, seen, parse_rows(state))

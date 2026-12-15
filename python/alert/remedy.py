@@ -1,33 +1,37 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/remedy.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-14
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : Print the repair actions stored on one watchdog case.
-# Note       : A case missing from the catalog prints nothing and exits 0.
+# Purpose    : Print the immediate actions stored for one security service.
+# Note       : A missing service file prints nothing and exits 0.
 # -----------------------------------------------------------------------------
 
 
 import json
 import sys
+from pathlib import Path
 
 
 def actions_of(catalog, tool, class_id, branch):
-    # The first matching case wins. A later case with the same id is ignored.
-    with open(catalog, encoding="utf-8") as handle:
-        data = json.load(handle)
-    for dog in data.get("watchdogs", []):
-        if dog.get("name") != tool:
-            continue
-        for case in dog.get("cases", []):
-            if case.get("id") != class_id:
-                continue
-            return case.get(branch, [])
-    return []
+    # class_id and branch stay so the shell call keeps its four fields.
+    del class_id, branch
+    path = Path(catalog) / f"{tool}.json"
+    if not path.is_file():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rows = data.get(tool, [])
+    if not isinstance(rows, list):
+        return []
+    found = []
+    for row in rows:
+        if isinstance(row, dict) and row.get("when") == "immediate" and row.get("action"):
+            found.append(str(row["action"]))
+    return found
 
 
 if __name__ == "__main__":

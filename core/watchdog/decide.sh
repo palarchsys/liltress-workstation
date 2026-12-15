@@ -1,63 +1,29 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/decide.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-14
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
 # Purpose    : Classify one watchdog phase as clean, false positive, or real.
-# Note       : A hold class stays real unless the path was repaired or is listed in an exclude file.
+# Note       : A hold class stays real unless the path was repaired or is listed in alert-exclude.list.
 # Note       : An added product timer link under timers.target.wants is explained.
 # -----------------------------------------------------------------------------
 
 
-show_exclusion_alert() {
-    local seen="$1"
-    local extra="${BASE:-}/config/service/alert/alert-exclude.list"
-    local line
-    [[ -n "${BASE:-}" && -f "${extra}" && "${extra}" != "${seen}" ]] || return 0
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        case "${line}" in
-            "" | \#*) continue ;;
-            *)
-                printf '%s\n' "${extra}"
-                return 0
-                ;;
-        esac
-    done <"${extra}"
-}
-
-# The product file is printed when it is not the shared file already shown.
-read_product_exclude() {
-    local seen="$1"
-    local product=""
-    if declare -F locate_config_file >/dev/null 2>&1; then
-        product="$(locate_config_file service/alert/exclude.list 2>/dev/null || true)"
-        if [[ -n "${product}" && "${product}" != "${seen}" && -f "${product}" ]]; then
-            printf '%s\n' "${product}"
-        fi
-    fi
-}
-
+# The fragment is rendered from config/security_target. The shared list is not read.
 read_watchdog_exclude() {
-    local here shared seen=""
-    here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-    shared=""
-    for shared in \
-        "${here}/../../config/service/alert/exclude.list" \
-        "${BASE:-}/config/service/alert/exclude.list" \
-        "${CONFIG_BASE_DIRECTORY:-}/config/service/alert/exclude.list"; do
-        [[ -f "${shared}" ]] && break
-        shared=""
+    local candidate=""
+    for candidate in \
+        "${BASE:-}/config/service/alert/alert-exclude.list" \
+        "${CONFIG_BASE_DIRECTORY:-}/config/service/alert/alert-exclude.list"; do
+        if [[ -f "${candidate}" ]]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
     done
-    if [[ -f "${shared}" ]]; then
-        printf '%s\n' "${shared}"
-        seen="${shared}"
-    fi
-    read_product_exclude "${seen}"
-    show_exclusion_alert "${seen}"
 }
 
 # Return 0 when a malware journal belongs to this phase.
@@ -149,10 +115,9 @@ check_watchdog_phase() {
     dpkg_log="${7:-/var/log/dpkg.log}"
     mkdir -p "${state_directory}"
     excludes="$(read_watchdog_exclude | awk 'NR > 1 { printf ":" } { printf "%s", $0 }')"
-    action_json="${here}/../../config/service/alert/action.json"
     WATCHDOG_STATUS="$(
         WATCHDOG_EXCLUDES="${excludes}" \
-            python3 "${here}/../../python/alert/decide.py" "${phase}" "${log_directory}" "${since}" "${repair_file}" "${catalog}" "${apt_history}" "${dpkg_log}" "${state_directory}" "${action_json}"
+            python3 "${here}/../../python/alert/decide.py" "${phase}" "${log_directory}" "${since}" "${repair_file}" "${catalog}" "${apt_history}" "${dpkg_log}" "${state_directory}"
     )" || WATCHDOG_STATUS="real"
     export WATCHDOG_STATUS
     printf '%s\n' "${WATCHDOG_STATUS}"

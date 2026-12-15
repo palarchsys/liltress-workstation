@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/state.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -58,10 +58,6 @@ record_vpn_attempt() {
     proto="$(get_vpn_meta "${name}" proto 2>/dev/null || true)"
     [[ "${proto}" == "wireguard" || "${proto}" == "openvpn" ]] || proto="wireguard"
     run_vpn_state attempt "$(get_vpn_state_path)" "${name}" "${proto}" "${flag}"
-}
-
-record_vpn_status() {
-    run_vpn_state observe "$(get_vpn_state_path)" "$1"
 }
 
 check_vpn_profile_valid() {

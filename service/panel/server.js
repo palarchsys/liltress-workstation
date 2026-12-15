@@ -12,6 +12,7 @@ import { setTarget } from "./read/target-edit.js";
 import { alertArchive, alertClear, alertDelete, alertId, alertList, alertMail } from "./read/alerts.js";
 import { readFooter } from "./read/footer.js";
 import { parseVpnStatus, vpnAct, vpnDirs, vpnImport, vpnList, vpnName, vpnPage, vpnRemove, vpnSentence } from "./read/vpn.js";
+import { attachGate } from "./gate.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HTML = path.join(HERE, "html");
@@ -140,6 +141,17 @@ app.use((req, res, next) => {
     return;
   }
   next();
+});
+
+function refusePin(res) {
+  res.status(401).json({ message: "Code PIN requis." });
+}
+
+attachGate(app, {
+  script: path.join(HERE, "script", "pin.sh"),
+  installDirectory: path.resolve(HERE, "..", ".."),
+  useSudo: true,
+  refuse: refusePin,
 });
 
 function acceptJson(req, res, next) {

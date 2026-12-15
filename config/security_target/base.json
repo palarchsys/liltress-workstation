@@ -756,5 +756,55 @@
       "action": "exclude",
       "added": "2026-11-29"
     }
+  ],
+  "alert": [
+    {
+      "id": "alert-exclude-01",
+      "path": "/var/log/",
+      "action": "exclude",
+      "added": "2026-12-14"
+    },
+    {
+      "id": "alert-exclude-02",
+      "path": "__HF_BASE__/log/",
+      "action": "exclude",
+      "added": "2026-12-14"
+    },
+    {
+      "id": "alert-exclude-03",
+      "path": "__HF_BASE__/cron/security_logs/",
+      "action": "exclude",
+      "added": "2026-12-14"
+    },
+    {
+      "id": "alert-exclude-04",
+      "path": "__HF_BASE__/cron/cron_logs/",
+      "action": "exclude",
+      "added": "2026-12-14"
+    },
+    {
+      "id": "alert-exclude-05",
+      "path": "__HF_BASE__/cron/alerts/",
+      "action": "exclude",
+      "added": "2026-12-14"
+    },
+    {
+      "id": "alert-exclude-06",
+      "path": "/var/cache/apt/",
+      "action": "exclude",
+      "added": "2026-12-14"
+    },
+    {
+      "id": "alert-exclude-07",
+      "path": "/var/lib/apt/lists/",
+      "action": "exclude",
+      "added": "2026-12-14"
+    },
+    {
+      "id": "alert-exclude-08",
+      "path": "/var/lib/snapd/sequence",
+      "action": "exclude",
+      "added": "2026-12-14"
+    }
   ]
 }

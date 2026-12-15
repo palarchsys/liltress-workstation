@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/check/posture-panel.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -176,6 +176,39 @@ check_posture_panel_paths() {
     write_posture_case "panel-paths" "posture.why.panel-paths" "posture.how.panel-paths" "${result}" "${status}" "posture.fix.panel-paths"
 }
 
+panel_install_base() {
+    if [[ -d /opt/liltress-server/service/panel ]]; then
+        printf '%s\n' /opt/liltress-server
+        return 0
+    fi
+    printf '%s\n' /opt/liltress-workstation
+}
+
+check_posture_panel_pin() {
+    local base pin mode status="fail" result="absent"
+    base="$(panel_install_base)"
+    pin="${base}/config/panel/pin"
+    if [[ -f "${pin}" ]]; then
+        mode="$(stat -c '%a' "${pin}" 2>/dev/null || true)"
+        result="${mode:-absent}"
+        if [[ "${mode}" == "600" ]]; then
+            status="pass"
+        fi
+    fi
+    write_posture_case "panel-pin" "posture.why.panel-pin" "posture.how.panel-pin" "${result}" "${status}" "posture.fix.panel-pin"
+}
+
+check_posture_panel_gate() {
+    local base server status="fail" result="absent"
+    base="$(panel_install_base)"
+    server="${base}/service/panel/server.js"
+    if [[ -f "${server}" ]] && grep -q 'status(401)' "${server}"; then
+        status="pass"
+        result="401"
+    fi
+    write_posture_case "panel-gate" "posture.why.panel-gate" "posture.how.panel-gate" "${result}" "${status}" "posture.fix.panel-gate"
+}
+
 run_posture_panel() {
     check_posture_panel_unit
     check_posture_panel_bind
@@ -183,4 +216,6 @@ run_posture_panel() {
     check_posture_panel_sudoers
     check_posture_panel_account
     check_posture_panel_paths
+    check_posture_panel_pin
+    check_posture_panel_gate
 }
