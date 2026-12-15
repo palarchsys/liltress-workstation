@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/host/fs.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-15
 # Creator    : palarchsys
 # =============================================================================
 
@@ -182,7 +182,7 @@ read_file_mode() {
 apply_tree_directory_modes() {
     local root="$1"
     local rel=""
-    chmod 755 "${root}"
+    chmod 700 "${root}"
     chown root:root "${root}"
     if [[ -d "${root}/.git" ]]; then
         chmod 700 "${root}/.git"
@@ -195,13 +195,15 @@ apply_tree_directory_modes() {
         -path "${root}/log" -prune -o \
         -path "${root}/vpn/wireguard" -prune -o \
         -path "${root}/vpn/openvpn" -prune -o \
-        -type d -exec chmod 755 {} + -exec chown root:root {} +
+        -type d -exec chmod 700 {} + -exec chown root:root {} +
     find "${root}" \
         -path "${root}/.git" -prune -o \
         -path "${root}/cron" -prune -o \
         -path "${root}/secrets" -prune -o \
         -path "${root}/log" -prune -o \
-        -type f -name '*.sh' -exec chmod 644 {} + -exec chown root:root {} +
+        -path "${root}/vpn/wireguard" -prune -o \
+        -path "${root}/vpn/openvpn" -prune -o \
+        -type f -exec chmod 600 {} + -exec chown root:root {} +
     for rel in vpn/wireguard vpn/openvpn; do
         [[ -d "${root}/${rel}" ]] || continue
         chmod 700 "${root}/${rel}"
@@ -229,23 +231,24 @@ apply_tree_script_modes() {
         service/unbound/nm-dispatcher.sh \
         service/panel/script/read-text.sh \
         service/panel/tailnet.sh; do
-        read_file_mode 755 "${root}/${rel}"
+        read_file_mode 700 "${root}/${rel}"
     done
     if [[ -d "${root}/service/cron/watchdogs" ]]; then
         find "${root}/service/cron/watchdogs" -type f -name '*.sh' \
             ! -name 'common.sh' ! -name 'scan-skip-lib.sh' \
-            -exec chmod 755 {} +
+            -exec chown root:root {} + -exec chmod 700 {} +
     fi
     if [[ -d "${root}/service/vpn" ]]; then
-        find "${root}/service/vpn" -type f -name '*.sh' -exec chmod 755 {} +
+        find "${root}/service/vpn" -type f -name '*.sh' \
+            -exec chown root:root {} + -exec chmod 700 {} +
     fi
 }
 
 apply_tree_config_modes() {
     local root="$1"
     if [[ -d "${root}/config" ]]; then
-        find "${root}/config" -type d -exec chmod 755 {} + -exec chown root:root {} +
-        find "${root}/config" -type f ! -name 'secrets.conf' -exec chmod 644 {} + -exec chown root:root {} +
+        find "${root}/config" -type d -exec chmod 700 {} + -exec chown root:root {} +
+        find "${root}/config" -type f ! -name 'secrets.conf' -exec chmod 600 {} + -exec chown root:root {} +
     fi
 }
 
@@ -287,15 +290,83 @@ apply_tree_cron_modes() {
     done
 }
 
+# The desktop account stays out. Only a service that must cross the tree is added.
+ensure_traverse_group() {
+    getent group liltress-traverse >/dev/null 2>&1 && return 0
+    groupadd --system liltress-traverse
+}
+
+add_traverse_member() {
+    local account="$1"
+    id -u "${account}" >/dev/null 2>&1 || return 0
+    usermod -aG liltress-traverse "${account}"
+}
+
+grant_traverse_members() {
+    ensure_traverse_group
+    add_traverse_member panelkeeper
+    add_traverse_member clamav
+    add_traverse_member www-data
+    add_traverse_member redis
+    add_traverse_member cronexecutor
+}
+
+# Execute for the service group. No read, and no access for any other account.
+open_traverse_dir() {
+    local path="$1"
+    [[ -d "${path}" ]] || return 0
+    chown root:liltress-traverse "${path}"
+    chmod 710 "${path}"
+}
+
+lock_root_file() {
+    local path="$1"
+    [[ -f "${path}" ]] || return 0
+    chown root:root "${path}"
+    chmod 700 "${path}"
+}
+
+# panelkeeper reads the panel tree. Root alone runs the two sudo scripts.
+open_panel_tree() {
+    local panel="$1/service/panel"
+    [[ -d "${panel}" ]] || return 0
+    if ! id -u panelkeeper >/dev/null 2>&1; then
+        return 0
+    fi
+    chown -R root:panelkeeper "${panel}"
+    find "${panel}" -type d -exec chmod 750 {} +
+    find "${panel}" -type f -perm /111 -exec chmod 750 {} +
+    find "${panel}" -type f ! -perm /111 -exec chmod 640 {} +
+    lock_root_file "${panel}/script/pin.sh"
+    lock_root_file "${panel}/tailnet.sh"
+}
+
+open_tree_passage() {
+    local root="$1"
+    open_traverse_dir "${root}"
+    open_traverse_dir "${root}/service"
+    open_panel_tree "${root}"
+}
+
+restart_tree_unit() {
+    local unit="$1"
+    command -v systemctl >/dev/null 2>&1 || return 0
+    systemctl cat "${unit}" >/dev/null 2>&1 || return 0
+    systemctl is-active --quiet "${unit}" || return 0
+    systemctl try-restart "${unit}" || true
+}
+
+restart_locked_units() {
+    restart_tree_unit liltress-panel.service
+    restart_tree_unit clamav-daemon.service
+    restart_tree_unit clamav-freshclam.service
+}
+
 # A daemon crosses log/ without listing the other journals.
 set_service_log_path() {
     local root="$1"
-    chmod 711 "${root}/log"
-    chown root:root "${root}/log"
-    if [[ -d "${root}/log/service" ]]; then
-        chmod 711 "${root}/log/service"
-        chown root:root "${root}/log/service"
-    fi
+    open_traverse_dir "${root}/log"
+    open_traverse_dir "${root}/log/service"
 }
 
 # The blanket mode pass runs first. This puts the daemon owner back.
@@ -348,6 +419,7 @@ set_tree_modes() {
     local log_mode="750"
     [[ "${root}" == /opt/* && "${root}" != "/opt" ]] || return 1
     [[ -d "${root}" ]] || return 1
+    grant_traverse_members
     apply_tree_directory_modes "${root}"
     apply_tree_script_modes "${root}"
     apply_tree_config_modes "${root}"
@@ -359,6 +431,8 @@ set_tree_modes() {
     fi
     apply_tree_cron_modes "${root}" "${cron_user}" "${log_mode}"
     apply_tree_log_modes "${root}"
+    open_tree_passage "${root}"
+    restart_locked_units
 }
 
 # A hyphen, a dot, an underscore, or a tilde stays literal.

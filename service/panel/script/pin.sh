@@ -14,12 +14,24 @@
 
 set -euo pipefail
 
+# The marker is split so a later substitution leaves this comparison intact.
+get_panel_root() {
+    local root="${panel_root}"
+    local marker="__PANEL_""ROOT__"
+    if [[ "${root}" == "${marker}" ]]; then
+        root="${INSTALL_DIRECTORY:-${PANEL_ROOT:-}}"
+    fi
+    printf '%s\n' "${root}"
+}
+
+panel_root="__PANEL_ROOT__"
+
 pin_path() {
-    printf '%s\n' "${INSTALL_DIRECTORY}/config/panel/pin"
+    printf '%s\n' "$(get_panel_root)/config/panel/pin"
 }
 
 pin_stamp() {
-    printf '%s\n' "${INSTALL_DIRECTORY}/config/panel/pin.stamp"
+    printf '%s\n' "$(get_panel_root)/config/panel/pin.stamp"
 }
 
 read_pin() {
@@ -56,12 +68,14 @@ pin_too_soon() {
 
 mail_pin() {
     local pin="$1"
+    local root
+    root="$(get_panel_root)"
     # shellcheck disable=SC1091
-    source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
+    source "${root}/core/boot/lib.sh"
     # shellcheck disable=SC1091
-    source "${INSTALL_DIRECTORY}/config/global.conf"
+    source "${root}/config/global.conf"
     # shellcheck disable=SC1091
-    source "${INSTALL_DIRECTORY}/core/mail/mail.sh"
+    source "${root}/core/mail/mail.sh"
     DATE="$(date '+%Y-%m-%d %H:%M:%S')"
     MODULE_NAME="Panel"
     TITLE="$(get_text mail.panel.pin.title)"

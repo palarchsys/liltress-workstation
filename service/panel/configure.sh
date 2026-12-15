@@ -77,6 +77,7 @@ configure_panel_run() {
     product="$(get_panel_product)"
     log_info "${INSTALL_WATCHER}" "install.panel-configure"
     render_panel_script read-text.sh
+    render_panel_script pin.sh
     chmod 755 "${INSTALL_DIRECTORY}/service/panel/tailnet.sh"
     write_panel_sudoers
     write_panel_unit "${product}"

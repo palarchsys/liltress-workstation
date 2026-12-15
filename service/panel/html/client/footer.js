@@ -75,8 +75,15 @@ export function refreshFooter() {
   }
 }
 
+function loginGate(body) {
+  return Boolean(body.querySelector('form[action="/login"], form[action="/login/reset"]'));
+}
+
 export function mountFooter(root) {
   const body = root.body || root;
+  if (loginGate(body)) {
+    return;
+  }
   const host = hostOf(body);
   if (!host) {
     return;

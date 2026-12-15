@@ -4,8 +4,12 @@ import express from "express";
 
 const HOUR = 3600 * 1000;
 
+function isFlag(pathname) {
+  return /^\/flags\/[a-z]{2}\.svg$/.test(pathname);
+}
+
 function isStatic(pathname) {
-  if (pathname === "/base.css" || pathname === "/favicon.ico" || pathname === "/panel.js") {
+  if (pathname === "/base.css" || pathname === "/favicon.ico" || pathname === "/panel.js" || isFlag(pathname)) {
     return true;
   }
   return pathname.startsWith("/client/");
