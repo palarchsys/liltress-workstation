@@ -1,4 +1,5 @@
-import { beginAction, endAction, noteAction, noteCommands } from "./action.js";
+import { beginAction, endAction, noteAction } from "./action.js";
+import { finishCommand } from "./stream.js";
 import { refreshFooter } from "./footer.js";
 import { applyLocale, phrase } from "./locale.js";
 import { notify } from "./notice.js";
@@ -281,11 +282,8 @@ async function runOp(body, op) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(named ? { op, name } : { op }),
     });
-    const data = await response.json().catch(() => ({}));
-    noteCommands(data.commands);
-    const text = data.message || data.text || (response.ok ? "Commande exécutée." : "Enregistrement indisponible.");
-    noteAction("Résultat", noticePhrase(text));
-    if (response.ok) {
+    const state = await finishCommand(response, "Commande exécutée.");
+    if (state.ok) {
       await reloadProfiles(body);
     }
   } catch {
@@ -316,13 +314,10 @@ async function addProfile(body, form) {
       headers: { "content-type": "application/zip" },
       body: file,
     });
-    const data = await response.json().catch(() => ({}));
-    noteCommands(data.commands);
-    if (!response.ok) {
-      noteAction("Résultat", data.message || "Enregistrement indisponible.");
+    const imported = await finishCommand(response, "L'archive est importée.");
+    if (!imported.ok) {
       return;
     }
-    noteAction("Résultat", data.text || "L'archive est importée.");
     form.name.value = "";
     form.archive.value = "";
     await reloadProfiles(body, name);
@@ -346,13 +341,10 @@ async function removeProfile(body) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ name }),
     });
-    const data = await response.json().catch(() => ({}));
-    noteCommands(data.commands);
-    if (!response.ok) {
-      noteAction("Résultat", data.message || "Enregistrement indisponible.");
+    const removed = await finishCommand(response, "Le profil est supprimé.");
+    if (!removed.ok) {
       return;
     }
-    noteAction("Résultat", "Le profil est supprimé.");
     await reloadProfiles(body);
   } catch {
     noteAction("Résultat", "Enregistrement indisponible.");

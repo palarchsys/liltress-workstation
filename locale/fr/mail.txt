@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/mail.txt
-# Updated at : 2026-11-11
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -46,6 +46,21 @@ modèle absent
 
 [mail.send-rejected]
 envoi refusé
+
+[mail.trial.address]
+Le serveur a refusé l'adresse.
+
+[mail.trial.auth]
+Le serveur a refusé l'identifiant ou le mot de passe.
+
+[mail.trial.refused]
+Le serveur de courrier a refusé le message.
+
+[mail.trial.swaks]
+L'essai d'envoi est indisponible.
+
+[mail.trial.unreachable]
+Le serveur de courrier n'a pas répondu.
 
 [mail.message-of-attempt-sent]
 message d'essai envoyé

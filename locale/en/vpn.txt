@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/en/vpn.txt
-# Updated at : 2026-11-21
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -46,6 +46,18 @@ No active profile.
 [vpn.list.empty]
 No profile.
 
+[vpn.import.start]
+Import of {1} ({2}).
+
+[vpn.import.archive]
+Archive of {1} accepted.
+
+[vpn.import.connect]
+Connecting profile {1}.
+
+[vpn.import.integrity]
+Integrity check for {1}.
+
 [vpn.import.ok]
 Profile {1} imported. Address {2}.
 
@@ -78,6 +90,15 @@ Profile {1} needs a passphrase agent.
 
 [vpn.direct.ok]
 No VPN configured. Direct network, killswitch off.
+
+[vpn.switch.start]
+Switching to {1}.
+
+[vpn.wait.handshake]
+Waiting for the connection of {1}.
+
+[vpn.wait.still]
+{1} is still running.
 
 [vpn.switch.ok]
 Connected to {1}.
@@ -270,6 +291,12 @@ Profile {1} no longer answers. It is deleted.
 
 [vpn.rm.last]
 Last profile {1} deleted. Killswitch off.
+
+[vpn.integrity.aide-run]
+AIDE recalculation. This can take several minutes.
+
+[vpn.integrity.rkhunter-run]
+rkhunter recalculation.
 
 [vpn.integrity.start]
 Integrity baselines are being recalculated.

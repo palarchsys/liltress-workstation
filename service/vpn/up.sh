@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/up.sh
-# Updated at : 2026-12-15
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,6 +11,13 @@
 # Note       : A failed proof removes the temporary interface.
 # -----------------------------------------------------------------------------
 
+
+# The probe bench loads this file without the logger.
+note_vpn_up() {
+    if declare -F log_info >/dev/null 2>&1; then
+        log_info "${INSTALL_WATCHER:-BASH}" "$@"
+    fi
+}
 
 # WireGuard is usable when its kernel module is present.
 check_vpn_module() {
@@ -307,6 +314,8 @@ check_vpn_probe() {
 # Poll the probe until it succeeds or the clock runs out.
 wait_vpn_probe() {
     local name="$1" iface="$2" deadline state
+    # The probe polls in silence. The panel needs one line before that wait.
+    note_vpn_up "vpn.wait.handshake" "${name}"
     deadline=$((SECONDS + VPN_HANDSHAKE_TIMEOUT))
     while ((SECONDS <= deadline)); do
         state=0

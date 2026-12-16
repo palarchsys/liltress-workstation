@@ -1,4 +1,5 @@
 import { beginAction, endAction, noteAction, noteCommands } from "./action.js";
+import { finishCommand } from "./stream.js";
 import { phrase } from "./locale.js";
 const PANELS = new Set(["aide", "clamav", "clamonacc"]);
 const FILE_PANELS = new Set(["auditd", "fingerprint"]);
@@ -55,13 +56,12 @@ async function toggleRoot(body, input, apply) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ path, on: wanted }),
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      noteCommands(data.commands);
-      noteAction("Résultat", data.message || "Enregistrement indisponible.");
+    const state = await finishCommand(response, "");
+    if (!state.ok || !state.body) {
       await reload(body, apply);
       return;
     }
+    const data = state.body;
     apply(body, data);
     const saved = (data.roots || []).find((item) => item.path === path);
     const commands = Array.isArray(data.commands) ? data.commands : [];
@@ -96,13 +96,12 @@ async function toggleFile(body, input, apply) {
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({ op: wanted ? "add" : "del", path }),
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      noteCommands(data.commands);
-      noteAction("Résultat", data.message || "Enregistrement indisponible.");
+    const state = await finishCommand(response, "");
+    if (!state.ok || !state.body) {
       await reload(body, apply);
       return;
     }
+    const data = state.body;
     apply(body, data);
     const kept = !wanted && (data.result === "base" || fileStillOn(data, path));
     if (kept) {

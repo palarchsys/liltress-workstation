@@ -401,12 +401,59 @@ ensure_swaks() {
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq swaks >/dev/null
 }
 
+# A dead relay never reaches an SMTP code.
+mail_trial_down() {
+    local text="$1"
+    [[ "${text}" == *"timed out"* || "${text}" == *"Timeout"* || "${text}" == *"Connection refused"* || "${text}" == *"No route to host"* ]]
+}
+
+# The last 4xx or 5xx answer is the one the sender sees.
+mail_trial_code() {
+    printf '%s\n' "$1" | awk '
+        /^<~\*?[[:space:]]+[45][0-9][0-9]/ {
+            code = $2
+            sub(/[^0-9].*/, "", code)
+        }
+        END { print code }
+    '
+}
+
+mail_trial_key() {
+    local text="$1" code=""
+    if mail_trial_down "${text}"; then
+        printf '%s\n' "mail.trial.unreachable"
+        return 0
+    fi
+    code="$(mail_trial_code "${text}")"
+    case "${code}" in
+        555 | 501 | 553) printf '%s\n' "mail.trial.address" ;;
+        535 | 534 | 454) printf '%s\n' "mail.trial.auth" ;;
+        *) printf '%s\n' "mail.trial.refused" ;;
+    esac
+}
+
+# The relay transcript stays in the temp file. The tree shows one warning.
+report_mail_trial() {
+    local text="" secret="${POSTFIX_MAIL_PASSWORD:-}"
+    text="$(cat "$1")"
+    if [[ -n "${secret}" ]]; then
+        text="${text//${secret}/}"
+    fi
+    log_warn "${INSTALL_WATCHER:-BASH}" "$(mail_trial_key "${text}")"
+}
+
 # The configuration trial uses the installation message, sent straight to the relay.
 send_config_test_mail() {
-    local body="" host="" port="" subject="" out="" text=""
+    local body="" host="" port="" subject="" out=""
     fill_install_test_mail
-    render_filled_test_mail || return 1
-    ensure_swaks || return 1
+    if ! render_filled_test_mail; then
+        log_warn "${INSTALL_WATCHER:-BASH}" "mail.template-absent"
+        return 1
+    fi
+    if ! ensure_swaks; then
+        log_warn "${INSTALL_WATCHER:-BASH}" "mail.trial.swaks"
+        return 1
+    fi
     host="${POSTFIX_MAIL_SMTP%:*}"
     port="${POSTFIX_MAIL_SMTP##*:}"
     subject="${PROJECT_NAME} - ${HOSTNAME} - ${TITLE}"
@@ -426,9 +473,7 @@ send_config_test_mail() {
         mark_mail_test_sent
         return 0
     fi
-    text="$(cat "${out}")"
-    text="${text//${POSTFIX_MAIL_PASSWORD}/$(get_text mail.redacted)}"
-    printf '%s\n' "${text}" | tail -n 12 >&2
+    report_mail_trial "${out}"
     rm -f "${body}" "${out}"
     return 1
 }

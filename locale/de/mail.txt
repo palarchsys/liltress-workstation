@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/mail.txt
-# Updated at : 2026-11-11
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -46,6 +46,21 @@ Vorlage fehlt
 
 [mail.send-rejected]
 Senden abgelehnt
+
+[mail.trial.address]
+Der Server hat die Adresse abgelehnt.
+
+[mail.trial.auth]
+Der Server hat die Anmeldung oder das Passwort abgelehnt.
+
+[mail.trial.refused]
+Der Mailserver hat die Nachricht abgelehnt.
+
+[mail.trial.swaks]
+Der Sendeversuch ist nicht verfügbar.
+
+[mail.trial.unreachable]
+Der Mailserver hat nicht geantwortet.
 
 [mail.message-of-attempt-sent]
 Meldung von Versuch gesendet

@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/vpn.txt
-# Updated at : 2026-11-21
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -46,6 +46,18 @@ Kein aktives Profil.
 [vpn.list.empty]
 Kein Profil.
 
+[vpn.import.start]
+Import von {1} ({2}).
+
+[vpn.import.archive]
+Archiv von {1} angenommen.
+
+[vpn.import.connect]
+Verbindung des Profils {1}.
+
+[vpn.import.integrity]
+Integritätsprüfung für {1}.
+
 [vpn.import.ok]
 Profil {1} importiert. Adresse {2}.
 
@@ -78,6 +90,15 @@ Profil {1} braucht einen Passphrase-Agenten.
 
 [vpn.direct.ok]
 Kein VPN konfiguriert. Direktes Netz, Killswitch aus.
+
+[vpn.switch.start]
+Wechsel zu {1}.
+
+[vpn.wait.handshake]
+Warten auf die Verbindung von {1}.
+
+[vpn.wait.still]
+{1} läuft noch.
 
 [vpn.switch.ok]
 Verbunden mit {1}.
@@ -270,6 +291,12 @@ Profil {1} antwortet nicht mehr. Es wird gelöscht.
 
 [vpn.rm.last]
 Letztes Profil {1} gelöscht. Killswitch aus.
+
+[vpn.integrity.aide-run]
+AIDE-Neuberechnung. Das kann mehrere Minuten dauern.
+
+[vpn.integrity.rkhunter-run]
+rkhunter-Neuberechnung.
 
 [vpn.integrity.start]
 Integritätsbasen werden neu berechnet.

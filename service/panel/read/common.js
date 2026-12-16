@@ -135,32 +135,131 @@ export function runMaintainAlertFile(args) {
   return spawnAlert(args, true);
 }
 
-export function runVpn(args) {
-  rememberWrite(["vpn"], args);
-  const result = spawnSync("sudo", ["-n", "liltress", "vpn", ...args], { encoding: "utf8" });
-  if (result.error) {
-    return null;
+function signalChild(child) {
+  if (!child || !child.pid) {
+    return;
   }
-  return { ok: result.status === 0, stdout: result.stdout || "", stderr: result.stderr || "" };
+  try {
+    child.kill("SIGTERM");
+  } catch {
+    // The process has already exited.
+  }
+}
+
+function bindCommandChunks(child, onChunk, buckets) {
+  const take = (type) => (chunk) => {
+    const data = chunk.toString("utf8");
+    buckets[type].push(data);
+    onChunk({ type, data });
+  };
+  child.stdout.on("data", take("stdout"));
+  child.stderr.on("data", take("stderr"));
+}
+
+function finishCommand(state, code, error) {
+  if (state.settled) {
+    return;
+  }
+  state.settled = true;
+  state.resolve({
+    ok: code === 0,
+    code,
+    timedOut: state.timedOut,
+    error: error || null,
+    stdout: state.buckets.stdout.join(""),
+    stderr: state.buckets.stderr.join(""),
+  });
+}
+
+// start() runs only after the response headers. Each data event is forwarded at once.
+function openCommand(command, argv, onChunk) {
+  let child = null;
+  const state = {
+    settled: false,
+    timedOut: false,
+    buckets: { stdout: [], stderr: [] },
+    resolve: () => {},
+  };
+  const done = new Promise((resolve) => {
+    state.resolve = resolve;
+  });
+  return {
+    done,
+    start() {
+      child = spawn(command, argv, { stdio: ["ignore", "pipe", "pipe"] });
+      bindCommandChunks(child, onChunk, state.buckets);
+      child.on("error", (error) => {
+        onChunk({ type: "error", data: error.message });
+        finishCommand(state, -1, error);
+      });
+      child.on("close", (code) => finishCommand(state, code ?? -1, null));
+    },
+    stop() {
+      state.timedOut = true;
+      if (!child) {
+        finishCommand(state, -1, null);
+        return;
+      }
+      signalChild(child);
+    },
+  };
+}
+
+function spawnLiltress(words, onChunk) {
+  return openCommand("sudo", ["-n", "liltress", ...words], onChunk);
+}
+
+let activeJob = null;
+
+function trackJob(job) {
+  activeJob = job;
+  job.done.then(() => {
+    if (activeJob === job) {
+      activeJob = null;
+    }
+  });
+  return job;
+}
+
+export function stopStreamed() {
+  if (activeJob) {
+    activeJob.stop();
+  }
+}
+
+export function streamVpn(args, onChunk) {
+  rememberWrite(["vpn"], args);
+  return spawnLiltress(["vpn", ...args], onChunk);
+}
+
+export function streamMaintain(kind, args, onChunk) {
+  rememberWrite(["maintain", kind], args);
+  return spawnLiltress(["maintain", kind, ...args], onChunk);
+}
+
+export function runStreamed(kind, args, onChunk) {
+  const job = streamMaintain(kind, args, onChunk || (() => {}));
+  if (!job) {
+    return Promise.resolve(null);
+  }
+  trackJob(job);
+  job.start();
+  return job.done;
 }
 
 // List and status start together. Each one still pays for its own sudo.
 export function openVpn(args) {
   rememberWrite(["vpn"], args);
-  return new Promise((resolve) => {
-    const child = spawn("sudo", ["-n", "liltress", "vpn", ...args]);
-    const out = [];
-    const err = [];
-    child.stdout.on("data", (chunk) => out.push(chunk));
-    child.stderr.on("data", (chunk) => err.push(chunk));
-    child.on("error", () => resolve(null));
-    child.on("close", (status) => {
-      resolve({
-        ok: status === 0,
-        stdout: Buffer.concat(out).toString("utf8"),
-        stderr: Buffer.concat(err).toString("utf8"),
-      });
-    });
+  const job = spawnLiltress(["vpn", ...args], () => {});
+  if (!job) {
+    return Promise.resolve(null);
+  }
+  job.start();
+  return job.done.then((result) => {
+    if (result.error) {
+      return null;
+    }
+    return { ok: result.ok, stdout: result.stdout, stderr: result.stderr };
   });
 }
 

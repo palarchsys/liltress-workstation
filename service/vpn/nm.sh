@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/nm.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,6 +11,13 @@
 # Note       : A held counter keeps a switch from turning the tunnel off.
 # -----------------------------------------------------------------------------
 
+
+# The NetworkManager bench loads this file without the logger.
+note_vpn_nm() {
+    if declare -F log_info >/dev/null 2>&1; then
+        log_info "${INSTALL_WATCHER:-BASH}" "$@"
+    fi
+}
 
 # Saved file name of one profile.
 get_vpn_nm_connection_path() {
@@ -849,6 +856,8 @@ check_vpn_nm_any_up() {
 # Pause until that profile is up, or the deadline passes.
 wait_vpn_nm() {
     local name="$1" deadline
+    # NetworkManager is polled in silence. The panel needs one line before that wait.
+    note_vpn_nm "vpn.wait.handshake" "${name}"
     deadline=$((SECONDS + VPN_HANDSHAKE_TIMEOUT))
     while ((SECONDS <= deadline)); do
         if check_vpn_nm_activated "${name}"; then

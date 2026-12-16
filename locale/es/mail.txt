@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/mail.txt
-# Updated at : 2026-11-11
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -46,6 +46,21 @@ modelo ausente
 
 [mail.send-rejected]
 envío rechazado
+
+[mail.trial.address]
+El servidor rechazó la dirección.
+
+[mail.trial.auth]
+El servidor rechazó el usuario o la contraseña.
+
+[mail.trial.refused]
+El servidor de correo rechazó el mensaje.
+
+[mail.trial.swaks]
+La prueba de envío no está disponible.
+
+[mail.trial.unreachable]
+El servidor de correo no respondió.
 
 [mail.message-of-attempt-sent]
 mensaje de intento enviado

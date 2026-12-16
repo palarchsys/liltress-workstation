@@ -153,6 +153,11 @@ const PHRASES = {
     de: "Das Archiv ist importiert.",
     es: "El archivo queda importado.",
   },
+  "Le délai de trois minutes est dépassé.": {
+    en: "The three-minute wait is over.",
+    de: "Die Wartezeit von drei Minuten ist vorbei.",
+    es: "El plazo de tres minutos se ha agotado.",
+  },
   "Règle réseau.": { en: "Network rule.", de: "Netzregel.", es: "Regla de red." },
   "Règle réseau rechargée.": { en: "Network rule reloaded.", de: "Netzregel neu geladen.", es: "Regla de red recargada." },
   "Connecté à {1}.": { en: "Connected to {1}.", de: "Verbunden mit {1}.", es: "Conectado a {1}." },

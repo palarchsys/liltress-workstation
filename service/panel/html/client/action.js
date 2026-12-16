@@ -138,6 +138,20 @@ export function noteAction(label, text) {
   pushLine(label, text);
 }
 
+// Chunks arrive before the command exits. They extend the open journal row.
+export function appendAction(text) {
+  if (!log || !text) {
+    return;
+  }
+  const last = sources.at(-1);
+  if (last && last.label === "Journal") {
+    last.text += text;
+    paintLog();
+    return;
+  }
+  pushLine("Journal", text);
+}
+
 export function noteCommands(lines) {
   if (!Array.isArray(lines)) {
     return;

@@ -6,12 +6,12 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { fileNames, publicPath, rewriteLinks } from "./html/client/paths.js";
 import { readService } from "./read/index.js";
-import { takeCommands, targetListReady } from "./read/common.js";
+import { runStreamed, stopStreamed, takeCommands, targetListReady } from "./read/common.js";
 import { setScanRoot } from "./read/scan-root.js";
 import { setTarget } from "./read/target-edit.js";
-import { alertArchive, alertClear, alertDelete, alertId, alertList, alertMail } from "./read/alerts.js";
+import { alertArchive, alertId, alertList, alertMail } from "./read/alerts.js";
 import { readFooter } from "./read/footer.js";
-import { parseVpnStatus, vpnAct, vpnDirs, vpnImport, vpnList, vpnName, vpnPage, vpnRemove, vpnSentence } from "./read/vpn.js";
+import { parseVpnStatus, streamVpnCall, vpnActArgs, vpnDirs, vpnList, vpnName, vpnPage } from "./read/vpn.js";
 import { attachGate } from "./gate.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -128,7 +128,12 @@ function tailnetAddress() {
 }
 
 function listenOn(app, host) {
-  http.createServer(app).listen(PORT, host, () => {
+  const server = http.createServer(app);
+  // A silent response must not drop the socket. Three minutes bounds the request itself.
+  server.timeout = 0;
+  server.headersTimeout = 180000;
+  server.requestTimeout = 180000;
+  server.listen(PORT, host, () => {
     console.log(`http://${host}:${PORT}/${PRODUCT || "workstation"}`);
   });
 }
@@ -211,12 +216,9 @@ function saveTarget(req, res) {
     sendError(res, 400);
     return;
   }
-  const saved = setTarget(PRODUCT, req.params.service, payload.op, payload.path, payload.action);
-  if (!saved) {
-    res.status(400).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
-    return;
-  }
-  res.json(saved);
+  followTask(req, res, (onChunk) =>
+    setTarget(PRODUCT, req.params.service, payload.op, payload.path, payload.action, onChunk),
+  );
 }
 
 function saveRoot(req, res) {
@@ -229,12 +231,7 @@ function saveRoot(req, res) {
     sendError(res, 400);
     return;
   }
-  const saved = setScanRoot(PRODUCT, req.params.service, payload.path, payload.on);
-  if (!saved) {
-    res.status(400).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
-    return;
-  }
-  res.json(saved);
+  followTask(req, res, (onChunk) => setScanRoot(PRODUCT, req.params.service, payload.path, payload.on, onChunk));
 }
 
 function alertReady(req, res) {
@@ -304,11 +301,10 @@ function removeAlert(req, res) {
     }
     return;
   }
-  if (alertDelete(product, id) === null) {
-    res.status(404).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
-    return;
-  }
-  res.json({ ok: true, commands: takeCommands() });
+  followTask(req, res, async (onChunk) => {
+    const result = await runStreamed("alert", ["del", id], onChunk);
+    return result && result.ok ? { ok: true } : null;
+  });
 }
 
 function removeAlerts(req, res) {
@@ -317,11 +313,10 @@ function removeAlerts(req, res) {
   if (!product) {
     return;
   }
-  if (alertClear(product) === null) {
-    res.status(400).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
-    return;
-  }
-  res.json({ ok: true, commands: takeCommands() });
+  followTask(req, res, async (onChunk) => {
+    const result = await runStreamed("alert", ["clear"], onChunk);
+    return result && result.ok ? { ok: true } : null;
+  });
 }
 
 function vpnReady(req, res) {
@@ -366,12 +361,168 @@ function sendVpnDirs(req, res) {
     }
     return;
   }
-  const dirs = vpnDirs(product, folder);
-  if (!dirs) {
-    sendError(res, 404);
+  vpnDirs(product, folder).then((dirs) => {
+    if (!dirs) {
+      sendError(res, 404);
+      return;
+    }
+    res.json({ path: folder, dirs });
+  });
+}
+
+const VPN_WAIT_MS = 180000;
+
+function openVpnHead(res) {
+  res.on("error", () => {});
+  res.writeHead(200, {
+    "Content-Type": "application/x-ndjson; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Accel-Buffering": "no",
+  });
+  res.write(`${JSON.stringify({ commands: takeCommands() })}\n`);
+}
+
+function writeVpnLine(res, line) {
+  if (res.writableEnded || res.destroyed) {
     return;
   }
-  res.json({ path: folder, dirs });
+  try {
+    res.write(`${JSON.stringify({ chunk: line })}\n`);
+  } catch {
+    // The browser has already gone.
+  }
+}
+
+function endVpnStream(res, ok, timeout, body) {
+  if (res.writableEnded || res.destroyed) {
+    return;
+  }
+  const payload = { done: true, ok, timeout: Boolean(timeout) };
+  if (body) {
+    payload.body = body;
+  }
+  try {
+    res.end(`${JSON.stringify(payload)}\n`);
+  } catch {
+    // The browser has already gone.
+  }
+}
+
+function bindVpnBeat(res) {
+  const beat = setInterval(() => {
+    if (!res.writableEnded && !res.destroyed) {
+      res.write("\n");
+    }
+  }, 10000);
+  return () => clearInterval(beat);
+}
+
+function closeVpnStream(res, stopBeat, onDone, ok, timeout, body) {
+  stopBeat();
+  if (onDone) {
+    onDone();
+  }
+  endVpnStream(res, ok, timeout, body);
+}
+
+function writeChunk(res, chunk) {
+  const text = String(chunk.data || "").replace(/\u001b\[[0-9;]*m/g, "");
+  if (text) {
+    writeVpnLine(res, text);
+  }
+}
+
+// No line for three minutes stops the command. A line starts the wait again.
+function armVpnStall(job, res, stopBeat, onDone) {
+  let timer = null;
+  let ended = false;
+  const claim = () => {
+    if (ended) {
+      return false;
+    }
+    ended = true;
+    clearTimeout(timer);
+    return true;
+  };
+  const fail = () => {
+    if (!claim()) {
+      return;
+    }
+    job.stop();
+    closeVpnStream(res, stopBeat, null, false, true);
+    job.done.then(() => {
+      if (onDone) {
+        onDone();
+      }
+    });
+  };
+  const mark = () => {
+    clearTimeout(timer);
+    if (!ended) {
+      timer = setTimeout(fail, VPN_WAIT_MS);
+    }
+  };
+  mark();
+  return { mark, claim };
+}
+
+function followVpn(req, res, product, args, onDone) {
+  let stall = null;
+  const job = streamVpnCall(product, args, (chunk) => {
+    if (stall) {
+      stall.mark();
+    }
+    writeChunk(res, chunk);
+  });
+  if (!job) {
+    if (onDone) {
+      onDone();
+    }
+    sendError(res, 400);
+    return;
+  }
+  openVpnHead(res);
+  const stopBeat = bindVpnBeat(res);
+  stall = armVpnStall(job, res, stopBeat, onDone);
+  req.on("close", () => {
+    if (!res.writableEnded) {
+      job.stop();
+    }
+  });
+  job.done.then((result) => {
+    if (!stall.claim()) {
+      return;
+    }
+    const ok = Boolean(result && result.ok);
+    closeVpnStream(res, stopBeat, onDone, ok, Boolean(result && result.timedOut) && !ok);
+  });
+  job.start();
+}
+
+function followTask(req, res, run) {
+  let stall = null;
+  const onChunk = (chunk) => {
+    if (stall) {
+      stall.mark();
+    }
+    writeChunk(res, chunk);
+  };
+  const pending = Promise.resolve(run(onChunk)).catch(() => null);
+  openVpnHead(res);
+  const stopBeat = bindVpnBeat(res);
+  const job = { stop: stopStreamed, done: pending.then(() => ({})) };
+  stall = armVpnStall(job, res, stopBeat, null);
+  req.on("close", () => {
+    if (!res.writableEnded) {
+      stopStreamed();
+    }
+  });
+  pending.then((body) => {
+    if (!stall.claim()) {
+      return;
+    }
+    closeVpnStream(res, stopBeat, null, Boolean(body), false, body);
+  });
 }
 
 function saveVpn(req, res) {
@@ -392,15 +543,9 @@ function saveVpn(req, res) {
   }
   const file = path.join(os.tmpdir(), `liltress-vpn-${name}.zip`);
   fs.writeFileSync(file, req.body, { mode: 0o600 });
-  const result = vpnImport(product, proto, brand, name, file);
-  fs.rmSync(file, { force: true });
-  const commands = takeCommands();
-  const text = vpnSentence(result);
-  if (!result || !result.ok) {
-    res.status(400).json({ message: text || "Enregistrement indisponible.", commands });
-    return;
-  }
-  res.json({ ok: true, text, commands });
+  followVpn(req, res, product, ["import", proto, brand, name, file], () => {
+    fs.rmSync(file, { force: true });
+  });
 }
 
 function removeVpn(req, res) {
@@ -413,17 +558,7 @@ function removeVpn(req, res) {
     }
     return;
   }
-  const result = vpnRemove(product, name);
-  const commands = takeCommands();
-  if (!result || !result.ok) {
-    res.status(404).json({ message: "Enregistrement indisponible.", commands });
-    return;
-  }
-  res.json({ ok: true, commands });
-}
-
-function vpnMessage(result) {
-  return vpnSentence(result);
+  followVpn(req, res, product, ["rm", name]);
 }
 
 function actVpn(req, res) {
@@ -434,24 +569,19 @@ function actVpn(req, res) {
   if (!product) {
     return;
   }
-  const rows = vpnList(product);
-  const tested = Array.isArray(rows) && rows.some((row) => row.valid === true);
-  if ((op === "mode-on" || op === "bypass") && !tested) {
-    res.status(400).json({ message: "Aucun profil testé.", commands: takeCommands() });
-    return;
-  }
-  const result = vpnAct(product, op, name);
-  const commands = takeCommands();
-  if (!result) {
-    res.status(400).json({ message: "Enregistrement indisponible.", commands });
-    return;
-  }
-  const text = vpnMessage(result);
-  if (!result.ok) {
-    res.status(400).json({ message: text || "Enregistrement indisponible.", commands });
-    return;
-  }
-  res.json({ ok: true, text, commands });
+  vpnList(product).then((rows) => {
+    const tested = Array.isArray(rows) && rows.some((row) => row.valid === true);
+    if ((op === "mode-on" || op === "bypass") && !tested) {
+      res.status(400).json({ message: "Aucun profil testé.", commands: takeCommands() });
+      return;
+    }
+    const args = vpnActArgs(op, name);
+    if (!args) {
+      res.status(400).json({ message: "Enregistrement indisponible.", commands: takeCommands() });
+      return;
+    }
+    followVpn(req, res, product, args);
+  });
 }
 
 app.get("/api/vpn/dirs", sendVpnDirs);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/switch.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,6 +11,13 @@
 # Note       : A profile that is already running stays in place.
 # -----------------------------------------------------------------------------
 
+
+# The switch bench loads this file without the logger.
+note_vpn_switch() {
+    if declare -F log_info >/dev/null 2>&1; then
+        log_info "${INSTALL_WATCHER:-BASH}" "$@"
+    fi
+}
 
 # Integrity follows a refused switch when that helper is loaded.
 refresh_vpn_switch_integrity() {
@@ -113,6 +120,8 @@ finish_vpn_switch() {
     if declare -F apply_vpn_nm_autoconnect >/dev/null 2>&1; then
         apply_vpn_nm_autoconnect || true
     fi
+    # The panel has this line before the quiet integrity rebuild.
+    note_vpn_switch "vpn.import.integrity" "${name}"
     if declare -F refresh_vpn_integrity >/dev/null 2>&1; then
         refresh_vpn_integrity || true
     fi
@@ -124,6 +133,8 @@ run_vpn_switch() {
     local name="$1" old raised=0
     load_vpn_settings
     require_vpn_switch "${name}"
+    # The panel stays on this line while the previous tunnel is cleared.
+    note_vpn_switch "vpn.switch.start" "${name}"
     record_vpn_log switch "${name}" start ""
     old="$(get_vpn_active 2>/dev/null || true)"
     if [[ "${old}" == "${name}" ]] && check_vpn_tunnel "${name}"; then

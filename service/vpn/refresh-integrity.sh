@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/refresh-integrity.sh
-# Updated at : 2026-12-12
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,9 +12,44 @@
 # -----------------------------------------------------------------------------
 
 
+# A long rebuild stays quiet. A line every fifteen seconds keeps the panel waiting.
+announce_vpn_wait() {
+    local pid="$1" name="$2"
+    while kill -0 "${pid}" 2>/dev/null; do
+        sleep 15
+        if ! kill -0 "${pid}" 2>/dev/null; then
+            return 0
+        fi
+        log_info "${INSTALL_WATCHER:-BASH}" "vpn.wait.still" "${name}"
+    done
+}
+
+# A pipe holds the first sentence until the child exits. Line buffering lets it out.
+start_vpn_loud() {
+    if command -v stdbuf >/dev/null 2>&1; then
+        stdbuf -oL -eL "$@" &
+        return 0
+    fi
+    "$@" &
+}
+
+run_vpn_loud() {
+    local label="$1" name="$2"
+    shift 2
+    local pid pulse rc=0
+    log_info "${INSTALL_WATCHER:-BASH}" "${label}"
+    start_vpn_loud "$@"
+    pid=$!
+    announce_vpn_wait "${pid}" "${name}" &
+    pulse=$!
+    wait "${pid}" || rc=$?
+    wait "${pulse}" 2>/dev/null || true
+    return "${rc}"
+}
+
 refresh_aide_database() {
     if [[ -f /etc/aide/aide.conf && -f "${root}/service/aide/refresh-db.sh" ]]; then
-        if ! bash "${root}/service/aide/refresh-db.sh"; then
+        if ! run_vpn_loud "vpn.integrity.aide-run" "AIDE" bash "${root}/service/aide/refresh-db.sh"; then
             log_warn "${INSTALL_WATCHER}" "vpn.integrity.aide"
         fi
         wrote=1
@@ -25,7 +60,7 @@ refresh_aide_database() {
 
 refresh_rkhunter_database() {
     if command -v rkhunter >/dev/null 2>&1 && [[ -f "${root}/service/rkhunter/refresh-db.sh" ]]; then
-        if ! bash "${root}/service/rkhunter/refresh-db.sh"; then
+        if ! run_vpn_loud "vpn.integrity.rkhunter-run" "rkhunter" bash "${root}/service/rkhunter/refresh-db.sh"; then
             log_warn "${INSTALL_WATCHER}" "vpn.integrity.rkhunter"
         fi
         wrote=1

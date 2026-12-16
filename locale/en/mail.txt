@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/en/mail.txt
-# Updated at : 2026-11-11
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -46,6 +46,21 @@ template absent
 
 [mail.send-rejected]
 send rejected
+
+[mail.trial.address]
+The server refused the address.
+
+[mail.trial.auth]
+The server refused the login or the password.
+
+[mail.trial.refused]
+The mail server refused the message.
+
+[mail.trial.swaks]
+The send trial is unavailable.
+
+[mail.trial.unreachable]
+The mail server did not answer.
 
 [mail.message-of-attempt-sent]
 message of attempt sent

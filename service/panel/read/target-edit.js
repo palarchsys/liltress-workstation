@@ -1,4 +1,4 @@
-import { dropTargetCatalog, folderKey, runMaintainTarget, showPath, takeCommands, targetRows } from "./common.js";
+import { dropTargetCatalog, folderKey, runStreamed, showPath, takeCommands, targetRows } from "./common.js";
 import { readService } from "./index.js";
 
 const ACTIONS = {
@@ -39,21 +39,21 @@ function matches(product, row, path, action) {
   return row.action === action && shown(product, row.path) === folderKey(path);
 }
 
-function command(product, args) {
+async function command(product, args, onChunk) {
   if (product !== (process.env.PANEL_PRODUCT || "")) {
     return false;
   }
-  const text = runMaintainTarget(args);
+  const result = await runStreamed("target", args, onChunk);
   dropTargetCatalog();
-  return text !== "";
+  return Boolean(result && result.ok && result.stdout !== "");
 }
 
-function removeRows(product, rows) {
+async function removeRows(product, rows, onChunk) {
   for (const row of rows) {
     if (!/^[a-z][a-z0-9]*-(?:exclude|include)-[0-9]{2,}$/.test(row.id)) {
       return false;
     }
-    if (!command(product, ["del", row.id])) {
+    if (!(await command(product, ["del", row.id], onChunk))) {
       return false;
     }
   }
@@ -81,19 +81,19 @@ function listed(rows, product, path, action) {
 }
 
 // "-" asks the command to infer the column from the path.
-function addTarget(product, tool, path, action) {
+function addTarget(product, tool, path, action, onChunk) {
   const args = ["add", "--path", path, "--tool", tool, "--action", action, "--spec", "-", "--reason", REASON];
-  return command(product, args);
+  return command(product, args, onChunk);
 }
 
-function deleteTarget(product, tool, path, action) {
+async function deleteTarget(product, tool, path, action, onChunk) {
   const rows = targetRows(product, tool);
   const found = rows.entries.filter((row) => matches(product, row, path, action));
   const body = readService(product, tool);
   if (!found.length) {
     return listed(rows.base, product, path, action) ? withResult(body, "base") : null;
   }
-  if (!removeRows(product, found)) {
+  if (!(await removeRows(product, found, onChunk))) {
     return null;
   }
   return withResult(readService(product, tool), "ok");
@@ -113,23 +113,17 @@ function chosenAction(tool, requested) {
   return "";
 }
 
-function addPath(product, tool, path, action) {
-  const rows = targetRows(product, tool);
-  const had = listed(rows.entries, product, path, action);
-  const before = readService(product, tool);
-  if (!before) {
-    return null;
+function pathRefusal(product, tool, before, rows, path, action) {
+  if (action === "include" && ROOT_TOOLS.has(tool)) {
+    return listed(rows.base, product, path, "exclude") ? "" : "lift";
   }
-  if (ROOT_TOOLS.has(tool) && action === "include") {
-    if (!listed(rows.base, product, path, "exclude")) {
-      return withResult(before, "lift");
-    }
-  } else if (ROOT_TOOLS.has(tool) && !underActiveRoot(before, path)) {
-    return withResult(before, "root");
+  if (ROOT_TOOLS.has(tool) && !underActiveRoot(before, path)) {
+    return "root";
   }
-  if (!addTarget(product, tool, path, action)) {
-    return null;
-  }
+  return "";
+}
+
+function addedResult(product, tool, path, action, had) {
   const after = readService(product, tool);
   const rowsAfter = targetRows(product, tool);
   if (listed(rowsAfter.entries, product, path, action)) {
@@ -141,7 +135,24 @@ function addPath(product, tool, path, action) {
   return withResult(after, "same");
 }
 
-export function setTarget(product, tool, op, path, requested) {
+async function addPath(product, tool, path, action, onChunk) {
+  const rows = targetRows(product, tool);
+  const had = listed(rows.entries, product, path, action);
+  const before = readService(product, tool);
+  if (!before) {
+    return null;
+  }
+  const refusal = pathRefusal(product, tool, before, rows, path, action);
+  if (refusal) {
+    return withResult(before, refusal);
+  }
+  if (!(await addTarget(product, tool, path, action, onChunk))) {
+    return null;
+  }
+  return addedResult(product, tool, path, action, had);
+}
+
+export async function setTarget(product, tool, op, path, requested, onChunk) {
   takeCommands();
   const action = chosenAction(tool, requested);
   const shownPath = cleanPath(tool, path);
@@ -149,7 +160,7 @@ export function setTarget(product, tool, op, path, requested) {
     return null;
   }
   if (op === "del") {
-    return deleteTarget(product, tool, shownPath, action);
+    return deleteTarget(product, tool, shownPath, action, onChunk);
   }
-  return addPath(product, tool, shownPath, action);
+  return addPath(product, tool, shownPath, action, onChunk);
 }

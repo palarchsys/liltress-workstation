@@ -2,7 +2,7 @@ import { spawnSync } from "child_process";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { openVpn, runVpn } from "./common.js";
+import { openVpn, streamVpn } from "./common.js";
 
 const INCOMING = path.join(os.tmpdir(), "liltress-panel-vpn");
 
@@ -41,17 +41,21 @@ function owned(product) {
 
 function vpnCall(product, args) {
   if (!owned(product)) {
-    return null;
+    return Promise.resolve(null);
   }
-  return runVpn(args);
+  return openVpn(args);
 }
 
 export function vpnList(product) {
-  const result = vpnCall(product, ["list"]);
-  if (!result || !result.ok) {
-    return null;
+  if (!owned(product)) {
+    return Promise.resolve(null);
   }
-  return vpnRows(result.stdout);
+  return openVpn(["list"]).then((result) => {
+    if (!result || !result.ok) {
+      return null;
+    }
+    return vpnRows(result.stdout);
+  });
 }
 
 export function vpnPage(product) {
@@ -96,14 +100,18 @@ export function vpnSentence(result) {
 }
 
 export function vpnDirs(product, folder) {
-  const result = vpnCall(product, folder ? ["dirs", folder] : ["dirs"]);
-  if (!result || !result.ok) {
-    return null;
+  if (!owned(product)) {
+    return Promise.resolve(null);
   }
-  return String(result.stdout || "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith("/"));
+  return openVpn(folder ? ["dirs", folder] : ["dirs"]).then((result) => {
+    if (!result || !result.ok) {
+      return null;
+    }
+    return String(result.stdout || "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("/"));
+  });
 }
 
 export function vpnImport(product, proto, brand, name, folder) {
@@ -154,11 +162,12 @@ const VPN_NAMED = {
 };
 
 export function vpnStatus(product) {
-  const result = vpnCall(product, ["status"]);
-  if (!result) {
-    return "";
-  }
-  return String(result.stdout || "").trim();
+  return vpnCall(product, ["status"]).then((result) => {
+    if (!result) {
+      return "";
+    }
+    return String(result.stdout || "").trim();
+  });
 }
 
 const VPN_MODE = /^(?:Mode|Modus|Modo)\s+(on|off)\b/i;
@@ -203,15 +212,30 @@ export function parseVpnStatus(text) {
   return state;
 }
 
-export function vpnAct(product, op, name) {
+export function streamVpnCall(product, args, onChunk) {
+  if (!owned(product) || !Array.isArray(args)) {
+    return null;
+  }
+  return streamVpn(args, onChunk);
+}
+
+export function vpnActArgs(op, name) {
   if (Object.hasOwn(VPN_PLAIN, op)) {
-    return vpnCall(product, VPN_PLAIN[op]);
+    return VPN_PLAIN[op];
   }
   const command = VPN_NAMED[op];
   if (!command || !vpnName(name)) {
     return null;
   }
-  return vpnCall(product, [command, name]);
+  return [command, name];
+}
+
+export function vpnAct(product, op, name) {
+  const args = vpnActArgs(op, name);
+  if (!args) {
+    return null;
+  }
+  return vpnCall(product, args);
 }
 
 export function pickVpnDirectory() {

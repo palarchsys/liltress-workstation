@@ -109,7 +109,6 @@ ask_smtp_values() {
         return 0
     fi
     clear_mail
-    log_warn "${INSTALL_WATCHER}" "configure.the-data-email-are-not-good"
     return 1
 }
 

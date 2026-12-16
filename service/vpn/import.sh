@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/import.sh
-# Updated at : 2026-12-15
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -15,6 +15,13 @@
 
 # shellcheck disable=SC1091
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../../core/boot/python.sh"
+
+# The import bench loads this file without the logger.
+note_vpn_import() {
+    if declare -F log_info >/dev/null 2>&1; then
+        log_info "${INSTALL_WATCHER:-BASH}" "$@"
+    fi
+}
 
 get_vpn_dns() {
     local host="$1"
@@ -125,6 +132,8 @@ finish_vpn_import_open() {
     if declare -F log_success >/dev/null 2>&1; then
         log_success "${INSTALL_WATCHER:-BASH}" "vpn.import.ok" "${name}" "${endpoint}"
     fi
+    # The panel has this line before the quiet integrity rebuild.
+    note_vpn_import "vpn.import.integrity" "${name}"
     # The profile is already stored and tested. An integrity fault stays in its own log.
     refresh_vpn_integrity || true
     if declare -F set_vpn_nm_hold_off >/dev/null 2>&1; then
@@ -150,6 +159,8 @@ finish_vpn_import() {
     if declare -F set_vpn_nm_hold_on >/dev/null 2>&1; then
         set_vpn_nm_hold_on
     fi
+    # The handshake is quiet. The panel shows this line before it starts.
+    note_vpn_import "vpn.import.connect" "${name}"
     if declare -F run_vpn_test >/dev/null 2>&1; then
         if ! run_vpn_test "${name}"; then
             fail_vpn_import_test "${name}" "${proto}" "${dest}"
@@ -1384,9 +1395,12 @@ run_vpn_bundle_install() {
 install_vpn_bundle() {
     local proto="$1" brand="$2" name="$3" path="$4"
     local dest src
+    # The panel reads this before the archive check, which can stay silent.
+    note_vpn_import "vpn.import.start" "${name}" "${proto}"
     check_vpn_import_name "${name}" || return 1
     ensure_vpn_bundle_directory "${name}" "${path}" || return 1
     require_vpn_bundle_brand "${name}" "${brand}" "${proto}" || return 1
+    note_vpn_import "vpn.import.archive" "${name}"
     set_vpn_bundle_src "${proto}" "${brand}" "${name}" || return 1
     run_vpn_bundle_install "${proto}" "${name}" "${src}" "${brand}" "${dest}"
 }

@@ -1,4 +1,5 @@
-import { beginAction, endAction, noteAction, noteCommands } from "./action.js";
+import { beginAction, endAction, noteAction } from "./action.js";
+import { finishCommand } from "./stream.js";
 import { applyLocale, phrase } from "./locale.js";
 import { notify } from "./notice.js";
 const KINDS = { chain: "Chaîne", clamonacc: "ClamOnAcc" };
@@ -301,15 +302,10 @@ async function removeCurrent(body) {
   noteAction("Identifiant", id);
   try {
     const response = await fetch(`/api/alerts/${id}/delete`, { method: "POST" });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      noteCommands(data.commands);
-      noteAction("Résultat", "Enregistrement indisponible.");
-      return;
+    const state = await finishCommand(response, "L'alerte est supprimée.");
+    if (state.ok) {
+      await reload(body);
     }
-    noteAction("Résultat", "L'alerte est supprimée.");
-    noteCommands(data.commands);
-    await reload(body);
   } catch {
     noteAction("Résultat", "Enregistrement indisponible.");
   } finally {
@@ -321,15 +317,10 @@ async function removeAll(body) {
   beginAction("Supprimer toutes les alertes");
   try {
     const response = await fetch("/api/alerts/clear", { method: "POST" });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      noteCommands(data.commands);
-      noteAction("Résultat", "Enregistrement indisponible.");
-      return;
+    const state = await finishCommand(response, "Toutes les alertes sont supprimées.");
+    if (state.ok) {
+      await reload(body);
     }
-    noteAction("Résultat", "Toutes les alertes sont supprimées.");
-    noteCommands(data.commands);
-    await reload(body);
   } catch {
     noteAction("Résultat", "Enregistrement indisponible.");
   } finally {

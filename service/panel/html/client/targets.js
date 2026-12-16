@@ -1,4 +1,5 @@
 import { beginAction, endAction, noteAction, noteCommands } from "./action.js";
+import { finishCommand } from "./stream.js";
 import { phrase, sourceOf } from "./locale.js";
 import { clearNotice } from "./notice.js";
 const PANELS = new Set(["aide", "clamav", "clamonacc", "auditd", "fingerprint", "rkhunter", "chkrootkit"]);
@@ -54,12 +55,11 @@ async function send(body, apply, op, path, control, input, action) {
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(payload),
     });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      noteCommands(data.commands);
-      noteAction("Résultat", data.message || "Enregistrement indisponible.");
+    const state = await finishCommand(response, "");
+    if (!state.ok || !state.body) {
       return;
     }
+    const data = state.body;
     if (input && data.result === "ok") {
       input.value = "";
     }
