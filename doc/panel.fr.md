@@ -45,18 +45,19 @@ Durcissement et installation des services de sécurité.<br/>
 
 <br/>
 
+<a id="control"></a>
+
+## 📋 Panneau de contrôle
+
+Le panneau réunit la surveillance du poste en un seul lieu. Chaque dossier racine y montre les services qui le parcourent, et de là AIDE, ClamAV et Clamonacc ouvrent ou ferment ces dossiers, désactivent une exclusion de base ou ajoutent une cible. Rkhunter, Chkrootkit, Auditd et l'empreinte gardent les cibles déjà choisies et en prennent de nouvelles de la même façon. Entre deux dates, l'alerte retenue se télécharge en archive ou se supprime, et toute la plage peut être effacée. Le VPN indique son état, active le mode VPN, recharge la règle réseau et reçoit un profil OpenVPN ou WireGuard.
+
+- http://lil.tress
+
 <a id="login"></a>
 
 ## 📋 Connexion
 
-L'entrée demande un code PIN de 8 chiffres.<br/>
-Le bouton ouvre la mosaïque.<br/>
-Un lien envoie un nouveau code PIN.
-
 <img src="media/login-login.png" alt="Panneau connexion" width="100%">
-
-Le titre de la page est Code oublié.<br/>
-Elle envoie un nouveau code PIN lorsque le précédent est perdu.
 
 <img src="media/login-reset.png" alt="Panneau réinitialisation" width="100%">
 
@@ -64,25 +65,15 @@ Elle envoie un nouveau code PIN lorsque le précédent est perdu.
 
 ## 📋 Mosaïque
 
-Le titre de la page est Sécurité.<br/>
-Chaque répertoire racine, de /bin et /boot jusqu'à /dev, /etc et /home, liste les services qui le parcourent.
-
 <img src="media/mosaic-mosaic.png" alt="Panneau mosaïque" width="100%">
 
 <a id="files"></a>
 
 ## 📋 Contrôles de fichiers
 
-La page liste les dossiers racines scannés, chacun avec un interrupteur.<br/>
-Elle montre aussi les cibles de base, un contrôle pour désactiver une exclusion de base, et un contrôle pour ajouter une cible.
-
 <img src="media/files-aide.png" alt="Panneau AIDE" width="100%">
 
-La page liste les dossiers racines scannés, les cibles de base, un contrôle pour désactiver une exclusion de base, et un contrôle pour ajouter une cible.
-
 <img src="media/files-clamav.png" alt="Panneau ClamAV" width="100%">
-
-La page liste les dossiers racines scannés, les cibles de base, un contrôle pour désactiver une exclusion de base, et un contrôle pour ajouter une cible dans ces dossiers.
 
 <img src="media/files-clamonacc.png" alt="Panneau Clamonacc" width="100%">
 
@@ -90,12 +81,7 @@ La page liste les dossiers racines scannés, les cibles de base, un contrôle po
 
 ## 📋 Rootkit
 
-La page liste les dossiers et les fichiers choisis pour le scan.<br/>
-Une seconde section ajoute une cible.
-
 <img src="media/rootkit-rkhunter.png" alt="Panneau Rkhunter" width="100%">
-
-La page liste les cibles de base, puis les cibles actives.
 
 <img src="media/rootkit-chkrootkit.png" alt="Panneau Chkrootkit" width="100%">
 
@@ -103,13 +89,7 @@ La page liste les cibles de base, puis les cibles actives.
 
 ## 📋 Audit
 
-La page liste les fichiers scannés.<br/>
-Une seconde section ajoute une cible.
-
 <img src="media/audit-auditd.png" alt="Panneau Auditd" width="100%">
-
-La page liste les fichiers scannés.<br/>
-Une seconde section ajoute une cible.
 
 <img src="media/audit-fingerprint.png" alt="Panneau empreinte" width="100%">
 
@@ -117,19 +97,10 @@ Une seconde section ajoute une cible.
 
 ## 📋 Alertes
 
-Une plage de dates filtre la liste, avec une date de début et une date de fin.<br/>
-L'alerte choisie peut être téléchargée en archive ou supprimée.<br/>
-Un bouton supprime toutes les alertes de la plage.
-
 <img src="media/alerts-alerts.png" alt="Panneau alertes" width="100%">
 
 <a id="vpn"></a>
 
 ## 📋 VPN
-
-La page montre l'état du VPN.<br/>
-Un bouton active le mode VPN.<br/>
-Un autre bouton recharge la règle réseau.<br/>
-Un formulaire ajoute un profil : le protocole est OpenVPN ou WireGuard, puis la marque.
 
 <img src="media/vpn-vpn.png" alt="Panneau VPN" width="100%">

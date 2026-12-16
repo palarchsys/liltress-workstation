@@ -45,18 +45,19 @@ Hardening and installation of the security services.<br/>
 
 <br/>
 
+<a id="control"></a>
+
+## 📋 Control panel
+
+The panel gathers the watch over the workstation in one place. Each root directory shows the services that scan it, and from there AIDE, ClamAV and Clamonacc open or close those directories, disable a base exclusion, or add a target. Rkhunter, Chkrootkit, Auditd and the fingerprint keep the targets already chosen and take new ones in the same way. Between two dates, a chosen alert can be downloaded as an archive or deleted, and the whole range can be cleared. The VPN shows its state, turns VPN mode on, reloads the network rule, and receives an OpenVPN or WireGuard profile.
+
+- http://lil.tress
+
 <a id="login"></a>
 
 ## 📋 Login
 
-The gate asks for a PIN of 8 digits.<br/>
-The button opens the mosaic.<br/>
-A link sends a new PIN.
-
 <img src="media/login-login.png" alt="Panel login" width="100%">
-
-The page title is Code oublié.<br/>
-It sends a new PIN when the previous one is lost.
 
 <img src="media/login-reset.png" alt="Panel reset" width="100%">
 
@@ -64,25 +65,15 @@ It sends a new PIN when the previous one is lost.
 
 ## 📋 Mosaic
 
-The page title is Sécurité.<br/>
-Each root directory, from /bin and /boot to /dev, /etc and /home, lists the services that scan it.
-
 <img src="media/mosaic-mosaic.png" alt="Panel mosaic" width="100%">
 
 <a id="files"></a>
 
 ## 📋 File checks
 
-The page lists the scanned root directories, each with a switch.<br/>
-It also shows the base targets, a control to disable a base exclusion, and a control to add a target.
-
 <img src="media/files-aide.png" alt="Panel AIDE" width="100%">
 
-The page lists the scanned root directories, the base targets, a control to disable a base exclusion, and a control to add a target.
-
 <img src="media/files-clamav.png" alt="Panel ClamAV" width="100%">
-
-The page lists the scanned root directories, the base targets, a control to disable a base exclusion, and a control to add a target under those roots.
 
 <img src="media/files-clamonacc.png" alt="Panel Clamonacc" width="100%">
 
@@ -90,12 +81,7 @@ The page lists the scanned root directories, the base targets, a control to disa
 
 ## 📋 Rootkit
 
-The page lists the folders and files chosen for the scan.<br/>
-A second section adds a target.
-
 <img src="media/rootkit-rkhunter.png" alt="Panel Rkhunter" width="100%">
-
-The page lists the base targets, then the active targets.
 
 <img src="media/rootkit-chkrootkit.png" alt="Panel Chkrootkit" width="100%">
 
@@ -103,13 +89,7 @@ The page lists the base targets, then the active targets.
 
 ## 📋 Audit
 
-The page lists the scanned files.<br/>
-A second section adds a target.
-
 <img src="media/audit-auditd.png" alt="Panel Auditd" width="100%">
-
-The page lists the scanned files.<br/>
-A second section adds a target.
 
 <img src="media/audit-fingerprint.png" alt="Panel fingerprint" width="100%">
 
@@ -117,19 +97,10 @@ A second section adds a target.
 
 ## 📋 Alerts
 
-A date range filters the list, with a start date and an end date.<br/>
-The chosen alert can be downloaded as an archive or deleted.<br/>
-One button deletes every alert in the range.
-
 <img src="media/alerts-alerts.png" alt="Panel alerts" width="100%">
 
 <a id="vpn"></a>
 
 ## 📋 VPN
-
-The page shows the VPN state.<br/>
-One button turns the VPN mode on.<br/>
-Another button reloads the network rule.<br/>
-A form adds a profile: the protocol is OpenVPN or WireGuard, then the brand.
 
 <img src="media/vpn-vpn.png" alt="Panel VPN" width="100%">

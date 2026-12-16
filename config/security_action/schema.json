@@ -1,10 +1,5 @@
 {
-  "clamav": [
-    {
-      "id": "clamav-infected-01",
-      "category": "infected",
-      "action": "quarantine",
-      "when": "immediate"
-    }
-  ]
+  "fields": ["id", "category", "action", "when", "command"],
+  "required": ["id", "category", "action", "when"],
+  "tokens": ["package", "path", "log"]
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/act.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,13 +9,18 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Run an immediate baseline refresh and record every chain action.
 # Note       : Quarantine and the egress hold already ran inside the service scan.
+# Note       : A propose command is filled from the finding before it is mailed.
 # -----------------------------------------------------------------------------
 
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
+
+# A name inside braces is one argument. Other braces stay in the command.
+TOKEN = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
 def load_items(chain_dir):
@@ -49,27 +54,85 @@ def refresh_result(base, service):
 
 def line_for(item, base):
     action = item.get("action", "")
-    when = item.get("when", "")
     target = item.get("target", "")
     ident = item.get("id", "")
-    if when != "immediate":
-        return f"{ident} propose {action} {target}".rstrip()
     if action == "refresh-db":
         result = refresh_result(base, item.get("service", ""))
         return f"{ident} immediate refresh-db {result}".rstrip()
     return f"{ident} immediate {action} recorded {target}".rstrip()
 
 
-def split_lines(lines):
+def split_items(items):
     done = []
     proposed = []
-    for line in lines:
-        if " propose " in line:
-            proposed.append(line)
+    for item in items:
+        if item.get("when") == "propose":
+            proposed.append(item)
             continue
-        if line.strip():
-            done.append(line)
+        done.append(item)
     return done, proposed
+
+
+def quote_arg(value):
+    # A space in a path must stay one shell argument.
+    return "'" + str(value).replace("'", "'\\''") + "'"
+
+
+def log_file(chain_dir, service):
+    folder = Path(chain_dir) / "raw"
+    direct = folder / f"{service}.log"
+    if direct.is_file():
+        return str(direct.resolve())
+    scanned = folder / f"scan-{service}.log"
+    if scanned.is_file():
+        return str(scanned.resolve())
+    return ""
+
+
+def token_values(item, chain_dir):
+    path = item.get("target") or ""
+    if path == "-":
+        path = ""
+    return {
+        "package": item.get("package") or "",
+        "path": path,
+        "log": log_file(chain_dir, item.get("service") or ""),
+    }
+
+
+def fill_token(name, values):
+    if name not in values or not values[name]:
+        return ""
+    return quote_arg(values[name])
+
+
+def fill_command(command, values):
+    text = (command or "").strip()
+    if not text:
+        return ""
+    missing = False
+
+    def replace(match):
+        nonlocal missing
+        filled = fill_token(match.group(1), values)
+        if not filled:
+            missing = True
+            return match.group(0)
+        return filled
+
+    filled = TOKEN.sub(replace, text)
+    if missing:
+        return ""
+    return filled
+
+
+def proposed_lines(items, chain_dir):
+    lines = []
+    for item in items:
+        command = fill_command(item.get("command") or "", token_values(item, chain_dir))
+        if command:
+            lines.append(command)
+    return lines
 
 
 def write_text(path, lines):
@@ -79,14 +142,22 @@ def write_text(path, lines):
     path.write_text(text, encoding="utf-8")
 
 
+def write_proposed(path, lines):
+    text = "\n\n".join(lines)
+    if text:
+        text += "\n"
+    path.write_text(text, encoding="utf-8")
+
+
 def write_actions(chain_dir):
     base = product_base(chain_dir)
-    lines = [line_for(item, base) for item in load_items(chain_dir)]
+    done_items, proposed_items = split_items(load_items(chain_dir))
+    done = [line_for(item, base) for item in done_items]
+    proposed = proposed_lines(proposed_items, chain_dir)
     folder = Path(chain_dir)
-    write_text(folder / "actions.log", lines)
-    done, proposed = split_lines(lines)
+    write_text(folder / "actions.log", done + proposed)
     write_text(folder / "mail-done.txt", done)
-    write_text(folder / "mail-proposed.txt", proposed)
+    write_proposed(folder / "mail-proposed.txt", proposed)
 
 
 def run_chain_act():

@@ -45,18 +45,19 @@ Refuerzo e instalación de los servicios de seguridad.<br/>
 
 <br/>
 
+<a id="control"></a>
+
+## 📋 Panel de control
+
+El panel reúne la vigilancia del puesto en un solo lugar. Cada directorio raíz muestra allí los servicios que lo recorren, y desde ahí AIDE, ClamAV y Clamonacc abren o cierran esos directorios, desactivan una exclusión de base o añaden un objetivo. Rkhunter, Chkrootkit, Auditd y la huella conservan los objetivos ya elegidos y aceptan otros del mismo modo. Entre dos fechas, la alerta elegida se descarga como archivo o se elimina, y todo el intervalo puede vaciarse. El VPN indica su estado, activa el modo VPN, recarga la regla de red y recibe un perfil OpenVPN o WireGuard.
+
+- http://lil.tress
+
 <a id="login"></a>
 
 ## 📋 Acceso
 
-El acceso pide un código PIN de 8 dígitos.<br/>
-El botón abre el mosaico.<br/>
-Un enlace envía un nuevo código PIN.
-
 <img src="media/login-login.png" alt="Panel acceso" width="100%">
-
-El título de la página es Code oublié.<br/>
-Envía un nuevo código PIN cuando el anterior se ha perdido.
 
 <img src="media/login-reset.png" alt="Panel reinicio" width="100%">
 
@@ -64,25 +65,15 @@ Envía un nuevo código PIN cuando el anterior se ha perdido.
 
 ## 📋 Mosaico
 
-El título de la página es Sécurité.<br/>
-Cada directorio raíz, de /bin y /boot hasta /dev, /etc y /home, lista los servicios que lo recorren.
-
 <img src="media/mosaic-mosaic.png" alt="Panel mosaico" width="100%">
 
 <a id="files"></a>
 
 ## 📋 Controles de archivos
 
-La página lista los directorios raíz analizados, cada uno con un interruptor.<br/>
-También muestra los objetivos de base, un control para desactivar una exclusión de base y un control para añadir un objetivo.
-
 <img src="media/files-aide.png" alt="Panel AIDE" width="100%">
 
-La página lista los directorios raíz analizados, los objetivos de base, un control para desactivar una exclusión de base y un control para añadir un objetivo.
-
 <img src="media/files-clamav.png" alt="Panel ClamAV" width="100%">
-
-La página lista los directorios raíz analizados, los objetivos de base, un control para desactivar una exclusión de base y un control para añadir un objetivo en esos directorios.
 
 <img src="media/files-clamonacc.png" alt="Panel Clamonacc" width="100%">
 
@@ -90,12 +81,7 @@ La página lista los directorios raíz analizados, los objetivos de base, un con
 
 ## 📋 Rootkit
 
-La página lista las carpetas y los archivos elegidos para el análisis.<br/>
-Una segunda sección añade un objetivo.
-
 <img src="media/rootkit-rkhunter.png" alt="Panel Rkhunter" width="100%">
-
-La página lista los objetivos de base y luego los objetivos activos.
 
 <img src="media/rootkit-chkrootkit.png" alt="Panel Chkrootkit" width="100%">
 
@@ -103,13 +89,7 @@ La página lista los objetivos de base y luego los objetivos activos.
 
 ## 📋 Auditoría
 
-La página lista los archivos analizados.<br/>
-Una segunda sección añade un objetivo.
-
 <img src="media/audit-auditd.png" alt="Panel Auditd" width="100%">
-
-La página lista los archivos analizados.<br/>
-Una segunda sección añade un objetivo.
 
 <img src="media/audit-fingerprint.png" alt="Panel huella" width="100%">
 
@@ -117,19 +97,10 @@ Una segunda sección añade un objetivo.
 
 ## 📋 Alertas
 
-Un intervalo de fechas filtra la lista, con una fecha de inicio y una fecha de fin.<br/>
-La alerta elegida puede descargarse como archivo o eliminarse.<br/>
-Un botón elimina todas las alertas del intervalo.
-
 <img src="media/alerts-alerts.png" alt="Panel alertas" width="100%">
 
 <a id="vpn"></a>
 
 ## 📋 VPN
-
-La página muestra el estado del VPN.<br/>
-Un botón activa el modo VPN.<br/>
-Otro botón recarga la regla de red.<br/>
-Un formulario añade un perfil: el protocolo es OpenVPN o WireGuard, y luego la marca.
 
 <img src="media/vpn-vpn.png" alt="Panel VPN" width="100%">

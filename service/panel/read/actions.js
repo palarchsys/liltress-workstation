@@ -6,12 +6,16 @@ function allowed(row, category, action, when) {
 }
 
 function presentRow(row) {
-  return {
+  const shown = {
     id: String(row.id ?? ""),
     category: row.category,
     action: row.action,
     when: row.when,
   };
+  if (row.command) {
+    shown.command = String(row.command);
+  }
+  return shown;
 }
 
 function knownRows(rows, values) {

@@ -10,7 +10,8 @@
       "id": "egress-review-01",
       "category": "review",
       "action": "review",
-      "when": "propose"
+      "when": "propose",
+      "command": "sudo less {log}"
     }
   ]
 }

@@ -10,13 +10,15 @@
       "id": "clamav-changed-01",
       "category": "changed",
       "action": "reinstall",
-      "when": "propose"
+      "when": "propose",
+      "command": "sudo apt-get install --reinstall -y -o Dpkg::Options::=--force-confold -- {package}"
     },
     {
       "id": "clamav-review-01",
       "category": "review",
       "action": "review",
-      "when": "propose"
+      "when": "propose",
+      "command": "sudo less {log}"
     }
   ]
 }

@@ -45,18 +45,19 @@ Härtung und Installation der Sicherheitsdienste.<br/>
 
 <br/>
 
+<a id="control"></a>
+
+## 📋 Kontrollpanel
+
+Das Panel versammelt die Überwachung des Arbeitsplatzes an einem Ort. Jedes Wurzelverzeichnis zeigt dort die Dienste, die es durchsuchen, und von dort öffnen oder schließen AIDE, ClamAV und Clamonacc diese Verzeichnisse, schalten einen Basisausschluss ab oder fügen ein Ziel hinzu. Rkhunter, Chkrootkit, Auditd und der Fingerabdruck behalten die bereits gewählten Ziele und nehmen auf dieselbe Weise neue auf. Zwischen zwei Daten wird der gewählte Alarm als Archiv heruntergeladen oder gelöscht, und der ganze Bereich kann geleert werden. Das VPN nennt seinen Zustand, schaltet den VPN-Modus ein, lädt die Netzregel neu und nimmt ein OpenVPN- oder WireGuard-Profil auf.
+
+- http://lil.tress
+
 <a id="login"></a>
 
 ## 📋 Anmeldung
 
-Der Zugang verlangt einen PIN aus 8 Ziffern.<br/>
-Die Schaltfläche öffnet das Mosaik.<br/>
-Ein Link sendet einen neuen PIN.
-
 <img src="media/login-login.png" alt="Panel Anmeldung" width="100%">
-
-Der Seitentitel ist Code oublié.<br/>
-Sie sendet einen neuen PIN, wenn der vorige verloren ist.
 
 <img src="media/login-reset.png" alt="Panel Rücksetzen" width="100%">
 
@@ -64,25 +65,15 @@ Sie sendet einen neuen PIN, wenn der vorige verloren ist.
 
 ## 📋 Mosaik
 
-Der Seitentitel ist Sécurité.<br/>
-Jedes Wurzelverzeichnis, von /bin und /boot bis /dev, /etc und /home, listet die Dienste, die es durchsuchen.
-
 <img src="media/mosaic-mosaic.png" alt="Panel Mosaik" width="100%">
 
 <a id="files"></a>
 
 ## 📋 Dateiprüfungen
 
-Die Seite listet die gescannten Wurzelverzeichnisse, jedes mit einem Schalter.<br/>
-Sie zeigt auch die Basisziele, eine Steuerung zum Abschalten eines Basisausschlusses und eine Steuerung zum Hinzufügen eines Ziels.
-
 <img src="media/files-aide.png" alt="Panel AIDE" width="100%">
 
-Die Seite listet die gescannten Wurzelverzeichnisse, die Basisziele, eine Steuerung zum Abschalten eines Basisausschlusses und eine Steuerung zum Hinzufügen eines Ziels.
-
 <img src="media/files-clamav.png" alt="Panel ClamAV" width="100%">
-
-Die Seite listet die gescannten Wurzelverzeichnisse, die Basisziele, eine Steuerung zum Abschalten eines Basisausschlusses und eine Steuerung zum Hinzufügen eines Ziels in diesen Verzeichnissen.
 
 <img src="media/files-clamonacc.png" alt="Panel Clamonacc" width="100%">
 
@@ -90,12 +81,7 @@ Die Seite listet die gescannten Wurzelverzeichnisse, die Basisziele, eine Steuer
 
 ## 📋 Rootkit
 
-Die Seite listet die für den Scan gewählten Ordner und Dateien.<br/>
-Ein zweiter Abschnitt fügt ein Ziel hinzu.
-
 <img src="media/rootkit-rkhunter.png" alt="Panel Rkhunter" width="100%">
-
-Die Seite listet die Basisziele, dann die aktiven Ziele.
 
 <img src="media/rootkit-chkrootkit.png" alt="Panel Chkrootkit" width="100%">
 
@@ -103,13 +89,7 @@ Die Seite listet die Basisziele, dann die aktiven Ziele.
 
 ## 📋 Audit
 
-Die Seite listet die gescannten Dateien.<br/>
-Ein zweiter Abschnitt fügt ein Ziel hinzu.
-
 <img src="media/audit-auditd.png" alt="Panel Auditd" width="100%">
-
-Die Seite listet die gescannten Dateien.<br/>
-Ein zweiter Abschnitt fügt ein Ziel hinzu.
 
 <img src="media/audit-fingerprint.png" alt="Panel Fingerabdruck" width="100%">
 
@@ -117,19 +97,10 @@ Ein zweiter Abschnitt fügt ein Ziel hinzu.
 
 ## 📋 Alarme
 
-Ein Datumsbereich filtert die Liste, mit einem Anfangsdatum und einem Enddatum.<br/>
-Der gewählte Alarm kann als Archiv heruntergeladen oder gelöscht werden.<br/>
-Eine Schaltfläche löscht jeden Alarm des Bereichs.
-
 <img src="media/alerts-alerts.png" alt="Panel Alarme" width="100%">
 
 <a id="vpn"></a>
 
 ## 📋 VPN
-
-Die Seite zeigt den VPN-Zustand.<br/>
-Eine Schaltfläche schaltet den VPN-Modus ein.<br/>
-Eine andere Schaltfläche lädt die Netzregel neu.<br/>
-Ein Formular fügt ein Profil hinzu: das Protokoll ist OpenVPN oder WireGuard, dann die Marke.
 
 <img src="media/vpn-vpn.png" alt="Panel VPN" width="100%">

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/decide.py
-# Updated at : 2026-12-14
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -210,26 +210,48 @@ def kept_sections(sections):
     return kept
 
 
-def item_from_row(row, service, path):
+def item_from_row(row, service, path, package=""):
     target = "" if row.get("action") == "refresh-db" else path
-    return {
+    item = {
         "id": row.get("id", f"{service}-review-01"),
         "service": service,
         "action": row.get("action", "review"),
         "when": row.get("when", "propose"),
         "target": target,
+        "package": "" if row.get("action") == "refresh-db" else package,
+    }
+    # The catalog owns the mailed command. An immediate row has none.
+    command = (row.get("command") or "").strip()
+    if command:
+        item["command"] = command
+    return item
+
+
+def review_command(rows):
+    for row in rows:
+        if row.get("action") == "review" and row.get("when") == "propose":
+            return (row.get("command") or "").strip()
+    return ""
+
+
+def fallback_review(service, rows):
+    return {
+        "id": f"{service}-review-01",
+        "action": "review",
+        "when": "propose",
+        "command": review_command(rows),
     }
 
 
-def actions_for_status(rows, service, category, status, path):
+def actions_for_status(rows, service, category, status, path, package=""):
     if status == "false":
         chosen = [row for row in rows if baseline_row(row)]
     else:
         matched = rows_for_category(rows, category)
         chosen = [row for row in matched if not baseline_row(row)]
     if not chosen and status != "false":
-        chosen = [{"id": f"{service}-review-01", "action": "review", "when": "propose"}]
-    return [item_from_row(row, service, path) for row in chosen]
+        chosen = [fallback_review(service, rows)]
+    return [item_from_row(row, service, path, package) for row in chosen]
 
 
 def crash_actions(rows, service):
@@ -240,7 +262,7 @@ def crash_actions(rows, service):
     ]
     if chosen:
         return [item_from_row(chosen[0], service, "")]
-    return [item_from_row({"id": f"{service}-crash-01", "action": "review", "when": "propose"}, service, "")]
+    return [item_from_row(fallback_review(service, rows), service, "")]
 
 
 def action_for_row(row, action_dir, seen_refresh):
@@ -255,7 +277,8 @@ def action_for_row(row, action_dir, seen_refresh):
     if status == "false":
         seen_refresh.add(service)
     quarantined = row.get("quarantine") == "1"
-    return actions_for_status(rows, service, category_of_class(row["class_id"], quarantined), status, path)
+    package = row.get("package", "")
+    return actions_for_status(rows, service, category_of_class(row["class_id"], quarantined), status, path, package)
 
 
 def items_from_rows(rows, action_dir):
@@ -408,7 +431,18 @@ def parse_rows(state):
         parts = line.split("\t")
         if len(parts) < 8:
             continue
-        found.append({"explained": parts[0], "path": parts[5], "service": parts[6], "class_id": parts[7]})
+        package = ""
+        if parts[2] == "package" and parts[3] not in {"", "-"}:
+            package = parts[3]
+        found.append(
+            {
+                "explained": parts[0],
+                "path": parts[5],
+                "service": parts[6],
+                "class_id": parts[7],
+                "package": package,
+            }
+        )
     return found
 
 
