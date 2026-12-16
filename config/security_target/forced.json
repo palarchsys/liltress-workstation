@@ -91,12 +91,6 @@
       "path": "/var",
       "action": "exclude",
       "added": "2026-12-10"
-    },
-    {
-      "id": "clamonacc-exclude-23",
-      "path": "/home",
-      "action": "exclude",
-      "added": "2026-12-10"
     }
   ],
   "aide": [
