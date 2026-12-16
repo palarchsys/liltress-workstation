@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/mail/mail.sh
-# Updated at : 2026-12-15
+# Updated at : 2026-12-16
 # Creator    : palarchsys
 # =============================================================================
 
@@ -338,9 +338,34 @@ mark_mail_test_sent() {
     chmod 600 "${dest}"
 }
 
+# Configure drops INSTALL_DIRECTORY. The product root remains beside this file.
+mail_product_root() {
+    local root="${INSTALL_DIRECTORY:-${CONFIG_BASE_DIRECTORY:-}}"
+    if [[ -n "${root}" ]]; then
+        printf '%s\n' "${root}"
+        return 0
+    fi
+    (cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+}
+
+# The alert page sits with the other mail models.
+locate_alert_mail_template() {
+    local root="$1" candidate=""
+    for candidate in \
+        "${root}/template/mail-alert.html" \
+        "${root}/service/cron/watchdogs/mail-alert.html"; do
+        if [[ -f "${candidate}" ]]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
 # The same fields feed the configuration trial and the installation trial.
 fill_install_test_mail() {
-    local mail_host="" mail_date=""
+    local mail_host="" mail_date="" mail_root="" located=""
+    mail_root="$(mail_product_root)"
     mail_host="$(hostname -s 2>/dev/null || hostname)"
     mail_date="$(date '+%Y-%m-%d %H:%M:%S')"
     TITLE="$(get_text mail.install.test.title)"
@@ -355,7 +380,10 @@ fill_install_test_mail() {
     MAIL_FILES=""
     MAIL_ACTIONS=""
     MAIL_IGNORE=""
-    MAIL_TEMPLATE_FILE="${INSTALL_DIRECTORY}/service/cron/watchdogs/mail-alert.html"
+    MAIL_TEMPLATE_FILE=""
+    if located="$(locate_alert_mail_template "${mail_root}")"; then
+        MAIL_TEMPLATE_FILE="${located}"
+    fi
     export TITLE MODULE_NAME PROJECT_NAME WATCHDOG_MAIL HOSTNAME DATE
     export MAIL_SUBTITLE MAIL_FOOTER MAIL_BLOCK_SERVICES MAIL_SERVICES CONTENT
     export MAIL_FILES MAIL_ACTIONS MAIL_IGNORE MAIL_TEMPLATE_FILE
@@ -420,7 +448,7 @@ send_install_test_mail() {
     fi
     log_info "${INSTALL_WATCHER}" "log.send-of-the-e-mail-of-test-to" "${WATCHDOG_MAIL}"
     fill_install_test_mail
-    if ! bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/send.sh"; then
+    if ! bash "$(mail_product_root)/service/cron/watchdogs/send.sh"; then
         log_error "${INSTALL_WATCHER}" "log.l-e-mail-of-test-toward-was-not-accepted-by-post" "${WATCHDOG_MAIL}"
     fi
     mark_mail_test_sent
