@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-finish.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Mail one chain report when an action was done or proposed.
 # Note       : A missing address or a missing mail program leaves the HTML on disk.
+# Note       : The address is loaded here because this file runs in a new shell.
 # -----------------------------------------------------------------------------
 
 
@@ -73,14 +74,40 @@ folder.joinpath("mail.html").write_text(template, encoding="utf-8")
 PY
 }
 
+load_chain_address() {
+    local base="${BASE:-}"
+    if [[ -n "${WATCHDOG_MAIL:-}" ]]; then
+        export WATCHDOG_MAIL
+        return 0
+    fi
+    if [[ -z "${base}" || ! -r "${base}/config/secrets.conf" ]]; then
+        return 0
+    fi
+    # shellcheck disable=SC1091
+    source "${base}/config/secrets.conf"
+    if [[ -n "${WATCHDOG_MAIL:-}" ]]; then
+        export WATCHDOG_MAIL
+    fi
+}
+
 send_chain_mail() {
-    local directory="$1"
+    local directory="$1" help=""
+    local -a mail_type=()
+    load_chain_address
     [[ -n "${WATCHDOG_MAIL:-}" ]] || return 0
     command -v mail >/dev/null 2>&1 || return 0
-    mail -s "Liltress - ${HOSTNAME} - Alerte chaîne" \
-        -a "Content-Type: text/html; charset=UTF-8" \
+    help="$(mail --help 2>&1 || true)"
+    if printf '%s\n' "${help}" | grep -q -- '--content-type'; then
+        mail_type+=(--content-type="text/html; charset=UTF-8")
+    else
+        mail_type+=(-a "Content-Type: text/html; charset=UTF-8")
+    fi
+    if ! mail -s "Liltress - ${HOSTNAME} - Alerte chaîne" \
+        "${mail_type[@]}" \
         -A "${directory}/chain.zip" \
-        "${WATCHDOG_MAIL}" <"${directory}/mail.html" || true
+        "${WATCHDOG_MAIL}" <"${directory}/mail.html"; then
+        printf '%s\n' "Le courrier de la chaîne n'a pas été envoyé." >&2
+    fi
 }
 
 run_chain_finish() {

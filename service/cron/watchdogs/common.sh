@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/common.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
@@ -68,6 +68,10 @@ common_watchdog_run_02_load() {
     if [[ -z "${WATCHDOG_MAIL:-}" && -r "${BASE}/config/secrets.conf" ]]; then
         # shellcheck disable=SC1091
         source "${BASE}/config/secrets.conf"
+    fi
+    # chain-finish.sh is a new shell. It only sees an exported address.
+    if [[ -n "${WATCHDOG_MAIL:-}" ]]; then
+        export WATCHDOG_MAIL
     fi
 }
 
