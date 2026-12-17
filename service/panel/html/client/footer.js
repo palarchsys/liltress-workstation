@@ -29,9 +29,6 @@ function paint(bar, data) {
     rule(doc),
     part(doc, "Adresse tailnet", data.tailscale),
   ];
-  if (data.vpnIp) {
-    nodes.push(rule(doc), part(doc, "Adresse VPN", data.vpnIp));
-  }
   bar.replaceChildren(...nodes);
 }
 
@@ -39,7 +36,7 @@ function hostOf(body) {
   return body.querySelector(".shell") || (body.classList.contains("gate") ? body : null);
 }
 
-const EMPTY = { publicIp: "", place: "", tailscale: "", vpnIp: "" };
+const EMPTY = { publicIp: "", place: "", tailscale: "" };
 let freshToken = 0;
 
 function showBar(bar, data) {

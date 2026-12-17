@@ -242,12 +242,17 @@ export function cancelStreamed() {
   }
 }
 
-// The request emits close once its body is read. The browser has left only when the response is still open.
+// A response close while the socket is still open is not the browser leaving.
+// The tunnel setup itself can emit that close after the link is already up.
 export function cancelWhenBrowserLeaves(res, cancel) {
   res.on("close", () => {
-    if (!res.writableFinished) {
-      cancel();
+    if (res.writableFinished || res.writableEnded) {
+      return;
     }
+    if (!res.socket || !res.socket.destroyed) {
+      return;
+    }
+    cancel();
   });
 }
 

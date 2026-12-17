@@ -8,11 +8,8 @@ const IPV4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
 let cachedPlace = null;
 let cachedAt = 0;
 
-function readUrl(url, localAddress) {
+function readUrl(url) {
   const options = { family: 4, timeout: WAIT_MS };
-  if (localAddress) {
-    options.localAddress = localAddress;
-  }
   return new Promise((resolve, reject) => {
     const request = https.get(url, options, (response) => {
       const chunks = [];
@@ -37,21 +34,9 @@ function tailnetAddress() {
   return ifaceIpv4("tailscale0");
 }
 
-async function publicIpv4(localAddress) {
-  const raw = (await readUrl("https://api4.ipify.org", localAddress)).trim();
+async function publicIpv4() {
+  const raw = (await readUrl("https://api4.ipify.org")).trim();
   return IPV4.test(raw) ? raw : "";
-}
-
-async function vpnExit() {
-  const local = ifaceIpv4("tun-liltress");
-  if (!local) {
-    return "";
-  }
-  try {
-    return await publicIpv4(local);
-  } catch {
-    return "";
-  }
 }
 
 async function placeOf(ip) {
@@ -83,11 +68,10 @@ async function publicPlace(fresh) {
 }
 
 export async function readFooter(fresh = false) {
-  const [place, vpnIp] = await Promise.all([publicPlace(fresh), vpnExit()]);
+  const place = await publicPlace(fresh);
   return {
     publicIp: place.publicIp,
     place: place.place,
     tailscale: tailnetAddress(),
-    vpnIp,
   };
 }

@@ -182,7 +182,6 @@ const PHRASES = {
   "Adresse publique": { en: "Public address", de: "Öffentliche Adresse", es: "Dirección pública" },
   Géolocalisation: { en: "Geolocation", de: "Geolokalisierung", es: "Geolocalización" },
   "Adresse tailnet": { en: "Tailnet address", de: "Tailnet-Adresse", es: "Dirección tailnet" },
-  "Adresse VPN": { en: "VPN address", de: "VPN-Adresse", es: "Dirección VPN" },
   "Indisponible.": { en: "Unavailable.", de: "Nicht verfügbar.", es: "No disponible." },
   Actif: { en: "Active", de: "Aktiv", es: "Activo" },
   Arrêté: { en: "Stopped", de: "Angehalten", es: "Detenido" },

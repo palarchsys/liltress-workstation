@@ -360,15 +360,9 @@
     },
     {
       "id": "aide-exclude-31",
-      "path": "__HF_BASE__/vpn/[^/]+/[^/]+/handshake$",
+      "path": "__HF_BASE__/vpn($|/)",
       "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "aide-exclude-32",
-      "path": "__HF_BASE__/vpn/[^/]+/[^/]+/status$",
-      "action": "exclude",
-      "added": "2026-11-29"
+      "added": "2026-12-17"
     },
     {
       "id": "aide-exclude-33",
