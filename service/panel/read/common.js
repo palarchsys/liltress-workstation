@@ -183,6 +183,17 @@ function openCommand(command, argv, onChunk) {
   const done = new Promise((resolve) => {
     state.resolve = resolve;
   });
+  // The stall is the only path that marks the three-minute wait.
+  function halt(stall) {
+    if (stall) {
+      state.timedOut = true;
+    }
+    if (!child) {
+      finishCommand(state, -1, null);
+      return;
+    }
+    signalChild(child);
+  }
   return {
     done,
     start() {
@@ -195,12 +206,10 @@ function openCommand(command, argv, onChunk) {
       child.on("close", (code) => finishCommand(state, code ?? -1, null));
     },
     stop() {
-      state.timedOut = true;
-      if (!child) {
-        finishCommand(state, -1, null);
-        return;
-      }
-      signalChild(child);
+      halt(true);
+    },
+    cancel() {
+      halt(false);
     },
   };
 }
@@ -225,6 +234,25 @@ export function stopStreamed() {
   if (activeJob) {
     activeJob.stop();
   }
+}
+
+export function cancelStreamed() {
+  if (activeJob) {
+    activeJob.cancel();
+  }
+}
+
+// The request emits close once its body is read. The browser has left only when the response is still open.
+export function cancelWhenBrowserLeaves(res, cancel) {
+  res.on("close", () => {
+    if (!res.writableFinished) {
+      cancel();
+    }
+  });
+}
+
+export function spawnCommand(command, argv, onChunk) {
+  return openCommand(command, argv, onChunk || (() => {}));
 }
 
 export function streamVpn(args, onChunk) {

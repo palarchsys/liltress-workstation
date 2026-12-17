@@ -42,36 +42,75 @@ with zipfile.ZipFile(archive, "w") as handle:
 PY
 }
 
-fill_chain_mail() {
-    local directory="$1" template="$2"
-    TITLE="Alerte chaîne"
-    MAIL_SUBTITLE="$(hostname -s 2>/dev/null || hostname) $(date '+%Y-%m-%d %H:%M:%S')"
-    export TITLE MAIL_SUBTITLE
-    python3 - "${template}" "${directory}" <<'PY'
+load_chain_project() {
+    local base="${BASE:-}"
+    if [[ -z "${PROJECT_NAME:-}" && -n "${base}" && -f "${base}/config/global.conf" ]]; then
+        INSTALL_DIRECTORY="${base}"
+        # shellcheck disable=SC1091
+        source "${base}/config/global.conf"
+    fi
+    if [[ -n "${PROJECT_NAME:-}" ]]; then
+        export PROJECT_NAME
+    fi
+}
+
+write_chain_html() {
+    python3 - "$1" "$2" <<'PY'
+import html
 import os
 import sys
 from pathlib import Path
 
 template = Path(sys.argv[1]).read_text(encoding="utf-8")
 folder = Path(sys.argv[2])
+
+def read_field(name):
+    path = folder.joinpath(name)
+    if not path.is_file():
+        return ""
+    return path.read_text(encoding="utf-8")
+
 fields = {
     "TITLE": os.environ.get("TITLE", ""),
     "MAIL_SUBTITLE": os.environ.get("MAIL_SUBTITLE", ""),
-    "ALERTS": folder.joinpath("mail-alerts.txt").read_text(encoding="utf-8") if folder.joinpath("mail-alerts.txt").is_file() else "",
-    "DONE": folder.joinpath("mail-done.txt").read_text(encoding="utf-8") if folder.joinpath("mail-done.txt").is_file() else "",
-    "PROPOSED": folder.joinpath("mail-proposed.txt").read_text(encoding="utf-8") if folder.joinpath("mail-proposed.txt").is_file() else "",
-    "REPORT": folder.joinpath("report.log").read_text(encoding="utf-8") if folder.joinpath("report.log").is_file() else "",
+    "MAIL_FOOTER": os.environ.get("MAIL_FOOTER", ""),
+    "MAIL_LANG": os.environ.get("MAIL_LANG", "fr"),
+    "ALERTS": read_field("mail-alerts.txt"),
+    "DONE": read_field("mail-done.txt"),
+    "PROPOSED": read_field("mail-proposed.txt"),
+    "REPORT": read_field("report.log"),
 }
 for key, value in fields.items():
-    template = template.replace("${" + key + "}", value.strip())
-    if value.strip():
+    text = value.strip()
+    if not text:
+        start = template.find("<!--BLOCK " + key + "-->")
+        end = template.find("<!--END " + key + "-->")
+        if start >= 0 and end > start:
+            template = template[:start] + template[end + len("<!--END " + key + "-->") :]
         continue
-    start = template.find("<!--BLOCK " + key + "-->")
-    end = template.find("<!--END " + key + "-->")
-    if start >= 0 and end > start:
-        template = template[:start] + template[end + len("<!--END " + key + "-->") :]
+    template = template.replace("${" + key + "}", html.escape(text, quote=False))
 folder.joinpath("mail.html").write_text(template, encoding="utf-8")
 PY
+}
+
+fill_chain_mail() {
+    local directory="$1" template="$2" mail_host="" mail_date=""
+    load_chain_project
+    mail_host="$(hostname -s 2>/dev/null || hostname)"
+    mail_date="$(date '+%Y-%m-%d %H:%M:%S')"
+    TITLE="Alerte chaîne"
+    HOSTNAME="${mail_host}"
+    DATE="${mail_date}"
+    if [[ -n "${PROJECT_NAME:-}" ]]; then
+        MAIL_SUBTITLE="${PROJECT_NAME} • ${mail_host} • ${mail_date}"
+        MAIL_FOOTER="${PROJECT_NAME}"
+    else
+        MAIL_SUBTITLE="${mail_host} • ${mail_date}"
+        MAIL_FOOTER="Liltress"
+    fi
+    MAIL_LANG="${LANGUAGE:-fr}"
+    export TITLE HOSTNAME DATE MAIL_SUBTITLE MAIL_FOOTER MAIL_LANG
+    write_chain_html "${template}" "${directory}"
 }
 
 load_chain_address() {
@@ -102,7 +141,7 @@ send_chain_mail() {
     else
         mail_type+=(-a "Content-Type: text/html; charset=UTF-8")
     fi
-    if ! mail -s "Liltress - ${HOSTNAME} - Alerte chaîne" \
+    if ! mail -s "${PROJECT_NAME:-Liltress} - ${HOSTNAME} - ${TITLE:-Alerte chaîne}" \
         "${mail_type[@]}" \
         -A "${directory}/chain.zip" \
         "${WATCHDOG_MAIL}" <"${directory}/mail.html"; then

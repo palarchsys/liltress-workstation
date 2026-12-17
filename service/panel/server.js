@@ -6,7 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { fileNames, publicPath, rewriteLinks } from "./html/client/paths.js";
 import { readService } from "./read/index.js";
-import { runStreamed, stopStreamed, takeCommands, targetListReady } from "./read/common.js";
+import { cancelStreamed, cancelWhenBrowserLeaves, runStreamed, stopStreamed, takeCommands, targetListReady } from "./read/common.js";
 import { setScanRoot } from "./read/scan-root.js";
 import { setTarget } from "./read/target-edit.js";
 import { alertArchive, alertId, alertList, alertMail } from "./read/alerts.js";
@@ -484,17 +484,14 @@ function followVpn(req, res, product, args, onDone) {
   openVpnHead(res);
   const stopBeat = bindVpnBeat(res);
   stall = armVpnStall(job, res, stopBeat, onDone);
-  req.on("close", () => {
-    if (!res.writableEnded) {
-      job.stop();
-    }
-  });
+  cancelWhenBrowserLeaves(res, () => job.cancel());
   job.done.then((result) => {
     if (!stall.claim()) {
       return;
     }
     const ok = Boolean(result && result.ok);
-    closeVpnStream(res, stopBeat, onDone, ok, Boolean(result && result.timedOut) && !ok);
+    // A finished or cancelled command is not the three-minute stall. Only armVpnStall sends that timeout.
+    closeVpnStream(res, stopBeat, onDone, ok, false);
   });
   job.start();
 }
@@ -510,13 +507,9 @@ function followTask(req, res, run) {
   const pending = Promise.resolve(run(onChunk)).catch(() => null);
   openVpnHead(res);
   const stopBeat = bindVpnBeat(res);
-  const job = { stop: stopStreamed, done: pending.then(() => ({})) };
+  const job = { stop: stopStreamed, cancel: cancelStreamed, done: pending.then(() => ({})) };
   stall = armVpnStall(job, res, stopBeat, null);
-  req.on("close", () => {
-    if (!res.writableEnded) {
-      stopStreamed();
-    }
-  });
+  cancelWhenBrowserLeaves(res, () => job.cancel());
   pending.then((body) => {
     if (!stall.claim()) {
       return;

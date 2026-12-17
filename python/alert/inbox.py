@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/inbox.py
-# Updated at : 2026-12-10
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
@@ -13,6 +13,7 @@
 # -----------------------------------------------------------------------------
 
 
+import os
 import re
 import sys
 import zipfile
@@ -165,9 +166,13 @@ def fill_template(template, fields):
 
 def access_fields(folder, ident):
     stamp = ident.split("-", 1)[1]
+    project = os.environ.get("PROJECT_NAME", "").strip() or "Liltress"
+    clock = clock_of(stamp)
     return {
         "TITLE": access_title(folder),
-        "MAIL_SUBTITLE": clock_of(stamp),
+        "MAIL_SUBTITLE": f"{project} • {clock}",
+        "MAIL_FOOTER": project,
+        "MAIL_LANG": os.environ.get("LANGUAGE", "fr"),
         "ALERTS": read_text(folder / "raw" / "clamav-access.log"),
         "DONE": "",
         "PROPOSED": "",
