@@ -129,10 +129,7 @@ function alertLink(doc, item) {
   kind.className = "kind";
   kind.dataset.kind = item.kind;
   kind.textContent = phrase(KINDS[item.kind] || item.kind);
-  const title = doc.createElement("span");
-  title.className = "title";
-  title.textContent = item.title;
-  link.append(time, kind, title);
+  link.append(time, kind);
   return link;
 }
 

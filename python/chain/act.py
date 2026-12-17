@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/act.py
-# Updated at : 2026-12-16
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
@@ -127,11 +127,15 @@ def fill_command(command, values):
 
 
 def proposed_lines(items, chain_dir):
+    # The same review command can come from several findings. One paste is enough.
     lines = []
+    seen = set()
     for item in items:
         command = fill_command(item.get("command") or "", token_values(item, chain_dir))
-        if command:
-            lines.append(command)
+        if not command or command in seen:
+            continue
+        seen.add(command)
+        lines.append(command)
     return lines
 
 
@@ -143,7 +147,8 @@ def write_text(path, lines):
 
 
 def write_proposed(path, lines):
-    text = "\n\n".join(lines)
+    # One command: a later step runs only when the earlier one succeeded.
+    text = " && ".join(lines)
     if text:
         text += "\n"
     path.write_text(text, encoding="utf-8")

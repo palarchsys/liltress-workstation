@@ -1031,7 +1031,8 @@ input[type="text"].field {
   gap: 0.12rem;
   margin: 0;
   position: relative;
-  padding: 0.55rem 0.7rem;
+  padding-block: 0.55rem;
+  padding-inline: calc(0.55rem + 6px) 0.7rem;
   border-radius: 0 1px 1px 0;
   border-block-end: 1px solid var(--line);
   color: inherit;
