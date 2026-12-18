@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-clamav.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-18
 # Creator    : palarchsys
 # =============================================================================
 
@@ -232,7 +232,9 @@ run_clamav_walk() {
     local list="" rc=0 max_size=""
     max_size="$(read_scan_value max-size || true)"
     list="$(init_run_file)"
-    trap 'rm -f "${list}"' EXIT
+    # list is local and is gone when EXIT runs.
+    # shellcheck disable=SC2064
+    trap "rm -f -- $(printf '%q' "${list}")" EXIT
     write_walk_list "${list}" "${max_size}"
     set +e
     trap '' PIPE
