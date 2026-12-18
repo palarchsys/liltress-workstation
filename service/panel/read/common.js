@@ -99,7 +99,6 @@ export function takeCommands() {
   return lines;
 }
 
-// Installed product. The test zone calls demo_gestion/liltress with the same words.
 // sudoers names these words without --quiet. A denied sudo is not an empty catalog.
 export function runMaintainTarget(args) {
   rememberWrite(["maintain", "target"], args);

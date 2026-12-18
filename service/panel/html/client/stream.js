@@ -33,6 +33,7 @@ function applyCommandEvent(row, state) {
     noteAction("Journal", data.line);
   }
   if (data.done) {
+    state.finished = true;
     state.ok = data.ok === true;
     state.timeout = data.timeout === true;
     state.body = data.body || null;
@@ -43,7 +44,7 @@ export async function readCommandStream(response) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let pending = "";
-  const state = { ok: false, timeout: false, body: null };
+  const state = { ok: false, timeout: false, body: null, finished: false };
   while (true) {
     const chunk = await reader.read();
     if (chunk.done) {
@@ -63,7 +64,26 @@ export async function readCommandStream(response) {
   return state;
 }
 
-export async function finishCommand(response, okText) {
+function noteStreamEnd(state, okText, hold) {
+  if (state.timeout) {
+    noteAction("Résultat", "Le délai de trois minutes est dépassé.");
+    return state;
+  }
+  if (state.ok) {
+    if (okText) {
+      noteAction("Résultat", okText);
+    }
+    return state;
+  }
+  // A cut stream is not a failure yet. The caller reads the job afterwards.
+  if (hold && !state.finished) {
+    return state;
+  }
+  noteAction("Résultat", "Enregistrement indisponible.");
+  return state;
+}
+
+export async function finishCommand(response, okText, hold) {
   const type = response.headers.get("content-type") || "";
   if (!type.includes("ndjson")) {
     const data = await response.json().catch(() => ({}));
@@ -72,23 +92,11 @@ export async function finishCommand(response, okText) {
     if (message) {
       noteAction("Résultat", message);
     }
-    return { ok: response.ok, timeout: false, body: data };
+    return { ok: response.ok, timeout: false, finished: true, body: data };
   }
   if (!response.body) {
-    noteAction("Résultat", "Enregistrement indisponible.");
-    return { ok: false, timeout: false, body: null };
+    return noteStreamEnd({ ok: false, timeout: false, finished: false, body: null }, okText, hold);
   }
   const state = await readCommandStream(response);
-  if (state.timeout) {
-    noteAction("Résultat", "Le délai de trois minutes est dépassé.");
-    return state;
-  }
-  if (!state.ok) {
-    noteAction("Résultat", "Enregistrement indisponible.");
-    return state;
-  }
-  if (okText) {
-    noteAction("Résultat", okText);
-  }
-  return state;
+  return noteStreamEnd(state, okText, hold);
 }

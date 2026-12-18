@@ -6,7 +6,14 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { fileNames, publicPath, rewriteLinks } from "./html/client/paths.js";
 import { readService } from "./read/index.js";
-import { cancelStreamed, cancelWhenBrowserLeaves, runStreamed, stopStreamed, takeCommands, targetListReady } from "./read/common.js";
+import {
+  cancelStreamed,
+  cancelWhenBrowserLeaves,
+  runStreamed,
+  stopStreamed,
+  takeCommands,
+  targetListReady,
+} from "./read/common.js";
 import { setScanRoot } from "./read/scan-root.js";
 import { setTarget } from "./read/target-edit.js";
 import { alertArchive, alertId, alertList, alertMail } from "./read/alerts.js";
@@ -116,7 +123,10 @@ function sendError(res, code) {
     res.status(code).type("text/plain").send(String(code));
     return;
   }
-  res.status(code).type("html").send(withScript(fs.readFileSync(file, "utf8")));
+  res
+    .status(code)
+    .type("html")
+    .send(withScript(fs.readFileSync(file, "utf8")));
 }
 
 function tailnetAddress() {
@@ -347,7 +357,12 @@ function sendVpnList(req, res) {
       }
       // The list changes after import. A stored response would keep the previous page.
       res.set("Cache-Control", "no-store");
-      res.json({ profiles: page.profiles, status: page.status, state: parseVpnStatus(page.status) });
+      res.json({
+        profiles: page.profiles,
+        status: page.status,
+        state: parseVpnStatus(page.status),
+        job: vpnJobView(),
+      });
     })
     .catch(() => sendError(res, 400));
 }
@@ -372,13 +387,49 @@ function sendVpnDirs(req, res) {
 
 const VPN_WAIT_MS = 180000;
 
-function openVpnHead(res) {
+let vpnJob = { id: 0, running: false, ok: false, op: "", name: "" };
+let vpnHandle = null;
+
+function vpnJobFrom(args) {
+  const command = args[0] || "";
+  if (command === "import") {
+    return { op: "import", name: args[3] || "" };
+  }
+  if (command === "rm" || command === "switch" || command === "test" || command === "default") {
+    return { op: command, name: args[1] || "" };
+  }
+  return { op: command, name: "" };
+}
+
+function beginVpnJob(args) {
+  const picked = vpnJobFrom(args);
+  vpnJob = { id: vpnJob.id + 1, running: true, ok: false, op: picked.op, name: picked.name };
+  return vpnJob.id;
+}
+
+function endVpnJob(id, ok) {
+  if (vpnJob.id !== id) {
+    return;
+  }
+  vpnJob.running = false;
+  vpnJob.ok = Boolean(ok);
+}
+
+function vpnJobView() {
+  return { id: vpnJob.id, running: vpnJob.running, ok: vpnJob.ok, op: vpnJob.op, name: vpnJob.name };
+}
+
+function openVpnHead(res, id) {
   res.on("error", () => {});
-  res.writeHead(200, {
+  const headers = {
     "Content-Type": "application/x-ndjson; charset=utf-8",
     "Cache-Control": "no-store",
     "X-Accel-Buffering": "no",
-  });
+  };
+  if (id) {
+    headers["X-Vpn-Job"] = String(id);
+  }
+  res.writeHead(200, headers);
   res.write(`${JSON.stringify({ commands: takeCommands() })}\n`);
 }
 
@@ -466,6 +517,19 @@ function armVpnStall(job, res, stopBeat, onDone) {
   return { mark, claim };
 }
 
+function settleVpnJob(id, job, stall, res, stopBeat, onDone, result) {
+  const ok = Boolean(result && result.ok);
+  // The response may already be closed. The job record still has to settle.
+  endVpnJob(id, ok);
+  if (vpnHandle === job) {
+    vpnHandle = null;
+  }
+  if (!stall.claim()) {
+    return;
+  }
+  closeVpnStream(res, stopBeat, onDone, ok, false);
+}
+
 function followVpn(req, res, product, args, onDone) {
   let stall = null;
   const job = streamVpnCall(product, args, (chunk) => {
@@ -481,17 +545,13 @@ function followVpn(req, res, product, args, onDone) {
     sendError(res, 400);
     return;
   }
-  openVpnHead(res);
+  const id = beginVpnJob(args);
+  vpnHandle = job;
+  openVpnHead(res, id);
   const stopBeat = bindVpnBeat(res);
   stall = armVpnStall(job, res, stopBeat, onDone);
-  cancelWhenBrowserLeaves(res, () => job.cancel());
   job.done.then((result) => {
-    if (!stall.claim()) {
-      return;
-    }
-    const ok = Boolean(result && result.ok);
-    // A finished or cancelled command is not the three-minute stall. Only armVpnStall sends that timeout.
-    closeVpnStream(res, stopBeat, onDone, ok, false);
+    settleVpnJob(id, job, stall, res, stopBeat, onDone, result);
   });
   job.start();
 }
@@ -589,9 +649,18 @@ function acceptVpnZip(req, res, next) {
   });
 }
 
+function cancelVpnJob(req, res) {
+  const id = Number(req.body?.id);
+  if (vpnHandle && vpnJob.running && vpnJob.id === id) {
+    vpnHandle.cancel();
+  }
+  res.status(200).json({ stopped: true, commands: [] });
+}
+
 app.post("/api/vpn/import", acceptVpnZip, saveVpn);
 app.post("/api/vpn/delete", acceptJson, removeVpn);
 app.post("/api/vpn/act", acceptJson, actVpn);
+app.post("/api/vpn/cancel", acceptJson, cancelVpnJob);
 async function sendFooter(req, res) {
   if (!PRODUCT) {
     sendError(res, 404);

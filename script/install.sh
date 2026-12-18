@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/install.sh
-# Updated at : 2026-12-15
+# Updated at : 2026-12-18
 # Creator    : palarchsys
 # =============================================================================
 
@@ -37,6 +37,17 @@ write_saved_scan_skip() {
     fi
     if [[ -f "${root}/config/service/clamav/scan-skip.paths" ]] && ! grep -q '__HOME__' "${root}/config/service/clamav/scan-skip.paths"; then
         cp -a "${root}/config/service/clamav/scan-skip.paths" "${tmp}/keep/scan-skip.paths"
+    fi
+}
+
+# The user catalog is not in the archive. A present file returns after the fetch.
+write_saved_entries() {
+    local root="$1"
+    if [[ -f "${tmp}/keep/entries.json" ]]; then
+        return 0
+    fi
+    if [[ -f "${root}/config/security_target/entries.json" ]]; then
+        cp -a "${root}/config/security_target/entries.json" "${tmp}/keep/entries.json"
     fi
 }
 
@@ -114,6 +125,11 @@ reset_kept_files() {
         mkdir -p "${INSTALL_ROOT}/config/service/clamav"
         cp -a "${tmp}/keep/scan-skip.paths" "${INSTALL_ROOT}/config/service/clamav/scan-skip.paths"
         chmod 644 "${INSTALL_ROOT}/config/service/clamav/scan-skip.paths"
+    fi
+    if [[ -f "${tmp}/keep/entries.json" ]]; then
+        mkdir -p "${INSTALL_ROOT}/config/security_target"
+        cp -a "${tmp}/keep/entries.json" "${INSTALL_ROOT}/config/security_target/entries.json"
+        chmod 644 "${INSTALL_ROOT}/config/security_target/entries.json"
     fi
     apply_kept_runtime
 }
@@ -233,9 +249,11 @@ product_install_run_03_write() {
     mkdir -p "${INSTALL_ROOT}"
     write_prepared_files "${INSTALL_ROOT}"
     write_saved_scan_skip "${INSTALL_ROOT}"
+    write_saved_entries "${INSTALL_ROOT}"
     if [[ -f "${INSTALL_ROOT}/src/liltress" ]]; then
         write_prepared_files "${INSTALL_ROOT}/src"
         write_saved_scan_skip "${INSTALL_ROOT}/src"
+        write_saved_entries "${INSTALL_ROOT}/src"
         write_runtime_files "${INSTALL_ROOT}/src"
     fi
 

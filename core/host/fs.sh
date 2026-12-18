@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/host/fs.sh
-# Updated at : 2026-12-15
+# Updated at : 2026-12-18
 # Creator    : palarchsys
 # =============================================================================
 
@@ -399,6 +399,18 @@ apply_tree_log_modes() {
     fi
 }
 
+# A user catalog is created once. A later pass leaves the existing file.
+ensure_target_entries() {
+    local root="$1"
+    local file="${root}/config/security_target/entries.json"
+    if [[ -f "${file}" ]]; then
+        return 0
+    fi
+    mkdir -p -- "${root}/config/security_target"
+    printf '%s\n' '{}' >"${file}"
+    chmod 644 "${file}"
+}
+
 # The fragment names the daemon journals. A missing fragment leaves rotation unchanged.
 install_product_log_rotate() {
     local fragment=""
@@ -419,6 +431,7 @@ set_tree_modes() {
     local log_mode="750"
     [[ "${root}" == /opt/* && "${root}" != "/opt" ]] || return 1
     [[ -d "${root}" ]] || return 1
+    ensure_target_entries "${root}"
     grant_traverse_members
     apply_tree_directory_modes "${root}"
     apply_tree_script_modes "${root}"

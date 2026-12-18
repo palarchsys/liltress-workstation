@@ -335,6 +335,24 @@
       "added": "2026-12-17"
     },
     {
+      "id": "aide-exclude-36",
+      "path": "/etc/NetworkManager/",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "aide-exclude-37",
+      "path": "/etc/resolv.conf",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "aide-exclude-38",
+      "path": "/etc/systemd/system/timers\\.target\\.wants/",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
       "id": "aide-exclude-33",
       "path": "/usr/local/var/",
       "action": "exclude",
@@ -515,6 +533,30 @@
       "path": "/etc/systemd/system",
       "action": "include",
       "added": "2026-11-29"
+    },
+    {
+      "id": "auditd-exclude-01",
+      "path": "__HF_BASE__/log",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "auditd-exclude-02",
+      "path": "__HF_BASE__/cron",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "auditd-exclude-03",
+      "path": "__HF_BASE__/vpn",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "auditd-exclude-04",
+      "path": "/etc/systemd/system/timers.target.wants",
+      "action": "exclude",
+      "added": "2026-12-18"
     }
   ],
   "fingerprint": [
@@ -719,6 +761,18 @@
       "path": "systemd-networkd",
       "action": "exclude",
       "added": "2026-11-29"
+    },
+    {
+      "id": "chkrootkit-exclude-18",
+      "path": "^__HF_BASE__/vpn(/|$)",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "chkrootkit-exclude-19",
+      "path": "^__HF_BASE__/cron(/|$)",
+      "action": "exclude",
+      "added": "2026-12-18"
     }
   ],
   "alert": [
@@ -769,6 +823,30 @@
       "path": "/var/lib/snapd/sequence",
       "action": "exclude",
       "added": "2026-12-14"
+    },
+    {
+      "id": "alert-exclude-09",
+      "path": "__HF_BASE__/vpn/",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "alert-exclude-10",
+      "path": "/etc/NetworkManager/",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "alert-exclude-11",
+      "path": "/etc/resolv.conf",
+      "action": "exclude",
+      "added": "2026-12-18"
+    },
+    {
+      "id": "alert-exclude-12",
+      "path": "/etc/systemd/system/timers.target.wants/",
+      "action": "exclude",
+      "added": "2026-12-18"
     }
   ]
 }

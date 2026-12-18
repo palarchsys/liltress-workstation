@@ -32,7 +32,7 @@ PAIRS = {
     "clamav": {"exclude", "include"},
     "clamonacc": {"exclude", "include"},
     "aide": {"exclude", "include"},
-    "auditd": {"include"},
+    "auditd": {"include", "exclude"},
     "fingerprint": {"include"},
     "rkhunter": {"include"},
     "chkrootkit": {"exclude"},

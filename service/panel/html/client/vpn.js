@@ -240,13 +240,7 @@ async function timed(path, init) {
   return response;
 }
 
-async function reloadProfiles(body, focus) {
-  const response = await timed("/api/vpn");
-  if (!response.ok) {
-    notify(body, "Lecture indisponible.");
-    return;
-  }
-  const data = await response.json();
+function applyVpnPage(body, data, focus) {
   const node = body.querySelector("#vpn-data");
   if (node) {
     node.textContent = JSON.stringify(data.profiles || []);
@@ -270,6 +264,110 @@ async function reloadProfiles(body, focus) {
   renderProfiles(body, focus);
 }
 
+async function reloadProfiles(body, focus) {
+  const response = await timed("/api/vpn");
+  if (!response.ok) {
+    notify(body, "Lecture indisponible.");
+    return false;
+  }
+  applyVpnPage(body, await response.json(), focus);
+  return true;
+}
+
+function waitVpnTick() {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 2000);
+  });
+}
+
+async function readVpnPage() {
+  try {
+    const response = await timed("/api/vpn");
+    if (!response.ok) {
+      return null;
+    }
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+function vpnJobSettled(data, id) {
+  const job = data && data.job;
+  if (!job || Number(job.id) !== id || job.running) {
+    return null;
+  }
+  return job;
+}
+
+async function waitVpnJob(body, id, focus) {
+  const limit = performance.now() + 180000;
+  while (performance.now() < limit) {
+    await waitVpnTick();
+    const data = await readVpnPage();
+    const job = vpnJobSettled(data, id);
+    if (!job) {
+      continue;
+    }
+    applyVpnPage(body, data, focus);
+    return job.ok === true;
+  }
+  return false;
+}
+
+function readVpnJob(response) {
+  const raw = Number(response.headers.get("x-vpn-job"));
+  return Number.isInteger(raw) && raw > 0 ? raw : 0;
+}
+
+let vpnLeave = 0;
+
+function armVpnLeave(id) {
+  vpnLeave = id || 0;
+}
+
+function disarmVpnLeave() {
+  vpnLeave = 0;
+}
+
+function sendVpnLeave() {
+  if (!vpnLeave) {
+    return;
+  }
+  const body = new Blob([JSON.stringify({ id: vpnLeave })], { type: "application/json" });
+  navigator.sendBeacon("/api/vpn/cancel", body);
+}
+
+async function finishVpnAction(body, response, okText, focus) {
+  const id = readVpnJob(response);
+  armVpnLeave(id);
+  let state;
+  try {
+    state = await finishCommand(response, okText, true);
+  } catch {
+    state = { ok: false, timeout: false, finished: false };
+  }
+  if (state.timeout || state.ok) {
+    if (state.ok) {
+      await reloadProfiles(body, focus);
+    }
+    disarmVpnLeave();
+    return state.ok === true;
+  }
+  if (state.finished) {
+    disarmVpnLeave();
+    return false;
+  }
+  const settled = await waitVpnJob(body, id, focus);
+  disarmVpnLeave();
+  if (settled) {
+    noteAction("Résultat", okText);
+    return true;
+  }
+  noteAction("Résultat", "Enregistrement indisponible.");
+  return false;
+}
+
 async function runOp(body, op) {
   const named = op === "switch" || op === "test" || op === "default";
   const name = currentName(body);
@@ -286,12 +384,7 @@ async function runOp(body, op) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(named ? { op, name } : { op }),
     });
-    const state = await finishCommand(response, "Commande exécutée.");
-    if (state.ok) {
-      await reloadProfiles(body);
-    }
-  } catch {
-    noteAction("Résultat", "Enregistrement indisponible.");
+    await finishVpnAction(body, response, "Commande exécutée.", "");
   } finally {
     endAction();
   }
@@ -318,15 +411,11 @@ async function addProfile(body, form) {
       headers: { "content-type": "application/zip" },
       body: file,
     });
-    const imported = await finishCommand(response, "L'archive est importée.");
-    if (!imported.ok) {
-      return;
+    const saved = await finishVpnAction(body, response, "L'archive est importée.", name);
+    if (saved) {
+      form.name.value = "";
+      form.archive.value = "";
     }
-    form.name.value = "";
-    form.archive.value = "";
-    await reloadProfiles(body, name);
-  } catch {
-    noteAction("Résultat", "Enregistrement indisponible.");
   } finally {
     endAction();
   }
@@ -345,13 +434,7 @@ async function removeProfile(body) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ name }),
     });
-    const removed = await finishCommand(response, "Le profil est supprimé.");
-    if (!removed.ok) {
-      return;
-    }
-    await reloadProfiles(body);
-  } catch {
-    noteAction("Résultat", "Enregistrement indisponible.");
+    await finishVpnAction(body, response, "Le profil est supprimé.", "");
   } finally {
     endAction();
   }
@@ -443,6 +526,7 @@ export function watchVpn() {
   document.addEventListener("submit", onSubmit);
   document.addEventListener("beforeinput", onNameBefore);
   document.addEventListener("input", onNameInput);
+  window.addEventListener("pagehide", sendVpnLeave);
   document.addEventListener("liltress-locale", () => {
     if (document.body.dataset.panel === "vpn") {
       fillPlaceholders(document.body);

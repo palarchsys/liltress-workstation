@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-auditd.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-18
 # Creator    : palarchsys
 # =============================================================================
 
@@ -56,9 +56,22 @@ check_audit_line_anom() {
     return 1
 }
 
+# Logs, cron output, and VPN state move. They are not an integrity finding.
+check_audit_line_moving() {
+    local line="$1"
+    [[ "${line}" == *"${BASE}/log/"* ]] && return 0
+    [[ "${line}" == *"${BASE}/cron/"* ]] && return 0
+    [[ "${line}" == *"${BASE}/vpn/"* ]] && return 0
+    [[ "${line}" == *"/etc/systemd/system/timers.target.wants/"* ]] && return 0
+    [[ "${line}" == *"/etc/NetworkManager/"* ]] && return 0
+    [[ "${line}" == *"/etc/resolv.conf"* ]] && return 0
+    return 1
+}
+
 check_audit_line_watch() {
     local line="$1"
     local key=""
+    check_audit_line_moving "${line}" && return 1
     for key in identity sudoers ssh-config ufw-config w-config; do
         [[ "${line}" == *"key=${key}"* || "${line}" == *"key=\"${key}\""* ]] && return 0
     done

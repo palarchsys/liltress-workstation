@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/configure.txt
-# Updated at : 2026-12-15
+# Updated at : 2026-12-18
 # Creator    : palarchsys
 # =============================================================================
 
@@ -57,7 +57,7 @@ From
 IPV6={1}
 
 [configure.language.hint]
-Idioma (en, fr, de, es). Intro conserva el valor actual.
+Idioma [EN,FR,DE,ES]
 
 [configure.field.confirm]
 Confirmación

@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : .gitignore
-# Updated at : 2026-12-03
+# Updated at : 2026-12-18
 # Creator    : palarchsys
 # =============================================================================
 
@@ -16,9 +16,11 @@ config/panel/pin.stamp
 # Empreinte des comptes. Le fichier réel est sur la machine, en mode 600.
 human.tsv
 
-# Rapports de lynis.sh, et copie de l'installation
-# lorsque DEBUG_INSTALL_LOG=1 dans global.conf.
-log/
+# Cibles ajoutées sur la machine. L'installation crée le fichier s'il manque.
+config/security_target/entries.json
+
+# Rapports de lynis.sh et copie d'installation. Le motif ancré est plus bas.
+# config/service/log reste versionné : logrotate l'installe.
 
 # Journaux, alertes et quarantaine. Les scripts restent dans service/cron/.
 /cron/
