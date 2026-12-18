@@ -66,13 +66,13 @@ Sie stehen in global.conf, Modus 644.
 
 ## 📋 SSH
 
-Die SSH-Namen stehen in global.conf und user.conf.<br/>
-Die Datei user.conf bleibt Modus 644.
+Die SSH-Namen stehen in secrets.conf.<br/>
+Die Datei secrets.conf bleibt Modus 600.
 
 <table>
-<tr><td><strong>LANGUAGE</strong></td><td>en, fr, de oder es</td><td>user.conf, Vorgabe en</td></tr>
-<tr><td><strong>SSH_USER</strong></td><td>drawbridge</td><td>Konto in user.conf</td></tr>
-<tr><td><strong>SSH_GROUP</strong></td><td>drawbridge</td><td>Gruppe in user.conf</td></tr>
+<tr><td><strong>LANGUAGE</strong></td><td>en, fr, de oder es</td><td>secrets.conf, Vorgabe en</td></tr>
+<tr><td><strong>SSH_USER</strong></td><td>drawbridge</td><td>Konto in secrets.conf</td></tr>
+<tr><td><strong>SSH_GROUP</strong></td><td>drawbridge</td><td>Gruppe in secrets.conf</td></tr>
 <tr><td><strong>SSH_PORT</strong></td><td>2501</td><td>von 1024 bis 65535</td></tr>
 <tr><td><strong>SSH_SERVICE_NAME</strong></td><td>ssh</td><td>Dienstname</td></tr>
 <tr><td><strong>SSH_BANNER_PATH</strong></td><td>/etc/ssh/sshd_banner</td><td>Bannerdatei</td></tr>

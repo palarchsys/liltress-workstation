@@ -6,7 +6,8 @@ import { openVpn, streamVpn } from "./common.js";
 
 const INCOMING = path.join(os.tmpdir(), "liltress-panel-vpn");
 
-const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const NAME_PART = "[A-Za-z0-9_-]{1,32}";
+const NAME = new RegExp(`^${NAME_PART}$`);
 
 export function vpnName(value) {
   return NAME.test(value || "") ? value : "";
@@ -171,9 +172,12 @@ export function vpnStatus(product) {
 }
 
 const VPN_MODE = /^(?:Mode|Modus|Modo)\s+(on|off)\b/i;
-const VPN_START = /^(?:Profil de démarrage|Startup profile|Startprofil|Perfil de arranque)\s+([a-z0-9][a-z0-9-]{0,31})\b/i;
+const VPN_START = new RegExp(
+  `^(?:Profil de démarrage|Startup profile|Startprofil|Perfil de arranque)\\s+(${NAME_PART})(?![A-Za-z0-9_-])`,
+  "i",
+);
 const VPN_NO_START = /^(?:Aucun profil de démarrage|No startup profile|Kein Startprofil|Ningún perfil de arranque)\b/i;
-const VPN_ACTIVE = /^(?:Profile|Profil|Perfil)\s+([a-z0-9][a-z0-9-]{0,31})\b/i;
+const VPN_ACTIVE = new RegExp(`^(?:Profile|Profil|Perfil)\\s+(${NAME_PART})(?![A-Za-z0-9_-])`, "i");
 const VPN_NO_ACTIVE = /^(?:Aucun profil actif|No active profile|Kein aktives Profil|Ningún perfil activo)\b/i;
 const VPN_KILL_OFF = /désarmé|disarmed|\baus\b|desarmado/i;
 const VPN_KILL_ON = /armé|armed|scharf|armado/i;

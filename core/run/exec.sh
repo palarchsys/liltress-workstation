@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/exec.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
@@ -318,6 +318,8 @@ run_plan_target() {
         *)
             if [[ "${INSTALL_WATCHER:-BASH}" != "GO" ]]; then
                 begin_step_tree "$(get_text log.execution-of "${target}")"
+                # A named action is a step. It opens with the same execution mark as a script.
+                record_bash_note success "$(get_text log.execution)"
             fi
             run_install_action "${target}"
             finish_step_tree

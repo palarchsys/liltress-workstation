@@ -66,13 +66,13 @@ Ils sont dans global.conf, mode 644.
 
 ## 📋 SSH
 
-Les noms SSH sont répartis entre global.conf et user.conf.<br/>
-Le fichier user.conf reste en mode 644.
+Les noms SSH sont conservés dans secrets.conf.<br/>
+Le fichier secrets.conf reste en mode 600.
 
 <table>
-<tr><td><strong>LANGUAGE</strong></td><td>en, fr, de ou es</td><td>user.conf, défaut en</td></tr>
-<tr><td><strong>SSH_USER</strong></td><td>drawbridge</td><td>compte de user.conf</td></tr>
-<tr><td><strong>SSH_GROUP</strong></td><td>drawbridge</td><td>groupe de user.conf</td></tr>
+<tr><td><strong>LANGUAGE</strong></td><td>en, fr, de ou es</td><td>secrets.conf, défaut en</td></tr>
+<tr><td><strong>SSH_USER</strong></td><td>drawbridge</td><td>compte de secrets.conf</td></tr>
+<tr><td><strong>SSH_GROUP</strong></td><td>drawbridge</td><td>groupe de secrets.conf</td></tr>
 <tr><td><strong>SSH_PORT</strong></td><td>2501</td><td>de 1024 à 65535</td></tr>
 <tr><td><strong>SSH_SERVICE_NAME</strong></td><td>ssh</td><td>nom du service</td></tr>
 <tr><td><strong>SSH_BANNER_PATH</strong></td><td>/etc/ssh/sshd_banner</td><td>fichier de bannière</td></tr>

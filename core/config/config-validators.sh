@@ -119,7 +119,7 @@ read_mail_alerts_value() {
 }
 
 # Replaces the MAIL_ALERTS line in an existing global.conf.
-# The other lines stay. A missing line is inserted before the user.conf source.
+# The other lines stay. A missing line is inserted before the secrets.conf source.
 render_mail_alerts() {
     local dest="$1"
     local value="$2"

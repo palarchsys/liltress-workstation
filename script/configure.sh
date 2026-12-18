@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/configure.sh
-# Updated at : 2026-12-15
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
@@ -100,8 +100,8 @@ ask_smtp_values() {
     clear_mail
     ask_smtp_host
     ask_smtp_login
-    ask_smtp_secret
     ask_smtp_from
+    ask_smtp_secret
     WATCHDOG_MAIL="${POSTFIX_MAIL_ADDRESS}"
     MAIL_ALERTS=1
     if send_config_test_mail; then
@@ -175,10 +175,10 @@ workstation_configure_run_04_load() {
         source "${DIR_SCRIPT}/config/global.conf"
         set -u
     fi
-    if [[ -f "${DIR_SCRIPT}/config/user.conf" ]]; then
+    if [[ -f "${DIR_SCRIPT}/config/secrets.conf" ]]; then
         set +u
         # shellcheck disable=SC1091
-        source "${DIR_SCRIPT}/config/user.conf"
+        source "${DIR_SCRIPT}/config/secrets.conf"
         set -u
     fi
     if [[ "${saved_directory_set}" == "1" ]]; then
@@ -205,8 +205,8 @@ workstation_configure_run_06_get() {
     begin_step_tree "$(get_text configure.record-of-the-configuration)"
     log_info "${INSTALL_WATCHER}" "configure.record-of-the-configuration"
     mkdir -p "${DIR_SCRIPT}/config"
-    write_user_config "${DIR_SCRIPT}/config/user.conf"
     write_secret_config "${DIR_SCRIPT}/config/secrets.conf"
+    rm -f "${DIR_SCRIPT}/config/user.conf"
     write_mail_alerts "${DIR_SCRIPT}/config/global.conf"
 
 }
@@ -247,13 +247,6 @@ workstation_configure_run() {
 }
 
 workstation_configure_run_05_prompt() {
-    if [[ -f "${DIR_SCRIPT}/config/secrets.conf" ]]; then
-        set +u
-        # shellcheck disable=SC1091
-        source "${DIR_SCRIPT}/config/secrets.conf"
-        set -u
-    fi
-
     log_info "${INSTALL_WATCHER}" "configure.ubuntu-pro-token-url"
     log_info "${INSTALL_WATCHER}" "configure.letters-and-digits-without-spaces"
     prompt UBUNTU_PRO_TOKEN \

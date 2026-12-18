@@ -324,39 +324,9 @@
     },
     {
       "id": "aide-exclude-25",
-      "path": "__HF_BASE__/cron/security_logs($|/)",
+      "path": "__HF_BASE__/cron($|/)",
       "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "aide-exclude-26",
-      "path": "__HF_BASE__/cron/cron_logs($|/)",
-      "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "aide-exclude-27",
-      "path": "__HF_BASE__/cron/alerts($|/)",
-      "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "aide-exclude-28",
-      "path": "__HF_BASE__/cron/[^/]+\\.stamp$",
-      "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "aide-exclude-29",
-      "path": "__HF_BASE__/cron/integrity\\.sha256$",
-      "action": "exclude",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "aide-exclude-30",
-      "path": "__HF_BASE__/cron/rkhunter-mirrors\\.sha256$",
-      "action": "exclude",
-      "added": "2026-11-29"
+      "added": "2026-12-18"
     },
     {
       "id": "aide-exclude-31",

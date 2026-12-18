@@ -85,12 +85,26 @@ apply_kept_runtime() {
     fi
 }
 
+# An older account file joins the private file, then disappears.
+merge_kept_user() {
+    local user="${tmp}/keep/user.conf"
+    local secret="${tmp}/keep/secrets.conf"
+    local line name
+    [[ -f "${user}" && -f "${secret}" ]] || return 0
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ "${line}" == [A-Z]*=* ]] || continue
+        name="${line%%=*}"
+        if ! grep -q "^${name}=" "${secret}"; then
+            printf '%s\n' "${line}" >>"${secret}"
+        fi
+    done <"${user}"
+    rm -f "${user}"
+}
+
 reset_kept_files() {
+    merge_kept_user
     if [[ -f "${tmp}/keep/global.conf" ]]; then
         cp -a "${tmp}/keep/global.conf" "${INSTALL_ROOT}/config/global.conf"
-    fi
-    if [[ -f "${tmp}/keep/user.conf" ]]; then
-        cp -a "${tmp}/keep/user.conf" "${INSTALL_ROOT}/config/user.conf"
     fi
     if [[ -f "${tmp}/keep/secrets.conf" ]]; then
         cp -a "${tmp}/keep/secrets.conf" "${INSTALL_ROOT}/config/secrets.conf"

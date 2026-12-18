@@ -267,7 +267,7 @@ get_text() {
 take_language_file() {
     local sibling=""
     if [[ -f "${file}" ]] && ! grep -qE '^LANGUAGE=' -- "${file}"; then
-        sibling="$(dirname -- "${file}")/user.conf"
+        sibling="$(dirname -- "${file}")/secrets.conf"
         if [[ -f "${sibling}" ]] && grep -qE '^LANGUAGE=' -- "${sibling}"; then
             file="${sibling}"
         fi

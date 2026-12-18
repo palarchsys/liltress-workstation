@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/config/check.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
@@ -139,10 +139,6 @@ FAILLOCK_DENY=${FAILLOCK_DENY}
 FAILLOCK_UNLOCK=${FAILLOCK_UNLOCK}
 FAILLOCK_FAIL_INTERVAL=${FAILLOCK_FAIL_INTERVAL}
 
-if [[ -n "\${INSTALL_DIRECTORY:-}" && -f "\${INSTALL_DIRECTORY}/config/user.conf" ]]; then
-    # shellcheck disable=SC1091
-    source "\${INSTALL_DIRECTORY}/config/user.conf"
-fi
 if [[ -n "\${INSTALL_DIRECTORY:-}" && -r "\${INSTALL_DIRECTORY}/config/secrets.conf" ]]; then
     # shellcheck disable=SC1091
     source "\${INSTALL_DIRECTORY}/config/secrets.conf"
@@ -158,25 +154,6 @@ write_global_config() {
     chmod 644 "${dest}"
 }
 
-# The language file stays readable by every account.
-write_user_config() {
-    local dest="$1"
-    cat >"${dest}" <<EOF
-# =============================================================================
-# File       : config/user.conf
-# Updated at : 2026-11-23
-# Creator    : palarchsys
-# =============================================================================
-
-LANGUAGE="${LANGUAGE:-en}"
-SSH_USER="${SSH_USER:-drawbridge}"
-SSH_GROUP="${SSH_GROUP:-drawbridge}"
-SSH_PORT=${SSH_PORT:-2501}
-
-EOF
-    chmod 644 "${dest}"
-}
-
 # The secret file is readable only by its owner.
 write_secret_config() {
     local dest="$1"
@@ -186,11 +163,15 @@ write_secret_config() {
     cat >"${dest}" <<EOF
 # =============================================================================
 # File       : config/secrets.conf
-# Updated at : 2026-11-23
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
 SECRET_PREPARED=1
+LANGUAGE="${LANGUAGE:-en}"
+SSH_USER="${SSH_USER:-drawbridge}"
+SSH_GROUP="${SSH_GROUP:-drawbridge}"
+SSH_PORT=${SSH_PORT:-2501}
 UBUNTU_PRO_TOKEN="${UBUNTU_PRO_TOKEN}"
 TAILSCALE_AUTH_KEY="${TAILSCALE_AUTH_KEY}"
 POSTFIX_SMTP_LOGIN="${POSTFIX_SMTP_LOGIN}"
@@ -314,17 +295,14 @@ check_prepared_mail() {
 
 # Missing files stop the command.
 require_config_files() {
-    local global_file="$1" user_file="$2" secret_file="$3"
+    local global_file="$1" secret_file="$2"
     if [[ ! -f "${global_file}" ]]; then
         log_config_error "$(get_text configure.global-conf-absent-example-liltress-configures "${global_file}")"
-    fi
-    if [[ ! -f "${user_file}" ]]; then
-        log_config_error "$(get_text configure.user-conf-absent "${user_file}")"
     fi
     if [[ ! -f "${secret_file}" ]]; then
         log_config_error "$(get_text configure.secrets-conf-absent-example-liltress-configures "${secret_file}")"
     fi
-    if [[ ! -f "${global_file}" || ! -f "${user_file}" || ! -f "${secret_file}" ]]; then
+    if [[ ! -f "${global_file}" || ! -f "${secret_file}" ]]; then
         emit_config
         return 1
     fi
@@ -361,17 +339,13 @@ scan_config_dollar() {
     fi
 }
 
-# Only the two allowed inclusions stay in the shared file.
+# Only the secrets inclusion stays in the shared file.
 check_config_sources() {
-    local global_file="$1" user_file="$2" secret_file="$3" src_count
+    local global_file="$1" secret_file="$2" src_count
     src_count="$(grep -cE '(^|[[:space:]])(source|\.)[[:space:]]' "${global_file}" || true)"
-    if [[ "${src_count}" != "2" ]] \
-        || ! grep -q 'source "${INSTALL_DIRECTORY}/config/user.conf"' "${global_file}" \
+    if [[ "${src_count}" != "1" ]] \
         || ! grep -q 'source "${INSTALL_DIRECTORY}/config/secrets.conf"' "${global_file}"; then
         log_config_error "$(get_text configure.global-conf-the-only-command-source-allowed-load)"
-    fi
-    if grep -qE '(^|[[:space:]])(source|\.)[[:space:]]' "${user_file}"; then
-        log_config_error "$(get_text configure.user-conf-no-source)"
     fi
     if grep -qE '(^|[[:space:]])(source|\.)[[:space:]]' "${secret_file}"; then
         log_config_error "$(get_text configure.secrets-conf-no-command-source-example-only-of-t)"
@@ -387,14 +361,12 @@ check_config_mode() {
     fi
 }
 
-# The three files are opened, then the root is recorded.
+# The two files are opened, then the root is recorded.
 load_config_files() {
-    local root="$1" global_file="$2" user_file="$3" secret_file="$4"
+    local root="$1" global_file="$2" secret_file="$3"
     set +u
     # shellcheck disable=SC1090
     source "${global_file}"
-    # shellcheck disable=SC1090
-    source "${user_file}"
     # shellcheck disable=SC1090
     source "${secret_file}"
     set -u
@@ -414,25 +386,23 @@ validate_values() {
     check_prepared_mail "${label_s}"
 }
 
-# The three files are accepted only when every value is safe.
+# The two files are accepted only when every value is safe.
 require_prepared_config() {
     local root="$1"
     local global_file="${root}/config/global.conf"
-    local user_file="${root}/config/user.conf"
     local secret_file="${root}/config/secrets.conf"
     reset_config
-    require_config_files "${global_file}" "${user_file}" "${secret_file}" || return 1
+    require_config_files "${global_file}" "${secret_file}" || return 1
     check_config_syntax "${global_file}" "${secret_file}"
     scan_config_dollar "${global_file}" "global.conf"
-    scan_config_dollar "${user_file}" "user.conf"
     scan_config_dollar "${secret_file}" "secrets.conf"
-    check_config_sources "${global_file}" "${user_file}" "${secret_file}"
+    check_config_sources "${global_file}" "${secret_file}"
     check_config_mode "${secret_file}"
     if [[ ${#CONFIG_ERRORS[@]} -gt 0 ]]; then
         emit_config
         return 1
     fi
-    load_config_files "${root}" "${global_file}" "${user_file}" "${secret_file}"
+    load_config_files "${root}" "${global_file}" "${secret_file}"
     validate_values
     emit_config
 }

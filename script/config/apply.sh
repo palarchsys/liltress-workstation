@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/config/apply.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : Write user.conf and secrets.conf, set MAIL_ALERTS in global.conf, then run the config check.
+# Purpose    : Write secrets.conf, set MAIL_ALERTS in global.conf, then run the config check.
 # Note       : The first argument is the destination root.
 # Note       : The script does not call run.sh.
 # -----------------------------------------------------------------------------
@@ -64,8 +64,8 @@ workstation_apply_config_run_02_clear() {
         fail_apply "global.conf absent."
     fi
     mkdir -p "${root}/config"
-    write_user_config "${root}/config/user.conf"
     write_secret_config "${root}/config/secrets.conf"
+    rm -f "${root}/config/user.conf"
     if ! write_mail_alerts "${root}/config/global.conf"; then
         fail_apply "Alerte refusée."
     fi

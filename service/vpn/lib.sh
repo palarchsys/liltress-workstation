@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/lib.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-18
 # Creator    : palarchsys
 # =============================================================================
 
@@ -87,9 +87,9 @@ get_vpn_home() {
     printf '%s/vpn\n' "${base}"
 }
 
-# A short lowercase name with digits and hyphens.
+# Letters, digits, hyphen, or underscore. At most 32 characters.
 check_vpn_name() {
-    [[ "${1:-}" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]]
+    [[ "${1:-}" =~ ^[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-]{1,32}$ ]]
 }
 
 # One protocol directory contributes its saved names, in byte order.

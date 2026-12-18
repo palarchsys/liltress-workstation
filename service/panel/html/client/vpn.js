@@ -3,7 +3,11 @@ import { finishCommand } from "./stream.js";
 import { refreshFooter } from "./footer.js";
 import { applyLocale, phrase } from "./locale.js";
 import { notify } from "./notice.js";
-const NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const NAME_PART = "[A-Za-z0-9_-]{1,32}";
+const NAME = new RegExp(`^${NAME_PART}$`);
+const NOTICE_CONNECTED = new RegExp(`^(?:Bascule vers|Switched to|Gewechselt zu|Cambio a) (${NAME_PART})\\.$`);
+const NOTICE_LEGACY = new RegExp(`^Extrémité recalculée pour (${NAME_PART})\\.$`);
+const NOTICE_REMOVED = new RegExp(`^(?:Profil|Profile|Perfil) (${NAME_PART}) (?:retiré|removed|retirado|entfernt)\\.$`);
 
 const NOTICE_ALIAS = {
   "Contournement rechargé.": "Règle réseau rechargée.",
@@ -19,15 +23,15 @@ const NOTICE_ALIAS = {
 };
 
 function noticeShape(line) {
-  const connected = line.match(/^(?:Bascule vers|Switched to|Gewechselt zu|Cambio a) ([a-z0-9][a-z0-9-]{0,31})\.$/);
+  const connected = line.match(NOTICE_CONNECTED);
   if (connected) {
     return `Connecté à ${connected[1]}.`;
   }
-  const legacy = line.match(/^Extrémité recalculée pour ([a-z0-9][a-z0-9-]{0,31})\.$/);
+  const legacy = line.match(NOTICE_LEGACY);
   if (legacy) {
     return `Adresse de ${legacy[1]} actualisée.`;
   }
-  const removed = line.match(/^(?:Profil|Profile|Perfil) ([a-z0-9][a-z0-9-]{0,31}) (?:retiré|removed|retirado|entfernt)\.$/);
+  const removed = line.match(NOTICE_REMOVED);
   if (removed) {
     return `Profil ${removed[1]} supprimé.`;
   }
@@ -388,6 +392,46 @@ function onSubmit(event) {
   addProfile(document.body, form);
 }
 
+function clipVpnName(value) {
+  return String(value || "")
+    .replace(/[^A-Za-z0-9_-]/g, "")
+    .slice(0, 32);
+}
+
+// A refused character never reaches the field. A paste keeps only the allowed characters.
+function onNameBefore(event) {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || field.id !== "vpn-name") {
+    return;
+  }
+  const raw = event.data;
+  if (!raw || !/[^A-Za-z0-9_-]/.test(raw)) {
+    return;
+  }
+  event.preventDefault();
+  const kept = raw.replace(/[^A-Za-z0-9_-]/g, "");
+  if (!kept) {
+    return;
+  }
+  const start = field.selectionStart ?? field.value.length;
+  const end = field.selectionEnd ?? start;
+  field.setRangeText(kept, start, end, "end");
+}
+
+function onNameInput(event) {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || field.id !== "vpn-name") {
+    return;
+  }
+  const cleaned = clipVpnName(field.value);
+  if (cleaned === field.value) {
+    return;
+  }
+  const at = field.selectionStart ?? cleaned.length;
+  field.value = cleaned;
+  field.setSelectionRange(Math.min(at, cleaned.length), Math.min(at, cleaned.length));
+}
+
 let watching = false;
 
 export function watchVpn() {
@@ -397,6 +441,8 @@ export function watchVpn() {
   watching = true;
   document.addEventListener("click", onClick);
   document.addEventListener("submit", onSubmit);
+  document.addEventListener("beforeinput", onNameBefore);
+  document.addEventListener("input", onNameInput);
   document.addEventListener("liltress-locale", () => {
     if (document.body.dataset.panel === "vpn") {
       fillPlaceholders(document.body);

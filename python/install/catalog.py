@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/install/catalog.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-17
 # Creator    : palarchsys
 # =============================================================================
 
@@ -26,7 +26,7 @@ def load_schema_block_01_01():
     root = Path(os.environ["CONFIG_SCHEMA_ROOT"])
     mode = os.environ["CONFIG_SCHEMA_MODE"]
     products = ("workstation", "server")
-    conf_names = ("global.conf", "user.conf", "secrets.conf")
+    conf_names = ("global.conf", "secrets.conf")
     assign_re = re.compile(r"^([A-Z][A-Z0-9_]*)=(.*)$")
     public_keys = (
         "lot",
@@ -1128,12 +1128,7 @@ def file_record(filename):
     record = {"name": filename, "syntax": "shell", "sources": []}
     if filename == "global.conf":
         record["mode"] = "644"
-        record["sources"] = [
-            "${INSTALL_DIRECTORY}/config/user.conf",
-            "${INSTALL_DIRECTORY}/config/secrets.conf",
-        ]
-    elif filename == "user.conf":
-        record["mode"] = "644"
+        record["sources"] = ["${INSTALL_DIRECTORY}/config/secrets.conf"]
     else:
         record["mode"] = "600"
     return record
