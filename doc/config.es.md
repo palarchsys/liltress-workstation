@@ -70,10 +70,10 @@ Los nombres SSH se conservan en secrets.conf.<br/>
 El archivo secrets.conf permanece en modo 600.
 
 <table>
-<tr><td><strong>LANGUAGE</strong></td><td>en, fr, de o es</td><td>secrets.conf, predeterminado en</td></tr>
-<tr><td><strong>SSH_USER</strong></td><td>drawbridge</td><td>cuenta de secrets.conf</td></tr>
-<tr><td><strong>SSH_GROUP</strong></td><td>drawbridge</td><td>grupo de secrets.conf</td></tr>
-<tr><td><strong>SSH_PORT</strong></td><td>2501</td><td>de 1024 a 65535</td></tr>
+<tr><td><strong>LANGUAGE</strong></td><td>en, fr, de o es</td><td>secrets.conf, elegido en la instalación</td></tr>
+<tr><td><strong>SSH_USER</strong></td><td>elegido en la instalación</td><td>cuenta de secrets.conf</td></tr>
+<tr><td><strong>SSH_GROUP</strong></td><td>elegido en la instalación</td><td>grupo de secrets.conf</td></tr>
+<tr><td><strong>SSH_PORT</strong></td><td>elegido en la instalación</td><td>de 1024 a 65535</td></tr>
 <tr><td><strong>SSH_SERVICE_NAME</strong></td><td>ssh</td><td>nombre del servicio</td></tr>
 <tr><td><strong>SSH_BANNER_PATH</strong></td><td>/etc/ssh/sshd_banner</td><td>archivo de aviso</td></tr>
 <tr><td><strong>SSH_MAX_AUTH_TRIES</strong></td><td>3</td><td>de 1 a 10</td></tr>
