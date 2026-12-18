@@ -49,17 +49,16 @@ Refuerzo e instalación de los servicios de seguridad.<br/>
 
 ## 📋 Panel de control
 
-El panel reúne la vigilancia del puesto en un solo lugar. Cada directorio raíz muestra allí los servicios que lo recorren, y desde ahí AIDE, ClamAV y Clamonacc abren o cierran esos directorios, desactivan una exclusión de base o añaden un objetivo. Rkhunter, Chkrootkit, Auditd y la huella conservan los objetivos ya elegidos y aceptan otros del mismo modo. Entre dos fechas, la alerta elegida se descarga como archivo o se elimina, y todo el intervalo puede vaciarse. El VPN indica su estado, activa el modo VPN, recarga la regla de red y recibe un perfil OpenVPN o WireGuard.
+El panel reúne la vigilancia del puesto en un solo lugar.<br/>
+El código PIN enviado por correo en la instalación es obligatorio para abrir el panel.<br/>
+<br/>
+Cada directorio raíz muestra allí los servicios que lo recorren, y desde ahí AIDE, ClamAV y Clamonacc abren o cierran esos directorios, desactivan una exclusión de base o añaden un objetivo.<br/>
+Rkhunter, Chkrootkit, Auditd y la huella conservan los objetivos ya elegidos y aceptan otros del mismo modo.<br/>
+<br/>
+Entre dos fechas, la alerta elegida se descarga como archivo o se elimina, y todo el intervalo puede vaciarse.<br/>
+El VPN indica su estado, activa el modo VPN, recarga la regla de red y recibe un perfil OpenVPN o WireGuard.
 
 - http://lil.tress
-
-<a id="login"></a>
-
-## 📋 Acceso
-
-<img src="media/login-login.png" alt="Panel acceso" width="100%">
-
-<img src="media/login-reset.png" alt="Panel reinicio" width="100%">
 
 <a id="mosaic"></a>
 

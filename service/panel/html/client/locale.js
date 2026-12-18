@@ -160,6 +160,11 @@ const PHRASES = {
   },
   "Règle réseau.": { en: "Network rule.", de: "Netzregel.", es: "Regla de red." },
   "Règle réseau rechargée.": { en: "Network rule reloaded.", de: "Netzregel neu geladen.", es: "Regla de red recargada." },
+  "Cela peut prendre une minute, le temps de refaire et de vérifier les règles réseau.": {
+    en: "This can take a minute, while the network rules are rebuilt and checked.",
+    de: "Das kann eine Minute dauern, während die Netzregeln neu aufgebaut und geprüft werden.",
+    es: "Esto puede tardar un minuto, mientras se rehacen y se comprueban las reglas de red.",
+  },
   "Connecté à {1}.": { en: "Connected to {1}.", de: "Verbunden mit {1}.", es: "Conectado a {1}." },
   "Adresse de {1} actualisée.": { en: "Address of {1} refreshed.", de: "Adresse von {1} aktualisiert.", es: "Dirección de {1} actualizada." },
   "Adresse active mise à jour.": { en: "Active address updated.", de: "Aktive Adresse aktualisiert.", es: "Dirección activa actualizada." },

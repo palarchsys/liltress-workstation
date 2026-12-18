@@ -358,6 +358,7 @@ async function finishVpnAction(body, response, okText, focus) {
     disarmVpnLeave();
     return false;
   }
+  noteAction("Réseau", "Cela peut prendre une minute, le temps de refaire et de vérifier les règles réseau.");
   const settled = await waitVpnJob(body, id, focus);
   disarmVpnLeave();
   if (settled) {

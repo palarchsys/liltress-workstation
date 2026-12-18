@@ -49,17 +49,16 @@ Hardening and installation of the security services.<br/>
 
 ## 📋 Control panel
 
-The panel gathers the watch over the workstation in one place. Each root directory shows the services that scan it, and from there AIDE, ClamAV and Clamonacc open or close those directories, disable a base exclusion, or add a target. Rkhunter, Chkrootkit, Auditd and the fingerprint keep the targets already chosen and take new ones in the same way. Between two dates, a chosen alert can be downloaded as an archive or deleted, and the whole range can be cleared. The VPN shows its state, turns VPN mode on, reloads the network rule, and receives an OpenVPN or WireGuard profile.
+The panel gathers the watch over the workstation in one place.<br/>
+The PIN sent by mail at installation is required to open the panel.<br/>
+<br/>
+Each root directory shows the services that scan it, and from there AIDE, ClamAV and Clamonacc open or close those directories, disable a base exclusion, or add a target.<br/>
+Rkhunter, Chkrootkit, Auditd and the fingerprint keep the targets already chosen and take new ones in the same way.<br/>
+<br/>
+Between two dates, a chosen alert can be downloaded as an archive or deleted, and the whole range can be cleared.<br/>
+The VPN shows its state, turns VPN mode on, reloads the network rule, and receives an OpenVPN or WireGuard profile.
 
 - http://lil.tress
-
-<a id="login"></a>
-
-## 📋 Login
-
-<img src="media/login-login.png" alt="Panel login" width="100%">
-
-<img src="media/login-reset.png" alt="Panel reset" width="100%">
 
 <a id="mosaic"></a>
 

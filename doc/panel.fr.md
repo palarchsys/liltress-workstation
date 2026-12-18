@@ -49,17 +49,16 @@ Durcissement et installation des services de sécurité.<br/>
 
 ## 📋 Panneau de contrôle
 
-Le panneau réunit la surveillance du poste en un seul lieu. Chaque dossier racine y montre les services qui le parcourent, et de là AIDE, ClamAV et Clamonacc ouvrent ou ferment ces dossiers, désactivent une exclusion de base ou ajoutent une cible. Rkhunter, Chkrootkit, Auditd et l'empreinte gardent les cibles déjà choisies et en prennent de nouvelles de la même façon. Entre deux dates, l'alerte retenue se télécharge en archive ou se supprime, et toute la plage peut être effacée. Le VPN indique son état, active le mode VPN, recharge la règle réseau et reçoit un profil OpenVPN ou WireGuard.
+Le panneau réunit la surveillance du poste en un seul lieu.<br/>
+Le code PIN envoyé par courrier à l'installation est exigé pour ouvrir le panneau.<br/>
+<br/>
+Chaque dossier racine y montre les services qui le parcourent, et de là AIDE, ClamAV et Clamonacc ouvrent ou ferment ces dossiers, désactivent une exclusion de base ou ajoutent une cible.<br/>
+Rkhunter, Chkrootkit, Auditd et l'empreinte gardent les cibles déjà choisies et en prennent de nouvelles de la même façon.<br/>
+<br/>
+Entre deux dates, l'alerte retenue se télécharge en archive ou se supprime, et toute la plage peut être effacée.<br/>
+Le VPN indique son état, active le mode VPN, recharge la règle réseau et reçoit un profil OpenVPN ou WireGuard.
 
 - http://lil.tress
-
-<a id="login"></a>
-
-## 📋 Connexion
-
-<img src="media/login-login.png" alt="Panneau connexion" width="100%">
-
-<img src="media/login-reset.png" alt="Panneau réinitialisation" width="100%">
 
 <a id="mosaic"></a>
 

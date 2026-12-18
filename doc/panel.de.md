@@ -49,17 +49,16 @@ Härtung und Installation der Sicherheitsdienste.<br/>
 
 ## 📋 Kontrollpanel
 
-Das Panel versammelt die Überwachung des Arbeitsplatzes an einem Ort. Jedes Wurzelverzeichnis zeigt dort die Dienste, die es durchsuchen, und von dort öffnen oder schließen AIDE, ClamAV und Clamonacc diese Verzeichnisse, schalten einen Basisausschluss ab oder fügen ein Ziel hinzu. Rkhunter, Chkrootkit, Auditd und der Fingerabdruck behalten die bereits gewählten Ziele und nehmen auf dieselbe Weise neue auf. Zwischen zwei Daten wird der gewählte Alarm als Archiv heruntergeladen oder gelöscht, und der ganze Bereich kann geleert werden. Das VPN nennt seinen Zustand, schaltet den VPN-Modus ein, lädt die Netzregel neu und nimmt ein OpenVPN- oder WireGuard-Profil auf.
+Das Panel versammelt die Überwachung des Arbeitsplatzes an einem Ort.<br/>
+Die bei der Installation per E-Mail gesendete PIN ist nötig, um das Panel zu öffnen.<br/>
+<br/>
+Jedes Wurzelverzeichnis zeigt dort die Dienste, die es durchsuchen, und von dort öffnen oder schließen AIDE, ClamAV und Clamonacc diese Verzeichnisse, schalten einen Basisausschluss ab oder fügen ein Ziel hinzu.<br/>
+Rkhunter, Chkrootkit, Auditd und der Fingerabdruck behalten die bereits gewählten Ziele und nehmen auf dieselbe Weise neue auf.<br/>
+<br/>
+Zwischen zwei Daten wird der gewählte Alarm als Archiv heruntergeladen oder gelöscht, und der ganze Bereich kann geleert werden.<br/>
+Das VPN nennt seinen Zustand, schaltet den VPN-Modus ein, lädt die Netzregel neu und nimmt ein OpenVPN- oder WireGuard-Profil auf.
 
 - http://lil.tress
-
-<a id="login"></a>
-
-## 📋 Anmeldung
-
-<img src="media/login-login.png" alt="Panel Anmeldung" width="100%">
-
-<img src="media/login-reset.png" alt="Panel Rücksetzen" width="100%">
 
 <a id="mosaic"></a>
 
