@@ -56,7 +56,8 @@ Tres puntos preceden a la instalación: el sistema, el acceso y las necesidades 
 ## ▪️ Curl
 
 ```bash
-sudo apt-get install -y ca-certificates curl git swaks >/dev/null 2>&1
+sudo apt-get update && sudo apt-get upgrade -y
+sudo apt-get install -y ca-certificates curl git swaks
 curl -fsSL https://raw.githubusercontent.com/palarchsys/liltress-workstation/main/script/install.sh | sudo bash
 ```
 
