@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/limit.sh
-# Updated at : 2026-11-15
+# Updated at : 2026-12-19
 # Creator    : palarchsys
 # =============================================================================
 
@@ -29,7 +29,7 @@ get_cpu_quota_percent() {
 
 # The caller owns status. A low priority is used when the tools exist.
 run_limited_nice() {
-    local pid=0 lim=0
+    local pid=0 lim=0 quota=0
     local -a cmd=()
     if command -v nice >/dev/null 2>&1; then
         cmd+=(nice -n "${WATCHDOG_LIMIT_NICE:-19}")
@@ -44,7 +44,12 @@ run_limited_nice() {
     fi
     pid=$!
     if command -v cpulimit >/dev/null 2>&1; then
-        cpulimit -p "${pid}" -l "$(get_cpu_quota_percent)" -z >/dev/null 2>&1 &
+        quota="$(get_cpu_quota_percent)"
+        # A killed wrapper must not run the caller EXIT trap.
+        (
+            trap - EXIT
+            exec cpulimit -p "${pid}" -l "${quota}" -z
+        ) >/dev/null 2>&1 &
         lim=$!
     fi
     wait "${pid}"
