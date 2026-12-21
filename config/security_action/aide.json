@@ -4,7 +4,8 @@
       "id": "aide-drift-01",
       "category": "drift",
       "action": "refresh-db",
-      "when": "immediate"
+      "when": "immediate",
+      "command": "sudo ./liltress maintain aide"
     },
     {
       "id": "aide-changed-01",

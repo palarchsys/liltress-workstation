@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/report.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
 # Purpose    : Join one chain's raw service logs and the system journal.
-# Note       : The stamp is the previous chain epoch. An empty stamp skips the journal.
+# Note       : The stamp is the previous chain epoch. An empty stamp reads the boot journal.
 # -----------------------------------------------------------------------------
 
 
@@ -30,15 +30,21 @@ def raw_sections(chain_dir):
 
 
 def journal_lines(stamp):
-    if not stamp:
-        return ["unavailable"]
-    command = ["journalctl", "--since", f"@{stamp}", "-n", "200", "--no-pager"]
+    if stamp:
+        command = ["journalctl", "--since", f"@{stamp}", "-n", "200", "--no-pager"]
+    else:
+        command = ["journalctl", "--boot", "-n", "200", "--no-pager"]
     try:
         done = subprocess.run(command, capture_output=True, text=True, check=False)
+    except FileNotFoundError:
+        return ["journalctl missing"]
     except OSError:
-        return ["unavailable"]
+        return ["journalctl error"]
     if done.returncode != 0:
-        return ["unavailable"]
+        reason = " ".join((done.stderr or "").split())
+        if reason:
+            return [reason[:80]]
+        return [f"journalctl exit {done.returncode}"]
     text = done.stdout.strip()
     return text.splitlines() if text else ["empty"]
 

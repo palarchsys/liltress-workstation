@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/decide.py
-# Updated at : 2026-12-16
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Mark real alerts and choose the catalog action for each one.
 # Note       : AIDE and rkhunter package drift asks for an immediate baseline refresh.
+# Note       : A reinstall with no package offers the rebuild command the person can retype.
 # Note       : A real rk id is review unless the scan moved a file into quarantine.
 # Note       : The shared classifier reads the staged service logs.
 # -----------------------------------------------------------------------------
@@ -220,7 +221,7 @@ def item_from_row(row, service, path, package=""):
         "target": target,
         "package": "" if row.get("action") == "refresh-db" else package,
     }
-    # The catalog owns the mailed command. An immediate row has none.
+    # The catalog owns the mailed command, including the drift rebuild a person can retype.
     command = (row.get("command") or "").strip()
     if command:
         item["command"] = command
@@ -241,6 +242,42 @@ def fallback_review(service, rows):
         "when": "propose",
         "command": review_command(rows),
     }
+
+
+def rebuild_row(rows):
+    for row in rows:
+        if baseline_row(row) and (row.get("command") or "").strip():
+            return row
+    return None
+
+
+def empty_reinstall(item):
+    if item.get("action") != "reinstall":
+        return False
+    if item.get("when") != "propose":
+        return False
+    return not item.get("package")
+
+
+def add_rebuild_propose(actions, action_dir):
+    # A mailed reinstall needs a package. The drift command stays the fallback, once per service.
+    present = {item.get("service") for item in actions if item.get("action") == "refresh-db"}
+    extra = []
+    for item in actions:
+        service = item.get("service") or ""
+        if service in present or service not in REFRESH:
+            continue
+        if not empty_reinstall(item):
+            continue
+        row = rebuild_row(service_rows(action_dir, service))
+        if not row:
+            continue
+        present.add(service)
+        chosen = item_from_row(row, service, "")
+        chosen["when"] = "propose"
+        extra.append(chosen)
+    actions.extend(extra)
+    return actions
 
 
 def actions_for_status(rows, service, category, status, path, package=""):
@@ -509,7 +546,8 @@ def run_chain_decide():
     rows, engine_ran = collect_rows(chain_dir)
     decisions, actions = items_from_rows(rows, action_dir)
     extra_decisions, extra_actions = decide_sections(open_sections(sections, engine_ran), action_dir)
-    write_pair(chain_dir, decisions + extra_decisions, actions + extra_actions)
+    actions = add_rebuild_propose(actions + extra_actions, action_dir)
+    write_pair(chain_dir, decisions + extra_decisions, actions)
 
 
 if __name__ == "__main__":

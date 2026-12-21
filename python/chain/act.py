@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/act.py
-# Updated at : 2026-12-17
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : Run an immediate baseline refresh and record every chain action.
 # Note       : Quarantine and the egress hold already ran inside the service scan.
 # Note       : A propose command is filled from the finding before it is mailed.
+# Note       : An immediate drift refresh still mails the rebuild command a person can retype.
 # -----------------------------------------------------------------------------
 
 
@@ -131,7 +132,13 @@ def proposed_lines(items, chain_dir):
     lines = []
     seen = set()
     for item in items:
-        command = fill_command(item.get("command") or "", token_values(item, chain_dir))
+        if item.get("when") == "propose":
+            command = fill_command(item.get("command") or "", token_values(item, chain_dir))
+        elif item.get("action") == "refresh-db":
+            # Immediate drift already ran. Mail the catalog command the person can retype.
+            command = (item.get("command") or "").strip()
+        else:
+            continue
         if not command or command in seen:
             continue
         seen.add(command)
@@ -156,9 +163,10 @@ def write_proposed(path, lines):
 
 def write_actions(chain_dir):
     base = product_base(chain_dir)
-    done_items, proposed_items = split_items(load_items(chain_dir))
+    items = load_items(chain_dir)
+    done_items = split_items(items)[0]
     done = [line_for(item, base) for item in done_items]
-    proposed = proposed_lines(proposed_items, chain_dir)
+    proposed = proposed_lines(items, chain_dir)
     folder = Path(chain_dir)
     write_text(folder / "actions.log", done + proposed)
     write_text(folder / "mail-done.txt", done)
