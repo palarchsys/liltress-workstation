@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/mail/mail.sh
-# Updated at : 2026-12-16
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -501,6 +501,7 @@ send_install_test_mail() {
 
 ask_install_test_mail() {
     if mail_test_was_sent; then
+        log_info "${INSTALL_WATCHER}" "log.mail-test-already-sent"
         log_success "${INSTALL_WATCHER}" "log.mail-test-already-sent"
         return 0
     fi

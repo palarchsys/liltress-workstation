@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/log.txt
-# Updated at : 2026-12-15
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1522,3 +1522,27 @@ Zielliste unlesbar.
 
 [log.target-applied]
 Ziele angewendet.
+
+[log.password-kept]
+Bereits gesetzte Passwörter bleiben.
+
+[log.usbguard-rules-kept]
+Die bereits geschriebene USBGuard-Richtlinie bleibt.
+
+[log.stack-kept]
+Der bereits installierte Stapel {1} bleibt.
+
+[log.fingerprint-kept]
+Das bereits vorhandene Fingerabdruck-Siegel bleibt.
+
+[log.profile-reread]
+Profil erneut gelesen: {1}
+
+[log.ssh-close-already]
+Der öffentliche SSH-Zugang ist bereits geschlossen.
+
+[log.ufw-kept]
+Die bereits eingerichtete Firewall bleibt.
+
+[log.hosts-kept]
+Bereits vorhandene Host-Einträge bleiben.

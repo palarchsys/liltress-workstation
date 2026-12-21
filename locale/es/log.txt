@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/log.txt
-# Updated at : 2026-12-15
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1522,3 +1522,27 @@ Lista de objetivos ilegible.
 
 [log.target-applied]
 Objetivos aplicados.
+
+[log.password-kept]
+Las contraseñas ya puestas se quedan.
+
+[log.usbguard-rules-kept]
+La política USBGuard ya escrita se queda.
+
+[log.stack-kept]
+La pila {1} ya instalada se queda.
+
+[log.fingerprint-kept]
+El sello de huella ya presente se queda.
+
+[log.profile-reread]
+Perfil releído: {1}
+
+[log.ssh-close-already]
+El cierre SSH público ya está en su sitio.
+
+[log.ufw-kept]
+El cortafuegos ya configurado se queda.
+
+[log.hosts-kept]
+Las entradas de hosts ya presentes se quedan.

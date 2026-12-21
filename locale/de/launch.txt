@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/launch.txt
-# Updated at : 2026-12-06
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -37,6 +37,7 @@ Prüfung:
   sudo "./liltress" verify chkrootkit
   sudo "./liltress" maintain scan-skip list|add|del
   sudo "./liltress" maintain target list|add|del|apply
+  sudo "./liltress" maintain update
   sudo "./liltress" vpn
 
 [launch.usage.extra.server]
@@ -51,3 +52,4 @@ Prüfung:
   sudo "./liltress" verify wireguard
   sudo "./liltress" verify posture
   sudo "./liltress" maintain scan-skip list|add|del
+  sudo "./liltress" maintain update

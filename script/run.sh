@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/run.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,6 +11,19 @@
 # Note       : An unprepared configuration stops before any change.
 # -----------------------------------------------------------------------------
 
+
+# The first successful pass stores the seal. A later pass leaves an existing seal.
+record_install_fingerprint() {
+    local base="${CONFIG_BASE_DIRECTORY:-${INSTALL_DIRECTORY}}"
+    if check_fingerprint_kept "${base}"; then
+        log_info "${INSTALL_WATCHER}" "log.fingerprint-kept"
+        CONFIG_BASE_DIRECTORY="${base}" \
+            bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-fingerprint.sh"
+        return 0
+    fi
+    CONFIG_BASE_DIRECTORY="${base}" \
+        bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-fingerprint.sh" refresh
+}
 
 # A pending kernel or service change requests a reboot.
 show_reboot_notice() {
@@ -96,6 +109,5 @@ clear_dns_override
 
 run_install_plan "${INSTALL_DIRECTORY}" "${INSTALL_DIRECTORY}/config/installer/installation.json"
 # The watched files are already in their installed state.
-CONFIG_BASE_DIRECTORY="${CONFIG_BASE_DIRECTORY:-${INSTALL_DIRECTORY}}" \
-    bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-fingerprint.sh" refresh
+record_install_fingerprint
 printf '\n' >&2

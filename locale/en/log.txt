@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/en/log.txt
-# Updated at : 2026-12-15
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1522,3 +1522,27 @@ Target list unreadable.
 
 [log.target-applied]
 Targets applied.
+
+[log.password-kept]
+Passwords already set stay in place.
+
+[log.usbguard-rules-kept]
+The USBGuard policy already written stays.
+
+[log.stack-kept]
+The {1} stack already installed stays.
+
+[log.fingerprint-kept]
+The fingerprint seal already present stays.
+
+[log.profile-reread]
+Profile read again: {1}
+
+[log.ssh-close-already]
+Public SSH is already closed.
+
+[log.ufw-kept]
+The firewall already configured stays.
+
+[log.hosts-kept]
+Host entries already present stay.

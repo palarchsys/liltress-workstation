@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/log.txt
-# Updated at : 2026-12-15
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1522,3 +1522,27 @@ Liste de cibles illisible.
 
 [log.target-applied]
 Cibles appliquées.
+
+[log.password-kept]
+Les mots de passe déjà posés restent.
+
+[log.usbguard-rules-kept]
+La politique USBGuard déjà écrite reste.
+
+[log.stack-kept]
+La pile {1} déjà installée reste.
+
+[log.fingerprint-kept]
+Le sceau d'empreinte déjà présent reste.
+
+[log.profile-reread]
+Profil relu : {1}
+
+[log.ssh-close-already]
+La fermeture SSH publique est déjà en place.
+
+[log.ufw-kept]
+Le pare-feu déjà configuré reste.
+
+[log.hosts-kept]
+Les entrées d'hôtes déjà présentes restent.

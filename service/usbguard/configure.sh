@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/usbguard/configure.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Write device rules from the present hardware and a keyboard rule.
 # Note       : A missing keyboard rule leaves the service stopped.
+# Note       : A non-empty rules file keeps the saved policy.
 # -----------------------------------------------------------------------------
 
 
@@ -29,17 +30,8 @@ stop_usb_gnome() {
     done < <(usbguard list-rules 2>/dev/null || true)
 }
 
-usbguard_configure_run_01_get() {
-    INSTALL_WATCHER="${1:-BASH}"
-    INSTALL_DIRECTORY="${2:-}"
-    export INSTALL_WATCHER INSTALL_DIRECTORY
-    source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
-    source "${INSTALL_DIRECTORY}/config/global.conf"
-    require_root
-    get_current_user
-    log_info "${INSTALL_WATCHER}" "configure.write-of-the-rules-usbguard"
-    install -d -m 750 /etc/usbguard /etc/usbguard/IPCAccessControl.d
-    rules=/etc/usbguard/rules.conf
+write_usb_policy() {
+    local rules="$1"
     : >"${rules}"
     if command -v usbguard >/dev/null 2>&1; then
         usbguard generate-policy >"${rules}.gen" 2>/dev/null || true
@@ -53,6 +45,24 @@ usbguard_configure_run_01_get() {
     grep -vF 'allow id *:*' "${rules}" >"${rules}.keep" || true
     mv "${rules}.keep" "${rules}"
     chmod 600 "${rules}"
+}
+
+usbguard_configure_run_01_get() {
+    INSTALL_WATCHER="${1:-BASH}"
+    INSTALL_DIRECTORY="${2:-}"
+    export INSTALL_WATCHER INSTALL_DIRECTORY
+    source "${INSTALL_DIRECTORY}/core/boot/lib.sh"
+    source "${INSTALL_DIRECTORY}/config/global.conf"
+    require_root
+    get_current_user
+    log_info "${INSTALL_WATCHER}" "configure.write-of-the-rules-usbguard"
+    install -d -m 750 /etc/usbguard /etc/usbguard/IPCAccessControl.d
+    rules=/etc/usbguard/rules.conf
+    if check_usb_rules_kept "${rules}"; then
+        log_info "${INSTALL_WATCHER}" "log.usbguard-rules-kept"
+    else
+        write_usb_policy "${rules}"
+    fi
     if ! grep -qF 'allow with-interface equals { 03:*:* }' "${rules}"; then
         log_warn "${INSTALL_WATCHER}" "configure.usbguard-left-stopped-the-rule-clavier-is-missin"
         run_optional "${INSTALL_WATCHER}" "configure.usbguard.error" systemctl disable --now usbguard

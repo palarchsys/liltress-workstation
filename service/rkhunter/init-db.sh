@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/rkhunter/init-db.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,7 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Build the rootkit-hunter baseline when it is missing or a rebuild is requested.
 # Note       : Update codes 0 and 2 are accepted.
-# Note       : The install plan sets REBUILD_BASE so this pass replaces the baseline.
+# Note       : Without REBUILD_BASE an existing baseline stays in place.
 # -----------------------------------------------------------------------------
 
 

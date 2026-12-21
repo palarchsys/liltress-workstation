@@ -212,6 +212,14 @@ sudo "./liltress" maintain mail
 
 Sends one sample alert so the message width and height can be seen.
 
+---
+
+```bash
+sudo "./liltress" maintain update
+```
+
+Updates the published clone and keeps the machine files.
+
 <a id="vpn"></a>
 
 ## 📋 VPN

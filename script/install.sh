@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/install.sh
-# Updated at : 2026-12-18
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -17,17 +17,34 @@ check_install_root() {
     [[ -n "${INSTALL_ROOT}" && "${INSTALL_ROOT}" == /opt/* && "${INSTALL_ROOT}" != "/opt" && "${INSTALL_ROOT}" != "/" && "${INSTALL_ROOT}" != *..* && "${INSTALL_ROOT}" != *[[:space:]]* ]]
 }
 
+# A missing keep slot takes the machine file once.
+copy_kept_file() {
+    local src="$1"
+    local dest="$2"
+    if [[ ! -f "${dest}" && -f "${src}" ]]; then
+        mkdir -p "$(dirname -- "${dest}")"
+        cp -a "${src}" "${dest}"
+    fi
+}
+
+# Panel marks, the test-mail stamp, and an older account file stay with the machine.
+write_saved_user_state() {
+    local root="$1"
+    copy_kept_file "${root}/config/user.conf" "${tmp}/keep/user.conf"
+    copy_kept_file "${root}/config/panel/pin" "${tmp}/keep/pin"
+    copy_kept_file "${root}/config/panel/pin.stamp" "${tmp}/keep/pin.stamp"
+    copy_kept_file "${root}/config/mail-test.sent" "${tmp}/keep/mail-test.sent"
+}
+
 write_prepared_files() {
     local root="$1"
     if [[ -f "${root}/config/global.conf" ]] && grep -q '^CONFIG_PREPARED=1$' "${root}/config/global.conf"; then
         cp -a "${root}/config/global.conf" "${tmp}/keep/global.conf"
-        if [[ -f "${root}/config/user.conf" ]]; then
-            cp -a "${root}/config/user.conf" "${tmp}/keep/user.conf"
-        fi
     fi
     if [[ ! -f "${tmp}/keep/secrets.conf" && -f "${root}/config/secrets.conf" ]]; then
         cp -a "${root}/config/secrets.conf" "${tmp}/keep/secrets.conf"
     fi
+    write_saved_user_state "${root}"
 }
 
 write_saved_scan_skip() {
@@ -74,17 +91,44 @@ write_runtime_files() {
         fi
     done
     take_kept_cron "${root}"
+    if [[ ! -e "${tmp}/keep/vpn" && -d "${root}/vpn" ]]; then
+        mv "${root}/vpn" "${tmp}/keep/vpn"
+    fi
+}
+
+# Published scripts and compose files stay. Runtime files return beside them.
+apply_kept_docker() {
+    local src="${tmp}/keep/docker"
+    local dest="${INSTALL_ROOT}/docker"
+    local path rel base
+    [[ -d "${src}" ]] || return 0
+    mkdir -p "${dest}"
+    while IFS= read -r -d '' path; do
+        rel="${path#"${src}/"}"
+        mkdir -p "${dest}/${rel}"
+    done < <(find "${src}" -mindepth 1 -type d -print0)
+    while IFS= read -r -d '' path; do
+        rel="${path#"${src}/"}"
+        base="${rel##*/}"
+        if [[ "${base}" == *.sh || "${base}" == "docker-compose.yml" ]]; then
+            continue
+        fi
+        mkdir -p "${dest}/$(dirname -- "${rel}")"
+        cp -a "${path}" "${dest}/${rel}"
+    done < <(find "${src}" -type f -print0)
+    rm -rf "${src}"
 }
 
 # Saved runtime directories return beside the configuration files.
 apply_kept_runtime() {
     local name
-    for name in docker secrets; do
-        if [[ -d "${tmp}/keep/${name}" ]]; then
-            rm -rf "${INSTALL_ROOT:?}/${name:?}"
-            mv "${tmp}/keep/${name}" "${INSTALL_ROOT}/${name}"
-        fi
-    done
+    if [[ -d "${tmp}/keep/docker" ]]; then
+        apply_kept_docker
+    fi
+    if [[ -d "${tmp}/keep/secrets" ]]; then
+        rm -rf "${INSTALL_ROOT:?}/secrets"
+        mv "${tmp}/keep/secrets" "${INSTALL_ROOT}/secrets"
+    fi
     if [[ -d "${tmp}/keep/cron" ]]; then
         mkdir -p "${INSTALL_ROOT}/cron"
         for name in cron_logs security_logs alerts archives quarantine; do
@@ -93,6 +137,10 @@ apply_kept_runtime() {
                 mv "${tmp}/keep/cron/${name}" "${INSTALL_ROOT}/cron/${name}"
             fi
         done
+    fi
+    if [[ -d "${tmp}/keep/vpn" ]]; then
+        rm -rf "${INSTALL_ROOT:?}/vpn"
+        mv "${tmp}/keep/vpn" "${INSTALL_ROOT}/vpn"
     fi
 }
 
@@ -110,6 +158,14 @@ merge_kept_user() {
         fi
     done <"${user}"
     rm -f "${user}"
+}
+
+# Saved panel marks and the test-mail stamp return after the fetch.
+reset_kept_user_state() {
+    copy_kept_file "${tmp}/keep/user.conf" "${INSTALL_ROOT}/config/user.conf"
+    copy_kept_file "${tmp}/keep/pin" "${INSTALL_ROOT}/config/panel/pin"
+    copy_kept_file "${tmp}/keep/pin.stamp" "${INSTALL_ROOT}/config/panel/pin.stamp"
+    copy_kept_file "${tmp}/keep/mail-test.sent" "${INSTALL_ROOT}/config/mail-test.sent"
 }
 
 reset_kept_files() {
@@ -131,6 +187,7 @@ reset_kept_files() {
         cp -a "${tmp}/keep/entries.json" "${INSTALL_ROOT}/config/security_target/entries.json"
         chmod 644 "${INSTALL_ROOT}/config/security_target/entries.json"
     fi
+    reset_kept_user_state
     apply_kept_runtime
 }
 
@@ -240,6 +297,7 @@ product_install_run_02_check() {
     apt-get install -y -qq ca-certificates git >/dev/null 2>&1
 
     tmp="$(mktemp -d)"
+    chmod 700 "${tmp}"
     trap 'rm -rf "$tmp"' EXIT
     mkdir -p "${tmp}/keep"
 

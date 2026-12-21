@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/launch.sh
-# Updated at : 2026-12-12
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -218,6 +218,9 @@ run_launch_maintain_host() {
             ;;
         mail)
             run_launch_exec "${root}" "${root}/core/mail/mail-test.sh" "$@"
+            ;;
+        update)
+            run_launch_exec "${root}" "${root}/script/maintain/version-update.sh" "$@"
             ;;
         ssh-close)
             if [[ ! -f "${root}/script/ssh-close.sh" ]]; then
