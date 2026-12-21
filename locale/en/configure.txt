@@ -710,6 +710,15 @@ IPT_MODULES="{1}"
 [configure.ipv6-disabled-user-namespaces-active]
 IPv6 disabled. User namespaces active.
 
+[configure.ipv6-nm]
+NetworkManager IPv6 disable
+
+[configure.ipv6-nm-applied]
+IPv6 disabled in NetworkManager
+
+[configure.ipv6-nm.error]
+The command failed: {1}
+
 [configure.jail-local-installed-sshd-port]
 jail.local installed (sshd port {1})
 

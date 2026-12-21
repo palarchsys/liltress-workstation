@@ -102,5 +102,6 @@ Die sysctl-Datei ist /etc/sysctl.d/99-zzz-liltress-workstation.conf.
 <tr><td><strong>kernel.sysrq</strong></td><td>0</td><td>sysctl-Datei</td></tr>
 <tr><td><strong>kernel.kptr_restrict</strong></td><td>2</td><td>sysctl-Datei</td></tr>
 <tr><td><strong>net.ipv6.conf.all.disable_ipv6</strong></td><td>1</td><td>sysctl-Datei</td></tr>
+<tr><td><strong>ipv6.method</strong></td><td>disabled</td><td>NetworkManager</td></tr>
 </table>
 

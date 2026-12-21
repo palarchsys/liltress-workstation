@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/check/posture-network.sh
-# Updated at : 2026-12-05
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -48,7 +48,33 @@ check_posture_ufw_outgoing() {
     write_posture_case "ufw-outgoing" "posture.why.ufw-outgoing" "posture.how.ufw-outgoing" "Outgoing policy is ${policy}" "$status" "posture.fix.ufw-outgoing"
 }
 
-# Sysctl and UFW must agree, or a reboot can bring IPv6 back.
+# A saved Ethernet or Wi-Fi link still asking for IPv6 fails the case.
+read_posture_ipv6_nm_links() {
+    local uuid ctype method
+    command -v nmcli >/dev/null 2>&1 || return 0
+    while IFS=: read -r uuid ctype; do
+        [[ -n "${uuid}" ]] || continue
+        case "${ctype}" in
+            802-3-ethernet | 802-11-wireless | gsm | cdma) ;;
+            *) continue ;;
+        esac
+        method="$(nmcli -g ipv6.method connection show "${uuid}" 2>/dev/null || true)"
+        [[ "${method}" == "disabled" ]] || NM_VALUE="auto"
+    done < <(nmcli -t -f UUID,TYPE connection show 2>/dev/null || true)
+}
+
+# Workstation links keep ipv6.method disabled.
+read_posture_ipv6_nm() {
+    NM_VALUE="skip"
+    check_workstation || return 0
+    NM_VALUE="absent"
+    if grep -qxF 'ipv6.method=disabled' /etc/NetworkManager/conf.d/91-liltress-workstation-ipv6.conf 2>/dev/null; then
+        NM_VALUE="disabled"
+    fi
+    read_posture_ipv6_nm_links
+}
+
+# Sysctl, UFW, and NetworkManager must agree, or a reboot can bring IPv6 back.
 check_posture_ipv6() {
     local all_value default_value ufw_value status
     all_value="$(sysctl -n net.ipv6.conf.all.disable_ipv6 2>/dev/null || true)"
@@ -57,11 +83,15 @@ check_posture_ipv6() {
     if [[ -r /etc/default/ufw ]] && grep -qxF 'UFW_IPV6=no' /etc/default/ufw 2>/dev/null; then
         ufw_value="no"
     fi
+    read_posture_ipv6_nm
     status="fail"
     if [[ "$all_value" == "1" && "$default_value" == "1" && "$ufw_value" == "no" ]]; then
         status="pass"
     fi
-    write_posture_case "ipv6" "posture.why.ipv6" "posture.how.ipv6" "IPv6 all=${all_value:-absent} default=${default_value:-absent} UFW_IPV6=${ufw_value}" "$status" "posture.fix.ipv6"
+    if [[ "${NM_VALUE}" != "skip" && "${NM_VALUE}" != "disabled" ]]; then
+        status="fail"
+    fi
+    write_posture_case "ipv6" "posture.why.ipv6" "posture.how.ipv6" "IPv6 all=${all_value:-absent} default=${default_value:-absent} UFW_IPV6=${ufw_value} NM=${NM_VALUE}" "$status" "posture.fix.ipv6"
 }
 
 # A wildcard on port 53 answers every interface.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/workstation.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -93,6 +93,35 @@ check_verify_ufw_forward() {
 check_verify_unbound_public() {
     if ss -H -lntu src 0.0.0.0:53 2>/dev/null | grep -q .; then
         report_fail "Unbound écoute hors de la machine"
+    fi
+}
+
+# Saved Ethernet and Wi-Fi connections must keep IPv6 disabled.
+check_verify_ipv6_links() {
+    local uuid ctype method
+    command -v nmcli >/dev/null 2>&1 || return 1
+    while IFS=: read -r uuid ctype; do
+        [[ -n "${uuid}" ]] || continue
+        case "${ctype}" in
+            802-3-ethernet | 802-11-wireless | gsm | cdma) ;;
+            *) continue ;;
+        esac
+        method="$(nmcli -g ipv6.method connection show "${uuid}" 2>/dev/null || true)"
+        [[ "${method}" == "disabled" ]] || return 1
+    done < <(nmcli -t -f UUID,TYPE connection show 2>/dev/null || true)
+}
+
+# Sysctl, the NetworkManager drop-in, and saved links must agree.
+check_verify_ipv6() {
+    local ipv6_all ipv6_default
+    ipv6_all="$(sysctl -n net.ipv6.conf.all.disable_ipv6 2>/dev/null || echo 0)"
+    ipv6_default="$(sysctl -n net.ipv6.conf.default.disable_ipv6 2>/dev/null || echo 0)"
+    if [[ "${ipv6_all}" == "1" && "${ipv6_default}" == "1" ]] \
+        && grep -qxF 'ipv6.method=disabled' /etc/NetworkManager/conf.d/91-liltress-workstation-ipv6.conf 2>/dev/null \
+        && check_verify_ipv6_links; then
+        report_pass "IPv6 coupé"
+    else
+        report_fail "IPv6 encore actif"
     fi
 }
 
@@ -197,13 +226,7 @@ workstation_verify_check_05_report() {
     else
         report_fail "ptrace_scope n'est pas 1"
     fi
-    ipv6_all="$(sysctl -n net.ipv6.conf.all.disable_ipv6 2>/dev/null || echo 0)"
-    ipv6_default="$(sysctl -n net.ipv6.conf.default.disable_ipv6 2>/dev/null || echo 0)"
-    if [[ "${ipv6_all}" == "1" && "${ipv6_default}" == "1" ]]; then
-        report_pass "IPv6 coupé"
-    else
-        report_fail "IPv6 encore actif"
-    fi
+    check_verify_ipv6
 }
 
 workstation_verify_check_06_report() {

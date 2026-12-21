@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/nm.sh
-# Updated at : 2026-12-16
+# Updated at : 2026-12-21
 # Creator    : palarchsys
 # =============================================================================
 
@@ -526,14 +526,8 @@ render_vpn_nm_openvpn_net() {
     printf '\n'
     printf '%s\n' '[ipv6]'
     printf '%s\n' 'ignore-auto-dns=true'
-    if [[ "${v6}" == "1" ]]; then
-        printf '%s\n' 'method=auto'
-        printf '%s\n' 'never-default=false'
-        printf 'route-metric=%s\n' "${VPN_ROUTE_METRIC}"
-    else
-        printf '%s\n' 'method=disabled'
-        printf '%s\n' 'never-default=true'
-    fi
+    printf '%s\n' 'method=disabled'
+    printf '%s\n' 'never-default=true'
     printf '\n'
     printf '%s\n' '[user]'
     printf 'liltress.profile=%s\n' "${name}"
@@ -706,24 +700,12 @@ render_vpn_nm_wireguard_ipv4() {
     printf '\n'
 }
 
-# IPv6 method follows the address count and the meta flag.
+# The tunnel keeps IPv6 off.
 render_vpn_nm_wireguard_ipv6() {
     printf '%s\n' '[ipv6]'
     printf '%s\n' 'ignore-auto-dns=true'
-    if ((n6 > 0)); then
-        printf '%s\n' 'method=manual'
-        printf '%s' "${v6text}"
-    elif [[ "${v6}" == "1" ]]; then
-        printf '%s\n' 'method=auto'
-    else
-        printf '%s\n' 'method=disabled'
-    fi
-    if [[ "${v6}" == "1" ]]; then
-        printf '%s\n' 'never-default=false'
-        printf 'route-metric=%s\n' "${VPN_ROUTE_METRIC}"
-    else
-        printf '%s\n' 'never-default=true'
-    fi
+    printf '%s\n' 'method=disabled'
+    printf '%s\n' 'never-default=true'
     printf '\n'
     printf '%s\n' '[user]'
     printf 'liltress.profile=%s\n' "${name}"

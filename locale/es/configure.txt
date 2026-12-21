@@ -710,6 +710,15 @@ IPT_MODULES="{1}"
 [configure.ipv6-disabled-user-namespaces-active]
 IPv6 cortado. User namespaces activos.
 
+[configure.ipv6-nm]
+Corte de IPv6 en NetworkManager
+
+[configure.ipv6-nm-applied]
+IPv6 cortado en NetworkManager
+
+[configure.ipv6-nm.error]
+El comando ha fallado: {1}
+
 [configure.jail-local-installed-sshd-port]
 jail.local instalado (sshd puerto {1})
 
