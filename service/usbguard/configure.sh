@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/usbguard/configure.sh
-# Updated at : 2026-12-21
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : Write device rules from the present hardware and a keyboard rule.
 # Note       : A missing keyboard rule leaves the service stopped.
 # Note       : A non-empty rules file keeps the saved policy.
+# Note       : Keyboard, mouse, and hub rules are added when they are missing.
 # -----------------------------------------------------------------------------
 
 
@@ -40,10 +41,22 @@ write_usb_policy() {
         fi
         rm -f "${rules}.gen"
     fi
-    grep -v '^#' "$(locate_config_file service/usbguard/hid.rules)" >>"${rules}"
-    # Present-device and HID allows stay in the saved policy.
+    # Present-device allows stay in the saved policy.
     grep -vF 'allow id *:*' "${rules}" >"${rules}.keep" || true
     mv "${rules}.keep" "${rules}"
+    chmod 600 "${rules}"
+}
+
+# A kept policy still needs the keyboard, mouse, and hub allows.
+add_usb_hid_rules() {
+    local rules="$1"
+    local hid=""
+    local line=""
+    hid="$(locate_config_file service/usbguard/hid.rules)" || return 1
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ -z "${line}" || "${line}" == \#* ]] && continue
+        grep -qF "${line}" "${rules}" || printf '%s\n' "${line}" >>"${rules}"
+    done <"${hid}"
     chmod 600 "${rules}"
 }
 
@@ -63,6 +76,7 @@ usbguard_configure_run_01_get() {
     else
         write_usb_policy "${rules}"
     fi
+    add_usb_hid_rules "${rules}" || true
     if ! grep -qF 'allow with-interface equals { 03:*:* }' "${rules}"; then
         log_warn "${INSTALL_WATCHER}" "configure.usbguard-left-stopped-the-rule-clavier-is-missin"
         run_optional "${INSTALL_WATCHER}" "configure.usbguard.error" systemctl disable --now usbguard

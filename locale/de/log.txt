@@ -420,7 +420,7 @@ Journal: {1}
 Liltress Workstation — Prüfungen der senden eine Alarm\n
 
 [log.liltress-workstation-hardening-workstation]
- Liltress Workstation — Härtung workstation
+ Liltress Workstation — Härtung
 
 [log.liltress-workstation-report-chkrootkit-false-pos]
 Liltress Workstation — Bericht chkrootkit (Fehlalarme)

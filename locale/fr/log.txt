@@ -420,7 +420,7 @@ journal : {1}
 Liltress Workstation — contrôles qui envoient une alerte\n
 
 [log.liltress-workstation-hardening-workstation]
- Liltress Workstation — durcissement workstation
+ Liltress Workstation — Durcissement
 
 [log.liltress-workstation-report-chkrootkit-false-pos]
 Liltress Workstation — relevé chkrootkit (faux positifs)

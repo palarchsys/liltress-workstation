@@ -420,7 +420,7 @@ journal: {1}
 Liltress Workstation — checks that send an alert\n
 
 [log.liltress-workstation-hardening-workstation]
- Liltress Workstation — hardening workstation 
+ Liltress Workstation — Hardening
 
 [log.liltress-workstation-report-chkrootkit-false-pos]
 Liltress Workstation — report chkrootkit (false positives)
