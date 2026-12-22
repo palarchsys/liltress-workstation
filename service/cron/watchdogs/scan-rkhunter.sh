@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-rkhunter.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -67,9 +67,23 @@ rkhunter_scan_run_01_get() {
     rm -f "${confirmed_tmp}"
 }
 
+# A warning line is a finding. Code 1 alone is not.
+check_rkhunter_finding() {
+    grep -Eq 'Warning|INFECTED|Rootkit|moved in quarantine|déplacé en quarantaine' "${LOG_FILE}"
+}
+
+check_rkhunter_error() {
+    [[ "${check_rc}" -ne 0 ]] || return 1
+    [[ "${CONFIRMED_COUNT:-0}" -eq 0 ]] || return 1
+    check_rkhunter_finding && return 1
+    return 0
+}
+
 rkhunter_scan_run_02_check() {
     if [[ "${check_rc}" -ge 128 ]]; then
         log_alert "$(get_crash_sentence "rkhunter" "${check_rc}")"
+    elif check_rkhunter_error; then
+        log_alert "$(get_text watchdog.rkhunter-error-rc "${check_rc}")"
     elif [[ "${check_rc}" -ne 0 || "${CONFIRMED_COUNT:-0}" -gt 0 ]]; then
         if [[ "${check_rc}" -eq 1 && "${CONFIRMED_COUNT:-0}" -eq 0 ]]; then
             set_rkhunter_note || true

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-debsums.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Record package checksum changes on this host.
 # Note       : A crashed tool still keeps the partial log.
+# Note       : The tool code is written into the pass journal.
 # -----------------------------------------------------------------------------
 
 
@@ -27,6 +28,52 @@ read_host_mode() {
         [[ -n "${line}" ]] && HOST_MODE="${line}"
         return 0
     done
+}
+
+write_debsums_code() {
+    local code="$1"
+    [[ "${code}" -ne 0 ]] || return 0
+    printf 'debsums rc=%s\n' "${code}" >>"${LOG_FILE}"
+}
+
+check_debsums_review() {
+    local code="$1"
+    [[ "${code}" -eq 1 || "${code}" -eq 3 || "${code}" -eq 255 ]] && return 0
+    grep -q 'REPLACED' "${LOG_FILE}"
+}
+
+check_debsums_reset() {
+    local code="$1"
+    grep -q 'REPLACED' "${LOG_FILE}" && return 1
+    [[ "${code}" -eq 1 || "${code}" -eq 255 ]] && return 1
+    grep -Eq 'changed file|missing file' "${LOG_FILE}"
+}
+
+finish_debsums_scan() {
+    local code="$1"
+    local summary=""
+    if check_debsums_reset "${code}"; then
+        summary="$(reset_debsums_log "${LOG_FILE}")"
+        write_debsums_code "${code}"
+    fi
+    if check_debsums_review "${code}"; then
+        log_alert "$(get_text watchdog.debsums-error-rc "${code}")"
+        return 0
+    fi
+    if [[ -n "${summary}" ]]; then
+        log_alert "${summary}"
+        return 0
+    fi
+    if [[ -s "${LOG_FILE}" ]] && grep -Eq 'changed file|missing file' "${LOG_FILE}"; then
+        # Code 2 is a changed or missing file, not a tool error.
+        if [[ "${code}" -eq 2 ]]; then
+            log_alert "$(grep -E 'changed file|missing file' "${LOG_FILE}" | head -n 1)"
+            return 0
+        fi
+        log_alert "$(get_text watchdog.debsums-error-rc "${code}")"
+        return 0
+    fi
+    log_pass "debsums OK"
 }
 
 set -euo pipefail
@@ -54,12 +101,8 @@ if [[ "${HOST_MODE}" == "server" ]]; then
 else
     python3 "$(locate_python_directory)/scan/debsums-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${IGNORE}" "${BASE}"
 fi
-if [[ "${crashed}" -eq 0 && -s "${LOG_FILE}" ]]; then
-    summary="$(reset_debsums_log "${LOG_FILE}")"
-    if [[ -n "${summary}" ]]; then
-        log_alert "${summary}"
-    fi
-elif [[ "${crashed}" -eq 0 ]]; then
-    log_pass "debsums OK"
+write_debsums_code "${rc}"
+if [[ "${crashed}" -eq 0 ]]; then
+    finish_debsums_scan "${rc}"
 fi
 exit 0

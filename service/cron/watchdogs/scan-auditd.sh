@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-auditd.sh
-# Updated at : 2026-12-18
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -99,6 +99,37 @@ invoke_ausearch() {
     "$@" >"${dest}" 2>&1
 }
 
+# Code 1 with no event line is empty only when the text is a no-match notice.
+check_ausearch_blank() {
+    local file="$1"
+    local line=""
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ -z "${line}" ]] && continue
+        [[ "${line}" == *"no match"* || "${line}" == *"<no matches>"* ]] && continue
+        return 1
+    done <"${file}"
+    return 0
+}
+
+check_ausearch_error() {
+    local status="$1"
+    local file="$2"
+    [[ "${status}" -eq 10 || "${status}" -eq 11 || "${status}" -eq 12 ]] && return 0
+    [[ "${status}" -eq 1 ]] || return 1
+    grep -q 'type=' "${file}" && return 1
+    check_ausearch_blank "${file}" && return 1
+    return 0
+}
+
+fail_audit_read() {
+    local status="$1"
+    local file="$2"
+    cat "${file}" >"${LOG_FILE}"
+    printf 'ausearch rc=%s\n' "${status}" >>"${LOG_FILE}"
+    log_alert "$(get_text watchdog.ausearch-error-rc "${status}")"
+    exit 0
+}
+
 read_audit_window() {
     local bin="$1"
     local start="$2"
@@ -112,9 +143,21 @@ read_audit_window() {
         log_alert "$(get_crash_sentence "audit" "${status}")"
         exit 0
     fi
+    if check_ausearch_error "${status}" "${found}"; then
+        fail_audit_read "${status}" "${found}"
+    fi
     set +e
-    invoke_ausearch "${extra}" "${bin}" -ts "${start}" -i || true
+    invoke_ausearch "${extra}" "${bin}" -ts "${start}" -i
+    status=$?
     set -e
+    if [[ "${status}" -ge 128 ]]; then
+        cat "${extra}" >"${LOG_FILE}"
+        log_alert "$(get_crash_sentence "audit" "${status}")"
+        exit 0
+    fi
+    if check_ausearch_error "${status}" "${extra}"; then
+        fail_audit_read "${status}" "${extra}"
+    fi
     cat "${extra}" >>"${found}"
 }
 

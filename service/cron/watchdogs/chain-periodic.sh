@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-periodic.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -57,6 +57,15 @@ copy_service_log() {
     cp -- "${found}" "${CHAIN_DIR}/raw/${name}.log"
 }
 
+# USBGuard writes a watch log on every enabled pass. An older alert log stays out.
+copy_usbguard_log() {
+    local base="$1" found=""
+    found="$(ls -1t "${base}/log/watch/"????????-??????-usbguard.log 2>/dev/null | head -n 1 || true)"
+    [[ -n "${found}" ]] || return 0
+    [[ "${found}" -ot "${CHAIN_DIR}" ]] && return 0
+    cp -- "${found}" "${CHAIN_DIR}/raw/usbguard.log"
+}
+
 finish_periodic_chain() {
     local base="$1" previous="$2" python="" old_stamp="" template=""
     python="$(chain_python)"
@@ -65,6 +74,7 @@ finish_periodic_chain() {
     python3 "${python}/chain/report.py" "${CHAIN_DIR}" "${old_stamp}"
     python3 "${python}/chain/decide.py" "${CHAIN_DIR}" "${base}/config/security_action"
     python3 "${python}/chain/act.py" "${CHAIN_DIR}"
+    python3 "${python}/chain/hold.py" "${CHAIN_DIR}"
     template="${HERE}/../../../template/mail-chain.html"
     [[ -f "${template}" ]] || template="${HERE}/../../../../share/template/mail-chain.html"
     bash "${HERE}/chain-finish.sh" "${CHAIN_DIR}" "${template}"
@@ -96,6 +106,7 @@ run_periodic_chain() {
     copy_service_log "${base}" auditd
     copy_service_log "${base}" fingerprint
     copy_service_log "${base}" egress
+    copy_usbguard_log "${base}"
     previous="$(get_watchdog_runtime_file "${base}" watchdog-chain.stamp)"
     finish_periodic_chain "${base}" "${previous}"
 }

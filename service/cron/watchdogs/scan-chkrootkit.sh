@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-chkrootkit.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -81,11 +81,14 @@ run_server_chkrootkit() {
     local skip="$1"
     local status=0
     RAW="${LOG_FILE}.raw"
+    # The quiet pass stays wired. The full pass keeps infected but disabled visible.
     if [[ -n "${skip}" ]]; then
-        sudo /usr/sbin/chkrootkit -x -q -s "${skip}" 2>&1 | tee "${RAW}" >/dev/null
+        sudo /usr/sbin/chkrootkit -x -q -s "${skip}" >/dev/null 2>&1 || true
+        sudo /usr/sbin/chkrootkit -x -s "${skip}" 2>&1 | tee "${RAW}" >/dev/null
         status="${PIPESTATUS[0]}"
     else
-        sudo /usr/sbin/chkrootkit -x -q 2>&1 | tee "${RAW}" >/dev/null
+        sudo /usr/sbin/chkrootkit -x -q >/dev/null 2>&1 || true
+        sudo /usr/sbin/chkrootkit -x 2>&1 | tee "${RAW}" >/dev/null
         status="${PIPESTATUS[0]}"
     fi
     printf '%s\n' "${status}"
@@ -94,10 +97,10 @@ run_server_chkrootkit() {
 run_workstation_chkrootkit() {
     local skip="$1"
     if [[ -n "${skip}" ]]; then
-        chkrootkit -q -s "${skip}" >"${LOG_FILE}" 2>&1
-        return 0
+        chkrootkit -s "${skip}" >"${LOG_FILE}" 2>&1
+        return $?
     fi
-    chkrootkit -q >"${LOG_FILE}" 2>&1
+    chkrootkit >"${LOG_FILE}" 2>&1
 }
 
 read_chkrootkit_fragment() {
@@ -123,10 +126,10 @@ run_chkrootkit_filter() {
     python3 "$(locate_python_directory)/scan/chkrootkit-filter.py" workstation "${LOG_FILE}" "${IGNORE}"
 }
 
-# A workstation report is filtered when an ignore list or a fragment exists.
+# Quiet official lines leave the journal. A clean pass then stays empty.
 apply_chkrootkit_ignore() {
     local fragment="$1"
-    if [[ "${HOST_MODE}" != "server" && (-f "${IGNORE}" || -n "${fragment}") ]]; then
+    if [[ "${HOST_MODE}" != "server" ]]; then
         run_chkrootkit_filter "${fragment}"
     fi
 }

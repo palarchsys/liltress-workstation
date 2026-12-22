@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/chkrootkit-filter.py
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Keep the chkrootkit lines that still deserve a mail, or store one accepted detection.
 # Note       : A warning title with nothing under it is dropped.
+# Note       : Official quiet lines stay out, including not infected, not tested, and not found.
 # -----------------------------------------------------------------------------
 
 
@@ -50,6 +51,35 @@ def pattern_hits(line, patterns):
     return any(pattern.search(line) for pattern in patterns)
 
 
+def check_chkrootkit_quiet(line):
+    low = line.lower()
+    if "infected but disabled" in low or "vulnerable but disabled" in low:
+        return False
+    if "not infected" in low or "not tested" in low or "not found" in low:
+        return True
+    return False
+
+
+def check_chkrootkit_finding(line):
+    if check_chkrootkit_quiet(line):
+        return False
+    low = line.lower()
+    if "infected but disabled" in low or "vulnerable but disabled" in low:
+        return True
+    if re.search(r"\binfected\b", low):
+        return True
+    tokens = ("warning", "rootkit", "suspect", "promisc", "promiscuous", "preload")
+    return any(re.search(rf"\b{re.escape(token)}\b", low) for token in tokens)
+
+
+def keep_chkrootkit_line(line, patterns):
+    if not line.strip() or pattern_hits(line, patterns):
+        return False
+    if line in HEADERS:
+        return True
+    return check_chkrootkit_finding(line)
+
+
 def section_body(kept, start):
     # The body stops at the next title, or at a line that starts with "Checking ".
     body = []
@@ -86,7 +116,7 @@ def filter_server(raw_path, log_path, ignore_path):
     patterns = compile_ignore(Path(ignore_path), False)
     raw = Path(raw_path)
     text = raw.read_text(errors="replace") if raw.is_file() else ""
-    kept = [line for line in text.splitlines() if line.strip() and not pattern_hits(line, patterns)]
+    kept = [line for line in text.splitlines() if keep_chkrootkit_line(line, patterns)]
     write_kept(Path(log_path), drop_empty_sections(kept))
 
 
@@ -95,7 +125,7 @@ def filter_workstation(log_path, ignore_paths):
     for ignore_path in ignore_paths:
         patterns.extend(compile_ignore(Path(ignore_path), True))
     text = Path(log_path).read_text(errors="replace")
-    kept = [line for line in text.splitlines() if line.strip() and not pattern_hits(line, patterns)]
+    kept = [line for line in text.splitlines() if keep_chkrootkit_line(line, patterns)]
     write_kept(Path(log_path), drop_empty_sections(kept))
 
 

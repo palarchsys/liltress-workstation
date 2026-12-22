@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-clamav.sh
-# Updated at : 2026-12-18
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -196,6 +196,7 @@ set_clamav_hits() {
         body="${line% FOUND}"
         virus="${body##*: }"
         origin="${body%:*}"
+        [[ "${virus}" == *Heuristics.Limits.Exceeded* ]] && continue
         [[ -n "${origin}" && -n "${virus}" ]] || continue
         CLAMAV_EVENT_FILE="${origin}" \
             CLAMAV_EVENT_VIRUS="${virus}" \
@@ -221,6 +222,10 @@ report_walk_hits() {
     fi
     if [[ "${kind}" == "error" ]]; then
         log_alert "$(get_text watchdog.clamscan-error-rc "${rc}")"
+        return 0
+    fi
+    if [[ "${kind}" == "limit" ]]; then
+        log_alert "$(grep -F 'Heuristics.Limits.Exceeded' "${LOG_FILE}" | head -n 1)"
         return 0
     fi
     if ! grep -q 'clamscan planté signal' "${LOG_FILE}"; then

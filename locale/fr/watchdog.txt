@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/watchdog.txt
-# Updated at : 2026-11-22
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -175,6 +175,12 @@ analyse ClamAV déjà en cours
 
 [watchdog.scan-clamav-report-e-runs]
 analyse ClamAV reportée : {1} tourne
+
+[watchdog.debsums-error-rc]
+debsums erreur rc={1}
+
+[watchdog.ausearch-error-rc]
+ausearch erreur rc={1}
 
 [watchdog.debsums-absent-skip]
 debsums absent — skip

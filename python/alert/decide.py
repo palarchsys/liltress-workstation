@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/decide.py
-# Updated at : 2026-12-14
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,8 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Classify one watchdog phase and store its decision files.
 # Note       : A package lookup asks dpkg. A missing package stays unexplained.
+# Note       : A tool error becomes a review row. Heuristics.Limits.Exceeded is not an infection.
+# Note       : A successful debsums repair is not a finding.
 # -----------------------------------------------------------------------------
 
 
@@ -321,16 +323,40 @@ def path_rows(tool, text, records, want):
     return rows
 
 
+def line_clam_limit(line):
+    return line.endswith("FOUND") and "Heuristics.Limits.Exceeded" in line
+
+
 def clam_rows(text):
     rows = []
+    virus = False
+    limits = []
     for raw in text.splitlines():
         line = raw.strip()
         if not line.endswith("FOUND"):
             continue
         path = line.split(":", 1)[0].strip()
-        if path.startswith("/"):
-            rows.append((path, "clamav.found", "1", "clamav"))
-    return rows
+        if not path.startswith("/"):
+            continue
+        if line_clam_limit(line):
+            limits.append((path, "clamav.limit", "1", "clamav"))
+            continue
+        virus = True
+        rows.append((path, "clamav.found", "1", "clamav"))
+    if virus:
+        return rows
+    return limits
+
+
+def debsums_package(named):
+    if named:
+        return named.group(1)
+    return ""
+
+
+def debsums_replaced_row(line, named, found):
+    path = found.group(1) if found else "-"
+    return (path, "error", "1", "debsums", debsums_package(named))
 
 
 def debsums_rows(text):
@@ -339,12 +365,11 @@ def debsums_rows(text):
         line = raw.strip()
         named = PKG_LINE.search(line)
         found = DEBSUM_PATH.search(line)
-        if found:
-            rows.append((found.group(1), "debsums.file", "0", "debsums", named.group(1) if named else ""))
+        if "REPLACED" in line:
+            rows.append(debsums_replaced_row(line, named, found))
             continue
-        if "réinstallé" in line or "reinstalled" in line.lower():
-            token = line.split()[0]
-            rows.append(("-", "debsums.repair", "0", "debsums", token))
+        if found:
+            rows.append((found.group(1), "debsums.file", "0", "debsums", debsums_package(named)))
     return rows
 
 
@@ -485,10 +510,83 @@ def actions_for(tool, class_id, explained):
     return []
 
 
+def check_chkrootkit_quiet(line):
+    low = line.lower()
+    if "not infected" in low or "not tested" in low:
+        return True
+    if "not found" not in low:
+        return False
+    # A warning that also says not found is still a finding.
+    return not any(
+        re.search(rf"\b{re.escape(token)}\b", low)
+        for token in ("warning", "rootkit", "suspect", "promisc", "promiscuous", "preload")
+    )
+
+
+def check_chkrootkit_disabled(line):
+    low = line.lower()
+    return "infected but disabled" in low or "vulnerable but disabled" in low
+
+
 def line_interesting(line):
+    if check_chkrootkit_quiet(line):
+        return False
+    if check_chkrootkit_disabled(line):
+        return True
     low = line.lower()
     # The tool name chkrootkit contains the token rootkit. A whole word avoids that hit.
     return any(re.search(rf"\b{re.escape(token)}\b", low) for token in INTERESTING)
+
+
+def list_error_marks():
+    return (
+        "AIDE: erreur rc=",
+        "AIDE: error rc=",
+        "AIDE: Fehler rc=",
+        "rkhunter erreur rc=",
+        "rkhunter error rc=",
+        "rkhunter Fehler rc=",
+        "clamscan erreur rc=",
+        "clamscan error rc=",
+        "clamscan Fehler rc=",
+        "debsums erreur rc=",
+        "debsums error rc=",
+        "debsums Fehler rc=",
+        "ausearch erreur rc=",
+        "ausearch error rc=",
+        "ausearch Fehler rc=",
+        "a planté",
+        "crashed",
+        "abgestürzt",
+        "se bloqueó",
+        "s'est arrêté",
+        "stopped (code",
+        "wurde angehalten",
+        "se detuvo",
+        "planté signal",
+    )
+
+
+def check_error_mark(text):
+    return any(mark in text for mark in list_error_marks())
+
+
+def check_debsums_error(text):
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line in {"debsums rc=1", "debsums rc=3", "debsums rc=255"}:
+            return True
+        if "REPLACED" in line:
+            return True
+    return False
+
+
+def error_rows(tool, text):
+    if check_error_mark(text):
+        return [("-", "error", "1", tool, "")]
+    if tool == "debsums" and check_debsums_error(text):
+        return [("-", "error", "1", tool, "")]
+    return []
 
 
 def with_blank(rows):
@@ -515,11 +613,21 @@ def more_rows(tool, text):
     return []
 
 
+def check_debsums_changed(rows):
+    return any(row[1] == "debsums.file" for row in rows)
+
+
 def rows_of(log, text):
     tool = tool_of(log.name)
     if log.name.startswith("crash-"):
         return with_blank(crash_rows(tool, text))
-    return tool_rows(tool, text)
+    rows = tool_rows(tool, text)
+    extra = error_rows(tool, text)
+    if extra and not rows:
+        return extra
+    if extra and check_debsums_changed(rows):
+        return rows + extra
+    return rows
 
 
 def keep_log(log):

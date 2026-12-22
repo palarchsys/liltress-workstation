@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/decide.py
-# Updated at : 2026-12-21
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,21 +12,42 @@
 # Note       : A reinstall with no package offers the rebuild command the person can retype.
 # Note       : A real rk id is review unless the scan moved a file into quarantine.
 # Note       : The shared classifier reads the staged service logs.
+# Note       : Catalog phrases in en, fr, de, and es decide a silent pass or a real alert.
+# Note       : A USBGuard hash in the section becomes the finding path.
+# Note       : A tool error chooses the review row. Heuristics.Limits.Exceeded is not infected.
+# Note       : A successful debsums repair stays silent when no file is still changed.
 # -----------------------------------------------------------------------------
 
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-INTERESTING = ("FOUND", "INFECTED", "Warning", "chang", "différ", "refus", "blocked", "block", "suspect", "anormal")
-QUIET = ("silencieux", "NO differences", "clamscan OK")
 KNOWN = {"aide", "debsums", "auditd", "chkrootkit", "rkhunter", "clamav"}
 REFRESH = {"aide", "rkhunter"}
 AUDIT_CHANGED = {"identity", "sudoers", "ssh-config", "ufw-config", "w-config"}
+LOCALES = ("en", "fr", "de", "es")
+FALLBACK_TOKENS = (
+    "FOUND",
+    "INFECTED",
+    "Warning",
+    "PROMISC",
+    "preload",
+    "changed",
+    "différ",
+    "REPLACED",
+    "Vulnerable but disabled",
+    "infected but disabled",
+    "debsums rc=1",
+    "debsums rc=3",
+    "debsums rc=255",
+    "ausearch rc=",
+)
+CATALOGS = {}
 
 
 def load_json(path):
@@ -67,23 +88,41 @@ def check_audit_changed(class_id):
     return class_id.split(".", 1)[1] in AUDIT_CHANGED
 
 
+def check_limit_found(body):
+    return "Heuristics.Limits.Exceeded" in body and "FOUND" in body
+
+
+def check_virus_found(body):
+    for raw in body.splitlines():
+        line = raw.strip()
+        if line.endswith("FOUND") and "Heuristics.Limits.Exceeded" not in line:
+            return True
+        if "INFECTED" in line and "not infected" not in line.lower():
+            return True
+    return False
+
+
 def category_of(body, service=""):
     if service in {"rkhunter", "chkrootkit"}:
         if check_quarantine_text(body):
             return "infected"
         return "review"
-    if has_token(body, ("FOUND", "INFECTED", "found", "infected")):
+    if check_virus_found(body):
         return "infected"
+    if check_limit_found(body):
+        return "review"
     if has_token(body, ("chang", "différ")):
         return "changed"
-    if "Warning" in body:
-        return "warning"
     if has_token(body, ("refus", "blocked", "block", "suspect")):
         return "blocked"
     return "review"
 
 
-def category_of_class(class_id, quarantine=False):
+def check_review_class(class_id):
+    return class_id in {"crash", "error"} or class_id.endswith(".limit")
+
+
+def read_finding_category(class_id, quarantine=False):
     if class_id.startswith(("rk.", "chk.")):
         if quarantine:
             return "infected"
@@ -97,11 +136,32 @@ def category_of_class(class_id, quarantine=False):
     return "review"
 
 
+def category_of_class(class_id, quarantine=False):
+    if check_review_class(class_id):
+        return "review"
+    return read_finding_category(class_id, quarantine)
+
+
 def first_path(body):
     for token in body.split():
         if token.startswith("/"):
             return token.strip(",:;")
     return ""
+
+
+def first_usbguard_hash(body):
+    match = re.search(r"""hash\s*=?\s*["']([^"']+)["']""", body)
+    if match:
+        return match.group(1)
+    return ""
+
+
+def get_section_path(service, body):
+    if service == "usbguard":
+        hashed = first_usbguard_hash(body)
+        if hashed:
+            return hashed
+    return first_path(body)
 
 
 def service_name(title):
@@ -156,42 +216,442 @@ def line_crash(line):
     return False
 
 
+def list_quiet_keys():
+    return (
+        "watchdog.help-no-change",
+        "watchdog.chkrootkit-silencieux-ok",
+        "watchdog.no-flow-outbound-unexpected",
+        "watchdog.no-flow-suspicious-outbound",
+        "watchdog.no-outbound-flow-refused",
+        "watchdog.initial-rep-re-written",
+        "watchdog.initial-mark-written",
+        "watchdog.initial-fingerprint-written",
+        "watchdog.integrity-unchanged",
+        "watchdog.list-of-integrity-absent",
+        "watchdog.journalctl-absent",
+        "watchdog.block-rejected",
+        "watchdog.help-absent-skip",
+        "watchdog.chkrootkit-absent-skip",
+        "watchdog.rkhunter-absent-skip",
+        "watchdog.debsums-absent-skip",
+        "watchdog.clamscan-absent-skip",
+        "watchdog.clamscan-nothing-to-examine",
+        "watchdog.no-execution-temporary",
+        "watchdog.ausearch-absent",
+    )
+
+
+def list_egress_keys():
+    return (
+        "watchdog.flow-outbound-suspicious-blocked",
+        "watchdog.flow-outbound-refus-s-by-the-policy-of-output",
+        "watchdog.blocked-during-s",
+    )
+
+
+def list_known_keys():
+    return (
+        "watchdog.help-changes-detected-code-detail",
+        "watchdog.clamscan-infection-s-see",
+        "watchdog.rkhunter-warnings-see",
+        "watchdog.chkrootkit-a-produced-a-output-see",
+        "watchdog.execution-since-a-directory-temporary",
+        "log.events-of-audit-abnormal-ausearch",
+        "watchdog.help-error-rc-detail",
+        "watchdog.rkhunter-error-rc",
+        "watchdog.clamscan-error-rc",
+        "watchdog.debsums-error-rc",
+        "watchdog.ausearch-error-rc",
+        "watchdog.the-check-crashed-signal-it-did-not-finish",
+        "watchdog.the-check-stopped-code-it-did-not-finish",
+    )
+
+
+def list_fallback_quiet_en():
+    return (
+        "AIDE: no change",
+        "chkrootkit silent (OK)",
+        "no flow outbound unexpected",
+        "no flow suspicious outbound",
+        "no outbound flow refused",
+        "initial marker written",
+        "initial mark written",
+        "initial fingerprint written",
+        "integrity unchanged",
+        "integrity list absent",
+        "journalctl absent",
+        "block rejected",
+        "aide absent — skip",
+        "chkrootkit absent — skip",
+        "rkhunter absent — skip",
+        "debsums absent — skip",
+        "clamscan absent — skip",
+        "No file to examine.",
+        "no temporary execution",
+        "ausearch absent",
+        "rkhunter OK",
+        "debsums OK",
+        "clamscan OK",
+    )
+
+
+def list_fallback_quiet_fr():
+    return (
+        "AIDE: aucun changement",
+        "chkrootkit silencieux (OK)",
+        "aucun flux sortant inattendu",
+        "aucun flux sortant suspect",
+        "aucun flux sortant refusé",
+        "repère initial écrit",
+        "empreinte initiale écrite",
+        "intégrité inchangée",
+        "liste d'intégrité absente",
+        "blocage refusé",
+        "Aucun fichier à examiner.",
+        "aucune exécution temporaire",
+        "ausearch absent",
+        "rkhunter OK",
+        "debsums OK",
+        "clamscan OK",
+    )
+
+
+def list_fallback_quiet_de():
+    return (
+        "AIDE: keine Änderung",
+        "chkrootkit still (OK)",
+        "kein Fluss ausgehend unerwartet",
+        "kein Fluss ausgehend verdächtig",
+        "kein ausgehender Fluss abgelehnt",
+        "Anfangsmarke geschrieben",
+        "Fingerabdruck initiale geschrieben",
+        "Integrität unverändert",
+        "Integritätsliste fehlt",
+        "journalctl fehlt",
+        "Sperre abgelehnt",
+        "aide fehlt — skip",
+        "chkrootkit fehlt — skip",
+        "rkhunter fehlt — skip",
+        "debsums fehlt — skip",
+        "clamscan fehlt — skip",
+        "Keine Datei zu prüfen.",
+        "keine temporäre Ausführung",
+        "ausearch fehlt",
+        "rkhunter OK",
+        "debsums OK",
+        "clamscan OK",
+    )
+
+
+def list_fallback_quiet_es():
+    return (
+        "AIDE: ningún cambio",
+        "chkrootkit en silencio (OK)",
+        "ningún flujo saliente inesperado",
+        "ningún flujo saliente sospechoso",
+        "ningún flujo saliente rechazado",
+        "marca inicial escrita",
+        "huella inicial escrita",
+        "integridad sin cambios",
+        "lista de integridad ausente",
+        "journalctl ausente",
+        "bloqueo rechazado",
+        "aide ausente — skip",
+        "chkrootkit ausente — skip",
+        "rkhunter ausente — skip",
+        "debsums ausente — skip",
+        "clamscan ausente — skip",
+        "Ningún archivo que examinar.",
+        "ninguna ejecución temporal",
+        "ausearch ausente",
+        "rkhunter OK",
+        "debsums OK",
+        "clamscan OK",
+    )
+
+
+def list_fallback_quiet():
+    return list_fallback_quiet_en() + list_fallback_quiet_fr() + list_fallback_quiet_de() + list_fallback_quiet_es()
+
+
+def list_fallback_egress():
+    return (
+        "flow outbound suspicious blocked",
+        "flow outbound refusés by the policy of output",
+        "flux sortant suspect bloqué",
+        "flux sortants refusés par la politique de sortie",
+        "Fluss ausgehend verdächtig blockiert",
+        "Fluss ausgehend refusés durch die Policy von Ausgabe",
+        "flujo saliente sospechoso bloqueado",
+        "flujo salientes refusés por la política de salida",
+        "blocked ",
+        "bloqué ",
+        "blockiert ",
+        "bloqueado ",
+    )
+
+
+def list_fallback_known():
+    return (
+        "AIDE: changes detected (code ",
+        "clamscan: infection(s) (see ",
+        "rkhunter warnings (see ",
+        "chkrootkit a produced a output (see ",
+        "execution since a directory temporary",
+        "AIDE: changements détectés (code ",
+        "clamscan : infection(s) (voir ",
+        "rkhunter warnings (voir ",
+        "chkrootkit a produit une sortie (voir ",
+        "exécution depuis un répertoire temporaire",
+        "AIDE: Änderungen erkannt (Code ",
+        "clamscan: Infektion(s) (sehen ",
+        "rkhunter warnings (sehen ",
+        "chkrootkit a erzeugt eine Ausgabe (sehen ",
+        "Ausführung seit ein Verzeichnis temporär",
+        "AIDE: cambios detectados (código ",
+        "clamscan: infección(s) (ver ",
+        "rkhunter warnings (ver ",
+        "chkrootkit a producido una salida (ver ",
+        "ejecución desde un directorio temporal",
+        "Events of audit abnormal (ausearch).",
+        "Événements d'audit anormaux (ausearch).",
+        "Ereignisse von Audit unnormal (ausearch).",
+        "Eventos de auditoría anómalos (ausearch).",
+    )
+
+
+def list_fallback_error():
+    return (
+        "AIDE: erreur rc=",
+        "AIDE: error rc=",
+        "AIDE: Fehler rc=",
+        "rkhunter erreur rc=",
+        "rkhunter error rc=",
+        "rkhunter Fehler rc=",
+        "clamscan erreur rc=",
+        "clamscan error rc=",
+        "clamscan Fehler rc=",
+        "debsums erreur rc=",
+        "debsums error rc=",
+        "debsums Fehler rc=",
+        "ausearch erreur rc=",
+        "ausearch error rc=",
+        "ausearch Fehler rc=",
+        "REPLACED",
+        "Vulnerable but disabled",
+        "infected but disabled",
+        "Heuristics.Limits.Exceeded",
+        "a planté",
+        "crashed",
+        "abgestürzt",
+        "se bloqueó",
+        "s'est arrêté",
+        "stopped (code",
+        "wurde angehalten",
+        "se detuvo",
+    )
+
+
+def locate_locale_folder():
+    here = Path(__file__).resolve().parent
+    other = Path(__file__).parent
+    for base in (here, other):
+        for candidate in (base.parent.parent / "locale", base.parent.parent / "share" / "locale"):
+            if candidate.is_dir():
+                return candidate
+    return None
+
+
+def read_catalog(path):
+    data = {}
+    if not path.is_file():
+        return data
+    key = ""
+    lines = []
+    for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if raw.startswith("[") and raw.endswith("]"):
+            if key:
+                data[key] = "\n".join(lines).strip()
+            key = raw[1:-1]
+            lines = []
+            continue
+        if key:
+            lines.append(raw)
+    if key:
+        data[key] = "\n".join(lines).strip()
+    return data
+
+
+def load_catalogs():
+    folder = locate_locale_folder()
+    if CATALOGS or folder is None:
+        return CATALOGS
+    for lang in LOCALES:
+        CATALOGS[(lang, "watchdog.txt")] = read_catalog(folder / lang / "watchdog.txt")
+        CATALOGS[(lang, "hardening.txt")] = read_catalog(folder / lang / "hardening.txt")
+        CATALOGS[(lang, "log.txt")] = read_catalog(folder / lang / "log.txt")
+    return CATALOGS
+
+
+def get_catalog_name(key):
+    if key.startswith("hardening."):
+        return "hardening.txt"
+    if key.startswith("log."):
+        return "log.txt"
+    return "watchdog.txt"
+
+
+def get_catalog_phrase(lang, key):
+    return load_catalogs().get((lang, get_catalog_name(key)), {}).get(key, "")
+
+
+def get_phrase_prefix(text):
+    if "{" not in text:
+        return text
+    return text.split("{", 1)[0]
+
+
+def collect_phrases(keys):
+    found = []
+    for lang in LOCALES:
+        for key in keys:
+            text = get_phrase_prefix(get_catalog_phrase(lang, key))
+            if text and text not in found:
+                found.append(text)
+    return tuple(found)
+
+
+def get_fallback_phrases(kind):
+    if kind == "quiet":
+        return list_fallback_quiet()
+    if kind == "egress":
+        return list_fallback_egress()
+    if kind == "fingerprint":
+        return (
+            "integrity: fingerprint changed",
+            "intégrité : empreinte modifiée",
+            "Integrität: Fingerabdruck geändert",
+            "integridad: huella modificada",
+        )
+    if kind == "usbguard":
+        return (
+            "USB device blocked",
+            "Appareil USB bloqué",
+            "USB-Gerät blockiert",
+            "Aparato USB bloqueado",
+        )
+    if kind == "known":
+        return list_fallback_known() + list_fallback_error()
+    return ()
+
+
+def list_loaded_phrases(keys, kind):
+    found = collect_phrases(keys)
+    if found:
+        return found
+    return get_fallback_phrases(kind)
+
+
+def list_hard_quiet():
+    return ("rkhunter OK", "debsums OK", "clamscan OK")
+
+
+def list_quiet_phrases():
+    found = list(list_loaded_phrases(list_quiet_keys(), "quiet"))
+    for text in list_hard_quiet():
+        if text not in found:
+            found.append(text)
+    return tuple(found)
+
+
+def list_alert_phrases(service):
+    if service == "egress":
+        return list_loaded_phrases(list_egress_keys(), "egress")
+    if service == "fingerprint":
+        return list_loaded_phrases(("watchdog.integrity-fingerprint-changed",), "fingerprint")
+    if service == "usbguard":
+        return list_loaded_phrases(("hardening.usbguard.title",), "usbguard")
+    if service in KNOWN:
+        return list_loaded_phrases(list_known_keys(), "known")
+    return ()
+
+
 def line_quiet(line):
     text = line.strip()
     if not text or line_crash(line):
         return not text
     if text.startswith("exit ") and text[5:].isdigit() and int(text[5:]) < 128:
         return True
-    return any(part in text for part in QUIET)
+    return has_token(text, list_quiet_phrases())
 
 
-def interesting(body):
-    for line in body.splitlines():
-        if line_crash(line):
-            return True
-        if line_quiet(line):
-            continue
-        if any(token in line for token in INTERESTING):
-            return True
-    return False
-
-
-def fingerprint_real(body):
-    for line in body.splitlines():
-        text = line.strip()
-        if not text or text.startswith("exit "):
-            continue
-        low = text.lower()
-        if "unchanged" in low or "inchang" in low or "initial" in low:
-            continue
+def check_line_alert(service, line):
+    if line_crash(line):
         return True
+    if line_quiet(line):
+        return False
+    if has_token(line, list_alert_phrases(service)):
+        return True
+    if service in KNOWN:
+        return has_token(line, FALLBACK_TOKENS)
     return False
 
 
 def body_hit(service, body):
+    for line in body.splitlines():
+        if check_line_alert(service, line):
+            return True
+    return False
+
+
+def check_alert_phrase(service, body):
+    for line in body.splitlines():
+        if line_quiet(line):
+            continue
+        if has_token(line, list_alert_phrases(service)):
+            return True
+    return False
+
+
+def check_changed_finding(service, body):
+    if service == "debsums":
+        return has_token(body, ("changed file", "missing file"))
+    if service == "aide":
+        return has_token(body, ("changed:", "added:", "removed:", "différ"))
+    return False
+
+
+def check_body_review(body):
+    keys = (
+        "watchdog.help-error-rc-detail",
+        "watchdog.rkhunter-error-rc",
+        "watchdog.clamscan-error-rc",
+        "watchdog.debsums-error-rc",
+        "watchdog.ausearch-error-rc",
+        "watchdog.the-check-crashed-signal-it-did-not-finish",
+        "watchdog.the-check-stopped-code-it-did-not-finish",
+    )
+    phrases = list_loaded_phrases(keys, "known")
+    for line in body.splitlines():
+        if line_crash(line) or has_token(line, phrases):
+            return True
+        if has_token(line, ("REPLACED", "Vulnerable but disabled", "infected but disabled")):
+            return True
+        if has_token(line, ("debsums rc=1", "debsums rc=3", "debsums rc=255", "ausearch rc=")):
+            return True
+        if check_limit_found(line) and not check_virus_found(body):
+            return True
+    return False
+
+
+def get_scan_category(service, body):
+    if check_body_review(body) and not check_changed_finding(service, body):
+        return "review"
     if service == "fingerprint":
-        return fingerprint_real(body)
-    return interesting(body)
+        return "changed"
+    if service in {"egress", "usbguard"} and check_alert_phrase(service, body):
+        return "blocked"
+    return category_of(body, service)
 
 
 def kept_sections(sections):
@@ -307,7 +767,7 @@ def action_for_row(row, action_dir, seen_refresh):
     path = "" if row["path"] == "-" else row["path"]
     status = "false" if row["explained"] == "1" else "real"
     rows = service_rows(action_dir, service)
-    if row["class_id"] == "crash":
+    if check_review_class(row["class_id"]):
         return crash_actions(rows, service)
     if status == "false" and (service not in REFRESH or service in seen_refresh):
         return []
@@ -345,8 +805,8 @@ def decide_sections(sections, action_dir):
         service = service_name(title)
         if not service or not body_hit(service, body):
             continue
-        category = "changed" if service == "fingerprint" else category_of(body, service)
-        path = first_path(body)
+        category = get_scan_category(service, body)
+        path = get_section_path(service, body)
         decisions.append(
             {
                 "service": service,
@@ -357,6 +817,17 @@ def decide_sections(sections, action_dir):
             }
         )
         actions.extend(actions_for_status(service_rows(action_dir, service), service, category, "real", path))
+        if service == "debsums" and category == "changed" and check_body_review(body):
+            decisions.append(
+                {
+                    "service": service,
+                    "status": "real",
+                    "category": "review",
+                    "path": path,
+                    "detail": body.strip()[:400],
+                }
+            )
+            actions.extend(actions_for_status(service_rows(action_dir, service), service, "review", "real", path))
     return decisions, actions
 
 
@@ -528,11 +999,14 @@ def collect_rows(chain_dir):
     return found, ran
 
 
-def open_sections(sections, engine_ran):
+def open_sections(sections, engine_ran, rows):
     chosen = []
+    seen = {row["service"] for row in rows}
     for title, body in sections:
         service = service_name(title)
-        if engine_ran and (service in KNOWN or service.startswith("crash-")):
+        if engine_ran and service.startswith("crash-"):
+            continue
+        if engine_ran and service in KNOWN and service in seen:
             continue
         chosen.append((title, body))
     return chosen
@@ -545,7 +1019,7 @@ def run_chain_decide():
     sections = kept_sections(split_report(report))
     rows, engine_ran = collect_rows(chain_dir)
     decisions, actions = items_from_rows(rows, action_dir)
-    extra_decisions, extra_actions = decide_sections(open_sections(sections, engine_ran), action_dir)
+    extra_decisions, extra_actions = decide_sections(open_sections(sections, engine_ran, rows), action_dir)
     actions = add_rebuild_propose(actions + extra_actions, action_dir)
     write_pair(chain_dir, decisions + extra_decisions, actions)
 
