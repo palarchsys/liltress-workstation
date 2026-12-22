@@ -219,7 +219,10 @@ sudo "./liltress" maintain update
 ```
 
 Updates the published clone and keeps the machine files.<br/>
-The update then rebuilds the AIDE database, the rkhunter property database, and the fingerprint.
+The update then rebuilds the AIDE database, the rkhunter property database, and the fingerprint.<br/>
+The next Auditd pass still reads events since the previous stamp.<br/>
+A finding names the file.<br/>
+The mail proposes the command that excludes that file from later alerts.
 
 <a id="vpn"></a>
 

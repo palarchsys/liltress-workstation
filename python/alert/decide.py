@@ -12,6 +12,7 @@
 # Note       : A tool error becomes a review row. Heuristics.Limits.Exceeded is not an infection.
 # Note       : A successful debsums repair is not a finding.
 # Note       : A log term is read by a regular expression, not by a bare substring.
+# Note       : An audit finding names the file from the PATH record of the same event.
 # -----------------------------------------------------------------------------
 
 
@@ -394,6 +395,67 @@ def audit_paths(line):
     return paths
 
 
+def read_audit_serial(line):
+    match = re.search(r"msg=audit\([^)]*:(\d+)\)", line)
+    if match:
+        return match.group(1)
+    return ""
+
+
+def read_audit_path_name(line):
+    if re.search(r"(?:^|\s)type=PATH(?:\s|$)", line) is None:
+        return ""
+    match = re.search(r'(?:^|\s)name="([^"]+)"|(?:^|\s)name=(/\S+)', line)
+    if not match:
+        return ""
+    name = match.group(1) or match.group(2) or ""
+    if name.startswith("/"):
+        return name
+    return ""
+
+
+def collect_audit_groups(text):
+    groups = []
+    index = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        serial = read_audit_serial(line)
+        if not serial:
+            groups.append([line])
+            continue
+        if serial not in index:
+            index[serial] = []
+            groups.append(index[serial])
+        index[serial].append(line)
+    return groups
+
+
+def list_audit_names(lines):
+    names = []
+    for line in lines:
+        name = read_audit_path_name(line)
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def audit_named_rows(lines, class_id, fallback):
+    names = list_audit_names(lines) or fallback
+    return [(name, class_id, "1", "auditd") for name in names]
+
+
+def check_audit_config(line):
+    return re.search(r"(?:^|\s)type=CONFIG_CHANGE(?:\s|$)", line) is not None
+
+
+def check_audit_rule(line):
+    if not check_audit_config(line):
+        return False
+    return re.search(r"(?:^|\s)op=add_rule(?:\s|$)", line) is not None
+
+
 def check_audit_exec(line):
     return AUDIT_EXEC.search(line) is not None
 
@@ -408,25 +470,45 @@ def check_audit_event(line):
 
 def read_changed_audit_key(line):
     for key in ("identity", "sudoers", "ssh-config", "ufw-config", "w-config"):
-        if f"key={key}" in line or f'key="{key}"' in line:
+        if re.search(rf'(?:^|\s)key="?{re.escape(key)}"?(?:\s|$)', line):
             return key
     return ""
 
 
-def audit_rows(text):
-    rows = []
-    for raw in text.splitlines():
-        line = raw.strip()
+def list_audit_exec_paths(lines):
+    found = []
+    for line in lines:
+        for path in audit_paths(line):
+            if path != "-" and path not in found:
+                found.append(path)
+    return found or ["-"]
+
+
+def read_audit_group_row(lines):
+    for line in lines:
+        if check_audit_rule(line):
+            return []
+        if check_audit_config(line):
+            return audit_named_rows(lines, "audit.rule", ["-"])
         key = read_changed_audit_key(line)
         if key:
-            rows.append(("-", "audit." + key, "1", "auditd"))
-            continue
+            return audit_named_rows(lines, "audit." + key, ["-"])
         if check_audit_exec(line):
-            for path in audit_paths(line):
-                rows.append((path, "audit.exec", "1", "auditd"))
-            continue
+            return audit_named_rows(lines, "audit.exec", list_audit_exec_paths(lines))
         if check_audit_event(line):
-            rows.append(("-", "audit.event", "1", "auditd"))
+            return audit_named_rows(lines, "audit.event", ["-"])
+    return []
+
+
+def audit_rows(text):
+    rows = []
+    seen = set()
+    for lines in collect_audit_groups(text):
+        for row in read_audit_group_row(lines):
+            if row in seen:
+                continue
+            seen.add(row)
+            rows.append(row)
     return rows
 
 

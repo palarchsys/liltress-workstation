@@ -10,6 +10,7 @@
 # Purpose    : Update the published clone and keep the machine files.
 # Note       : The workshop tree keeps its links. This script refuses to update there.
 # Note       : A successful update rebuilds the AIDE, rkhunter, and fingerprint baselines.
+# Note       : The audit stamp stays, so the next pass still reads events from before the update.
 # -----------------------------------------------------------------------------
 
 

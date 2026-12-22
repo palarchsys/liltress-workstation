@@ -219,7 +219,10 @@ sudo "./liltress" maintain update
 ```
 
 Met à jour le clone publié et conserve les fichiers de la machine.<br/>
-La mise à jour reconstruit ensuite la base AIDE, la base de propriétés rkhunter et l'empreinte.
+La mise à jour reconstruit ensuite la base AIDE, la base de propriétés rkhunter et l'empreinte.<br/>
+Le passage Auditd suivant relit encore les événements depuis le repère précédent.<br/>
+Un constat nomme le fichier.<br/>
+Le courrier propose la commande qui exclut ce fichier des alertes suivantes.
 
 <a id="vpn"></a>
 

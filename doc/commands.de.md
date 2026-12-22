@@ -219,7 +219,10 @@ sudo "./liltress" maintain update
 ```
 
 Aktualisiert den veröffentlichten Klon und behält die Dateien der Maschine.<br/>
-Die Aktualisierung baut danach die AIDE-Datenbank, die rkhunter-Eigenschaftsdatenbank und den Fingerabdruck neu auf.
+Die Aktualisierung baut danach die AIDE-Datenbank, die rkhunter-Eigenschaftsdatenbank und den Fingerabdruck neu auf.<br/>
+Der nächste Auditd-Lauf liest weiter die Ereignisse seit der vorherigen Marke.<br/>
+Ein Befund nennt die Datei.<br/>
+Die Nachricht schlägt den Befehl vor, der diese Datei von späteren Alarmen ausschließt.
 
 <a id="vpn"></a>
 

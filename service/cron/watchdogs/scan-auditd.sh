@@ -11,6 +11,7 @@
 # Note       : Events from the product cron tree are left out.
 # Note       : A signal keeps the stamp so the next pass rereads the window.
 # Note       : The stamp stays month/day/year. ausearch receives the date and the time apart.
+# Note       : A PATH record of a kept event stays, so the alert can name the file.
 # -----------------------------------------------------------------------------
 
 
@@ -44,8 +45,21 @@ check_audit_line_own() {
     return 1
 }
 
+# A rule load names the watch key. It is not a watched write.
+check_audit_line_rule() {
+    grep -Eq '(^|[[:space:]])type=CONFIG_CHANGE([[:space:]]|$)' <<<"$1" || return 1
+    grep -Eq '(^|[[:space:]])op=add_rule([[:space:]]|$)' <<<"$1" && return 0
+    return 1
+}
+
+# A later CONFIG_CHANGE, including a removed rule, stays a finding.
+check_audit_line_change() {
+    grep -Eq '(^|[[:space:]])type=CONFIG_CHANGE([[:space:]]|$)' <<<"$1" && return 0
+    return 1
+}
+
 check_audit_line_exec() {
-    [[ "$1" == *exec-tmp* ]] && return 0
+    grep -Eq '(^|[[:space:]])key="?exec-tmp"?([[:space:]]|$)' <<<"$1" && return 0
     return 1
 }
 
@@ -74,20 +88,71 @@ check_audit_line_watch() {
     local key=""
     check_audit_line_moving "${line}" && return 1
     for key in identity sudoers ssh-config ufw-config w-config; do
-        [[ "${line}" == *"key=${key}"* || "${line}" == *"key=\"${key}\""* ]] && return 0
+        grep -Eq "(^|[[:space:]])key=\"?${key}\"?([[:space:]]|$)" <<<"${line}" && return 0
     done
     return 1
 }
 
+check_audit_line_keep() {
+    local line="$1"
+    check_audit_line_own "${line}" && return 1
+    check_audit_line_rule "${line}" && return 1
+    check_audit_line_change "${line}" && return 0
+    check_audit_line_exec "${line}" && return 0
+    check_audit_line_anom "${line}" && return 0
+    check_audit_line_watch "${line}"
+}
+
+read_audit_serial() {
+    local found=""
+    found="$(grep -Eo 'msg=audit\([^)]*:[0-9]+\)' <<<"$1" || true)"
+    found="${found##*:}"
+    printf '%s\n' "${found%\)}"
+}
+
+check_audit_line_path() {
+    grep -Eq '(^|[[:space:]])type=PATH([[:space:]]|$)' <<<"$1" && return 0
+    return 1
+}
+
+collect_audit_serials() {
+    local line=""
+    local serial=""
+    : >"${serials}"
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        check_audit_line_keep "${line}" || continue
+        serial="$(read_audit_serial "${line}")"
+        if [[ -n "${serial}" ]]; then
+            printf '%s\n' "${serial}" >>"${serials}"
+        fi
+    done <"${found}"
+}
+
+check_audit_serial_kept() {
+    [[ -s "${serials}" ]] || return 1
+    grep -Fxq -- "$1" "${serials}"
+}
+
 collect_audit_hits() {
     local line=""
+    local serial=""
+    collect_audit_serials
     : >"${kept}"
     while IFS= read -r line || [[ -n "${line}" ]]; do
-        check_audit_line_own "${line}" && continue
-        if check_audit_line_exec "${line}" || check_audit_line_anom "${line}" || check_audit_line_watch "${line}"; then
+        if check_audit_line_keep "${line}"; then
+            printf '%s\n' "${line}" >>"${kept}"
+            continue
+        fi
+        serial="$(read_audit_serial "${line}")"
+        if [[ -n "${serial}" ]] && check_audit_line_path "${line}" && check_audit_serial_kept "${serial}"; then
             printf '%s\n' "${line}" >>"${kept}"
         fi
     done <"${found}"
+}
+
+check_audit_kept_exec() {
+    grep -E '(^|[[:space:]])type=(SYSCALL|EXECVE)([[:space:]]|$)' "${kept}" \
+        | grep -Eq '(^|[[:space:]])key="?exec-tmp"?([[:space:]]|$)'
 }
 
 invoke_ausearch() {
@@ -206,13 +271,13 @@ read_audit_window() {
 finish_audit_window() {
     collect_audit_hits
     record_audit_stamp
-    if grep -q 'exec-tmp' "${kept}"; then
-        head -n 40 "${kept}" >>"${LOG_FILE}"
+    if check_audit_kept_exec; then
+        cat "${kept}" >>"${LOG_FILE}"
         log_alert "$(get_text watchdog.execution-since-a-directory-temporary)"
         return 0
     fi
     if [[ -s "${kept}" ]]; then
-        head -n 80 "${kept}" >>"${LOG_FILE}"
+        cat "${kept}" >>"${LOG_FILE}"
         log_alert "$(get_text log.events-of-audit-abnormal-ausearch)"
         return 0
     fi
@@ -262,7 +327,8 @@ auditd_scan_run_02_get() {
     found="$(mktemp)"
     extra="$(mktemp)"
     kept="$(mktemp)"
-    trap 'rm -f "${found}" "${extra}" "${kept}"' EXIT
+    serials="$(mktemp)"
+    trap 'rm -f "${found}" "${extra}" "${kept}" "${serials}"' EXIT
     start="$(head -n 1 "${stamp}")"
     read_audit_window "${ausearch_bin}" "${start}"
     finish_audit_window
