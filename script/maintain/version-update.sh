@@ -215,7 +215,7 @@ run_update_install() {
     if ! CHECK_TREE=1 bash "${root}/script/configure.sh" --check; then
         return 1
     fi
-    bash "${root}/script/run.sh"
+    UPDATE_REBUILD=1 bash "${root}/script/run.sh"
 }
 
 fail_update_tree() {
@@ -234,33 +234,115 @@ finish_update_keep() {
     trap - EXIT
 }
 
+# The newest install directory keeps the rebuild detail.
+locate_update_log() {
+    local latest="" dir=""
+    [[ -d "${root}/log/install" ]] || return 0
+    for dir in "${root}/log/install/"*; do
+        [[ -d "${dir}" ]] || continue
+        latest="${dir}"
+    done
+    [[ -n "${latest}" ]] || return 0
+    INSTALL_LOG_DIR="${latest}"
+    INSTALL_LOG_FILE="${latest}/install.log"
+    export INSTALL_LOG_DIR INSTALL_LOG_FILE
+}
+
+load_update_frame() {
+    INSTALL_DIRECTORY="${root}"
+    PRODUCT_ROOT="${root}"
+    INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
+    export INSTALL_DIRECTORY PRODUCT_ROOT INSTALL_WATCHER
+    locate_update_log
+    # shellcheck disable=SC1091
+    source "${root}/core/log/log.sh"
+}
+
+# Tool detail stays in the install journal. The terminal keeps the step tree.
+write_update_journal() {
+    local output="$1"
+    [[ -n "${INSTALL_LOG_FILE:-}" && -n "${output}" ]] || return 0
+    printf '%s\n' "${output}" >>"${INSTALL_LOG_FILE}"
+}
+
+begin_update_step() {
+    local label="$1"
+    [[ "${INSTALL_WATCHER:-BASH}" == "GO" ]] && return 0
+    begin_step_tree "${label}"
+    record_bash_note success "$(get_text log.execution)"
+}
+
+finish_update_step() {
+    [[ "${INSTALL_WATCHER:-BASH}" == "GO" ]] && return 0
+    finish_step_tree
+}
+
+run_update_logged() {
+    local output="" rc=0
+    set +e
+    output="$("$@" 2>&1)"
+    rc=$?
+    set -e
+    write_update_journal "${output}"
+    if [[ "${rc}" -ne 0 ]]; then
+        [[ -n "${output}" ]] && printf '%s\n' "${output}" >&2
+        return "${rc}"
+    fi
+    return 0
+}
+
 # The server has no refresh-db.sh. REBUILD_BASE rebuilds the existing database.
 refresh_update_aide() {
     if [[ -f "${root}/service/aide/refresh-db.sh" ]]; then
-        bash "${root}/service/aide/refresh-db.sh"
-        return $?
+        begin_update_step "service/aide/refresh-db.sh"
+    else
+        begin_update_step "service/aide/init-db.sh"
     fi
-    REBUILD_BASE=1 bash "${root}/service/aide/init-db.sh" BASH "${root}"
+    log_info "${INSTALL_WATCHER}" "log.the-calculation-of-the-fingerprints-can-take-sev"
+    log_info "${INSTALL_WATCHER}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
+    if [[ -f "${root}/service/aide/refresh-db.sh" ]]; then
+        run_update_logged bash "${root}/service/aide/refresh-db.sh" || return 1
+    else
+        REBUILD_BASE=1 run_update_logged bash "${root}/service/aide/init-db.sh" BASH "${root}" || return 1
+    fi
+    log_success "${INSTALL_WATCHER}" "log.baseline-help-saved"
+    finish_update_step
 }
 
 refresh_update_rkhunter() {
+    begin_update_step "service/rkhunter/refresh-db.sh"
+    log_info "${INSTALL_WATCHER}" "log.record-of-the-baseline-rkhunter"
+    log_info "${INSTALL_WATCHER}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
     if [[ -f "${root}/service/rkhunter/refresh-db.sh" ]]; then
-        bash "${root}/service/rkhunter/refresh-db.sh"
-        return $?
+        run_update_logged bash "${root}/service/rkhunter/refresh-db.sh" || return 1
+    else
+        REBUILD_BASE=1 run_update_logged bash "${root}/service/rkhunter/init-db.sh" BASH "${root}" || return 1
     fi
-    REBUILD_BASE=1 bash "${root}/service/rkhunter/init-db.sh" BASH "${root}"
+    log_success "${INSTALL_WATCHER}" "log.baseline-rkhunter-saved"
+    finish_update_step
 }
 
 refresh_update_seal() {
-    BASE="${root}" CONFIG_BASE_DIRECTORY="${root}" \
-        bash "${root}/service/cron/watchdogs/scan-fingerprint.sh" refresh
+    begin_update_step "service/cron/watchdogs/scan-fingerprint.sh"
+    log_info "${INSTALL_WATCHER}" "watchdog.recording-of-the-fingerprint"
+    run_update_logged env BASE="${root}" CONFIG_BASE_DIRECTORY="${root}" \
+        bash "${root}/service/cron/watchdogs/scan-fingerprint.sh" refresh || return 1
+    log_success "${INSTALL_WATCHER}" "watchdog.fingerprint-stored"
+    finish_update_step
 }
 
 # The published files are already installed. The baselines follow that disk.
 refresh_update_bases() {
+    load_update_frame
+    if [[ "${INSTALL_WATCHER:-BASH}" != "GO" ]]; then
+        set_step_visible "$(get_text install.close.title)"
+    fi
     refresh_update_aide || return 1
     refresh_update_rkhunter || return 1
-    refresh_update_seal
+    refresh_update_seal || return 1
+    if [[ "${INSTALL_WATCHER:-BASH}" != "GO" ]]; then
+        show_section_close
+    fi
 }
 
 version_update_run() {

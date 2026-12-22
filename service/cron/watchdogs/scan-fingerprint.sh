@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-fingerprint.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -121,6 +121,15 @@ fingerprint_scan_run_01_run() {
     ALERT_FILE="${ALERT_DIR}/${STAMP}-integrity.txt"
     if ! declare -F log_pass >/dev/null 2>&1; then
         log_pass() { printf '%s\n' "$*"; }
+    fi
+    # The install terminal keeps the step frame. The check journal keeps the dated line.
+    if [[ -n "${INSTALL_LOG_FILE:-}" ]]; then
+        log_pass() {
+            local line=""
+            line="$(date -Iseconds) $*"
+            printf '%s\n' "${line}" >>"${LOG_FILE}"
+            printf '%s\n' "${line}" >>"${INSTALL_LOG_FILE}"
+        }
     fi
 }
 

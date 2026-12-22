@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/run.sh
-# Updated at : 2026-12-21
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,17 +12,66 @@
 # -----------------------------------------------------------------------------
 
 
+# Timestamped check lines stay in the journal. Alert lines still reach the terminal.
+pass_fingerprint_line() {
+    local line="$1"
+    [[ "${line}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T ]] && return 1
+    [[ "${line}" == *"$(get_text watchdog.recording-of-the-fingerprint)"* ]] && return 1
+    [[ "${line}" == *"$(get_text watchdog.fingerprint-stored)"* ]] && return 1
+    [[ -n "${line}" ]]
+}
+
+write_fingerprint_journal() {
+    local output="$1"
+    local line=""
+    [[ -n "${INSTALL_LOG_FILE:-}" && -n "${output}" ]] || return 0
+    printf '%s\n' "${output}" >>"${INSTALL_LOG_FILE}"
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        pass_fingerprint_line "${line}" || continue
+        printf '%s\n' "${line}" >&2
+    done <<<"${output}"
+}
+
+run_install_fingerprint_scan() {
+    local base="$1"
+    local refresh="$2"
+    local output="" rc=0
+    set +e
+    if [[ "${refresh}" == "refresh" ]]; then
+        output="$(CONFIG_BASE_DIRECTORY="${base}" \
+            bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-fingerprint.sh" refresh 2>&1)"
+    else
+        output="$(CONFIG_BASE_DIRECTORY="${base}" \
+            bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-fingerprint.sh" 2>&1)"
+    fi
+    rc=$?
+    set -e
+    write_fingerprint_journal "${output}"
+    return "${rc}"
+}
+
 # The first successful pass stores the seal. A later pass leaves an existing seal.
+# The update rebuilds the seal after this pass.
 record_install_fingerprint() {
     local base="${CONFIG_BASE_DIRECTORY:-${INSTALL_DIRECTORY}}"
+    [[ "${UPDATE_REBUILD:-0}" == "1" ]] && return 0
+    if [[ "${INSTALL_WATCHER:-BASH}" != "GO" ]]; then
+        set_step_visible "$(get_text install.close.title)"
+        begin_step_tree "service/cron/watchdogs/scan-fingerprint.sh"
+        record_bash_note success "$(get_text log.execution)"
+    fi
     if check_fingerprint_kept "${base}"; then
         log_info "${INSTALL_WATCHER}" "log.fingerprint-kept"
-        CONFIG_BASE_DIRECTORY="${base}" \
-            bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-fingerprint.sh"
-        return 0
+        run_install_fingerprint_scan "${base}" "" || return $?
+    else
+        log_info "${INSTALL_WATCHER}" "watchdog.recording-of-the-fingerprint"
+        run_install_fingerprint_scan "${base}" refresh || return $?
+        log_success "${INSTALL_WATCHER}" "watchdog.fingerprint-stored"
     fi
-    CONFIG_BASE_DIRECTORY="${base}" \
-        bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-fingerprint.sh" refresh
+    if [[ "${INSTALL_WATCHER:-BASH}" != "GO" ]]; then
+        finish_step_tree
+        show_section_close
+    fi
 }
 
 # A pending kernel or service change requests a reboot.

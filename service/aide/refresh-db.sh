@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/aide/refresh-db.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,20 @@
 # Purpose    : Rebuild the integrity database under a lock so two refreshes cannot clash.
 # -----------------------------------------------------------------------------
 
+
+# The new database replaces the previous file when aide wrote one.
+install_aide_refresh_file() {
+    if [[ -f "${aide_directory}/aide.db.new.gz" ]]; then
+        mv -f "${aide_directory}/aide.db.new.gz" "${aide_directory}/aide.db.gz"
+        ln -sfn "${aide_directory}/aide.db.gz" "${aide_directory}/aide.db"
+        return 0
+    fi
+    if [[ -f "${aide_directory}/aide.db.new" ]]; then
+        mv -f "${aide_directory}/aide.db.new" "${aide_directory}/aide.db"
+        return 0
+    fi
+    return 1
+}
 
 aide_refresh_db_run_01_load() {
     set -euo pipefail
@@ -51,7 +65,8 @@ aide_refresh_db_run_02_get() {
         printf "$(get_text log.configuration-help-absent-etc-aide-aide-conf-n)" >&2
         exit 1
     fi
-    printf '%s\n' "$(get_text log.the-calculation-of-the-fingerprints-can-take-sev)"
+    log_info "${INSTALL_WATCHER:-BASH}" "log.the-calculation-of-the-fingerprints-can-take-sev"
+    log_info "${INSTALL_WATCHER:-BASH}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
     # Two refreshes share this directory. One starts by unlinking database_out
     # while the other aide still has that path open, then the report names a file
     # that is already gone. The lock covers the removal, the init and the install.
@@ -76,21 +91,21 @@ aide_refresh_db_run_03_wait() {
     if [[ "${waited}" -eq 1 && -f "${stamp_path}" ]]; then
         stamp_value="$(tr -d '[:space:]' <"${stamp_path}")"
         if [[ "${stamp_value}" =~ ^[0-9]+$ && "${stamp_value}" -ge "${wait_start}" ]]; then
-            printf '%s\n' "$(get_text log.baseline-help-saved)"
+            log_success "${INSTALL_WATCHER:-BASH}" "log.baseline-help-saved"
             exit 0
         fi
     fi
     rm -f "${aide_directory}/aide.db.new" "${aide_directory}/aide.db.new.gz"
+    aide_log="${INSTALL_LOG_DIR:-${aide_directory}}/aide-refresh.log"
+    mkdir -p "$(dirname -- "${aide_log}")"
     set +e
-    aide --config=/etc/aide/aide.conf --init
+    aide --config=/etc/aide/aide.conf --init >"${aide_log}" 2>&1
     aide_rc=$?
     set -e
-    if [[ -f "${aide_directory}/aide.db.new.gz" ]]; then
-        mv -f "${aide_directory}/aide.db.new.gz" "${aide_directory}/aide.db.gz"
-        ln -sfn "${aide_directory}/aide.db.gz" "${aide_directory}/aide.db"
-    elif [[ -f "${aide_directory}/aide.db.new" ]]; then
-        mv -f "${aide_directory}/aide.db.new" "${aide_directory}/aide.db"
-    else
+    if ! install_aide_refresh_file; then
+        if [[ -n "${INSTALL_LOG_FILE:-}" && -f "${aide_log}" ]]; then
+            cat "${aide_log}" >>"${INSTALL_LOG_FILE}"
+        fi
         printf '%s\n' "$(get_text log.base-help-not-generated-help-db-new-not-found-de "${aide_rc}")" >&2
         exit 1
     fi
@@ -100,9 +115,12 @@ aide_refresh_db_run_03_wait() {
 aide_refresh_db_run_04_get() {
     chmod 600 "${stamp_path}" 2>/dev/null || true
     if [[ "${aide_rc}" -ne 0 ]]; then
-        printf '%s\n' "$(get_text log.help-init-a-returned-an-error-detail "${aide_rc}")"
+        log_warn "${INSTALL_WATCHER:-BASH}" "log.help-init-a-returned-an-error-detail" "${aide_log}"
     fi
-    printf '%s\n' "$(get_text log.baseline-help-saved)"
+    if [[ -n "${INSTALL_LOG_FILE:-}" && -f "${aide_log}" ]]; then
+        cat "${aide_log}" >>"${INSTALL_LOG_FILE}"
+    fi
+    log_success "${INSTALL_WATCHER:-BASH}" "log.baseline-help-saved"
 }
 
 aide_refresh_db_run() {

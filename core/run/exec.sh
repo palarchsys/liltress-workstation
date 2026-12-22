@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/exec.sh
-# Updated at : 2026-12-17
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -295,12 +295,27 @@ run_install_step_env() {
     ) || exit $?
 }
 
+# The update rebuilds these databases after the plan, on the final disk.
+skip_update_init() {
+    local kind="$1"
+    local target="$2"
+    [[ "${UPDATE_REBUILD:-0}" == "1" ]] || return 1
+    [[ "${kind}" == "path" ]] || return 1
+    case "${target}" in
+        service/aide/init-db.sh | service/rkhunter/init-db.sh) return 0 ;;
+    esac
+    return 1
+}
+
 run_plan_target() {
     local root="$1"
     local profile="$2"
     local kind="$3"
     local target="$4"
     local envspec="$5"
+    if skip_update_init "${kind}" "${target}"; then
+        return 0
+    fi
     if [[ "${kind}" == "path" ]]; then
         if [[ -n "${envspec}" ]]; then
             run_install_step_env "${root}" "${profile}" "${target}" "${envspec}"

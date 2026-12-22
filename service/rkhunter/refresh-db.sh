@@ -62,16 +62,22 @@ rkhunter_refresh_db_run_02_get() {
         printf "$(get_text log.rkhunter-is-absent-n)" >&2
         exit 1
     fi
-    printf "$(get_text log.calculation-of-the-properties-baseline-rkhunter)"
+    log_info "${INSTALL_WATCHER:-BASH}" "log.record-of-the-baseline-rkhunter"
+    log_info "${INSTALL_WATCHER:-BASH}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
+    rk_log="${INSTALL_LOG_DIR:-/var/lib/rkhunter}/rkhunter-refresh.log"
+    mkdir -p "$(dirname -- "${rk_log}")"
     set +e
-    rkhunter --propupd --nocolors
+    rkhunter --propupd --nocolors >"${rk_log}" 2>&1
     rc=$?
     set -e
+    if [[ -n "${INSTALL_LOG_FILE:-}" && -f "${rk_log}" ]]; then
+        cat "${rk_log}" >>"${INSTALL_LOG_FILE}"
+    fi
     if [[ "${rc}" -ne 0 ]]; then
         printf "$(get_text log.rkhunter-propupd-a-returned-the-code "${rc}")" >&2
         exit 1
     fi
-    printf "$(get_text log.properties-baseline-rkhunter-saved-n)"
+    log_success "${INSTALL_WATCHER:-BASH}" "log.baseline-rkhunter-saved"
     record_rkhunter_mirrors
 }
 
