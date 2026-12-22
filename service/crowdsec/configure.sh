@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/crowdsec/configure.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,8 +9,70 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Install the collections and the firewall bouncer.
 # Note       : An invalid block duration stops the script.
+# Note       : A local DNS timeout is retried before the hub refresh stops.
 # -----------------------------------------------------------------------------
 
+
+record_crowdsec_output() {
+    local output="$1"
+    if [[ -n "${INSTALL_LOG_FILE:-}" && -n "${output}" ]]; then
+        printf '%s\n' "${output}" >>"${INSTALL_LOG_FILE}"
+    fi
+}
+
+check_crowdsec_timeout() {
+    [[ "$1" == *"i/o timeout"* ]]
+}
+
+wait_crowdsec_dns() {
+    local attempt=0
+    while ((attempt < 5)); do
+        if timeout 5 getent ahostsv4 version.crowdsec.net >/dev/null 2>&1; then
+            return 0
+        fi
+        attempt=$((attempt + 1))
+        sleep 2
+    done
+    return 0
+}
+
+# cscli asks version.crowdsec.net; a local resolver timeout is retried.
+refresh_crowdsec_hub() {
+    local output="" status=0 attempt=1
+    wait_crowdsec_dns
+    while ((attempt <= 5)); do
+        status=0
+        output="$(cscli hub update 2>&1)" || status=$?
+        record_crowdsec_output "${output}"
+        if [[ "${status}" -eq 0 ]]; then
+            return 0
+        fi
+        if ((attempt == 5)) || ! check_crowdsec_timeout "${output}"; then
+            log_error "${INSTALL_WATCHER}" "configure.crowdsec.error" "${output:-exit ${status}}"
+        fi
+        log_warn "${INSTALL_WATCHER}" "configure.crowdsec-dns-retry"
+        sleep 2
+        attempt=$((attempt + 1))
+    done
+}
+
+install_crowdsec_collections() {
+    local error_key="$1" output="" status=0 attempt=1
+    while ((attempt <= 5)); do
+        status=0
+        output="$(cscli collections install --force "${collections[@]}" 2>&1)" || status=$?
+        record_crowdsec_output "${output}"
+        if [[ "${status}" -eq 0 ]]; then
+            return 0
+        fi
+        if ((attempt == 5)) || ! check_crowdsec_timeout "${output}"; then
+            log_error "${INSTALL_WATCHER}" "${error_key}" "${output:-exit ${status}}"
+        fi
+        log_warn "${INSTALL_WATCHER}" "configure.crowdsec-dns-retry"
+        sleep 2
+        attempt=$((attempt + 1))
+    done
+}
 
 crowdsec_configure_run_01_locate() {
     INSTALL_WATCHER="${1:-BASH}"
@@ -20,9 +82,9 @@ crowdsec_configure_run_01_locate() {
     source "${INSTALL_DIRECTORY}/config/global.conf"
     require_root
     log_info "${INSTALL_WATCHER}" "configure.installation-of-the-collections-crowdsec"
-    run_silent "${INSTALL_WATCHER}" "configure.crowdsec.error" cscli hub update
+    refresh_crowdsec_hub
     mapfile -t collections < <(grep -vE '^[[:space:]]*(#|$)' "$(locate_config_file service/crowdsec/collections.list)")
-    run_silent "${INSTALL_WATCHER}" "configure.crowdsec.error" cscli collections install --force "${collections[@]}"
+    install_crowdsec_collections "configure.crowdsec.error"
     log_success "${INSTALL_WATCHER}" "configure.collections-linux-sshd-postfix-and-allowlist-ins"
     log_info "${INSTALL_WATCHER}" "configure.search-of-the-collections-optional"
     while read -r name; do

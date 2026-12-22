@@ -377,6 +377,9 @@ The command failed: {1}
 [configure.crowdsec.error.3]
 duration of block invalid
 
+[configure.crowdsec-dns-retry]
+Local DNS timeout, retrying CrowdSec
+
 [configure.crowdsec.info.10]
 Waiting for the local CrowdSec API
 

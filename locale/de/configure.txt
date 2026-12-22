@@ -377,6 +377,9 @@ Der Befehl ist fehlgeschlagen: {1}
 [configure.crowdsec.error.3]
 Dauer von Sperre ungültig
 
+[configure.crowdsec-dns-retry]
+Lokale DNS-Zeitüberschreitung, CrowdSec wird erneut versucht
+
 [configure.crowdsec.info.10]
 Warten auf die lokale CrowdSec-API
 

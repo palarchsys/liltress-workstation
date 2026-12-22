@@ -377,6 +377,9 @@ El comando falló: {1}
 [configure.crowdsec.error.3]
 duración de bloqueo no válido
 
+[configure.crowdsec-dns-retry]
+Tiempo de espera DNS local, nuevo intento de CrowdSec
+
 [configure.crowdsec.info.10]
 Espera de la API local de CrowdSec
 

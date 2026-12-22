@@ -377,6 +377,9 @@ La commande a échoué : {1}
 [configure.crowdsec.error.3]
 durée de blocage invalide
 
+[configure.crowdsec-dns-retry]
+Délai DNS local, nouvel essai CrowdSec
+
 [configure.crowdsec.info.10]
 Attente de l'API locale CrowdSec
 
