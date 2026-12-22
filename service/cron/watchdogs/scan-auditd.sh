@@ -10,6 +10,7 @@
 # Purpose    : Alert on a temporary execution or an abnormal audit event.
 # Note       : Events from the product cron tree are left out.
 # Note       : A signal keeps the stamp so the next pass rereads the window.
+# Note       : The stamp stays month/day/year. ausearch receives the date and the time apart.
 # -----------------------------------------------------------------------------
 
 
@@ -99,6 +100,47 @@ invoke_ausearch() {
     "$@" >"${dest}" 2>&1
 }
 
+# The stored stamp keeps a four-digit year. The call splits date and time.
+read_audit_start() {
+    local start="$1"
+    AUDIT_DAY="${start%% *}"
+    AUDIT_CLOCK="${start#* }"
+}
+
+# A refused four-digit date is retried with the two-digit year.
+short_audit_day() {
+    local day="$1"
+    if [[ "${day}" =~ ^([0-9]{2}/[0-9]{2}/)[0-9]{2}([0-9]{2})$ ]]; then
+        printf '%s\n' "${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+        return 0
+    fi
+    printf '%s\n' "${day}"
+}
+
+check_audit_date_reject() {
+    grep -Eq 'Invalid start date|Error parsing start date|Invalid start time' "$1"
+}
+
+invoke_audit_search() {
+    local dest="$1"
+    local bin="$2"
+    local start="$3"
+    local status=0
+    local short=""
+    shift 3
+    read_audit_start "${start}"
+    invoke_ausearch "${dest}" "${bin}" "$@" -ts "${AUDIT_DAY}" "${AUDIT_CLOCK}" -i
+    status=$?
+    if [[ "${status}" -ne 0 ]] && check_audit_date_reject "${dest}"; then
+        short="$(short_audit_day "${AUDIT_DAY}")"
+        if [[ "${short}" != "${AUDIT_DAY}" ]]; then
+            invoke_ausearch "${dest}" "${bin}" "$@" -ts "${short}" "${AUDIT_CLOCK}" -i
+            status=$?
+        fi
+    fi
+    return "${status}"
+}
+
 # Code 1 with no event line is empty only when the text is a no-match notice.
 check_ausearch_blank() {
     local file="$1"
@@ -135,7 +177,7 @@ read_audit_window() {
     local start="$2"
     local status=0
     set +e
-    invoke_ausearch "${found}" "${bin}" -k exec-tmp -ts "${start}" -i
+    invoke_audit_search "${found}" "${bin}" "${start}" -k exec-tmp
     status=$?
     set -e
     if [[ "${status}" -ge 128 ]]; then
@@ -147,7 +189,7 @@ read_audit_window() {
         fail_audit_read "${status}" "${found}"
     fi
     set +e
-    invoke_ausearch "${extra}" "${bin}" -ts "${start}" -i
+    invoke_audit_search "${extra}" "${bin}" "${start}"
     status=$?
     set -e
     if [[ "${status}" -ge 128 ]]; then

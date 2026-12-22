@@ -16,6 +16,8 @@
 # Note       : A USBGuard hash in the section becomes the finding path.
 # Note       : A tool error chooses the review row. Heuristics.Limits.Exceeded is not infected.
 # Note       : A successful debsums repair stays silent when no file is still changed.
+# Note       : A chkrootkit title without a path, and a denied capture, stay silent.
+# Note       : A log term is read by a regular expression, not by a bare substring.
 # -----------------------------------------------------------------------------
 
 
@@ -74,12 +76,24 @@ def split_report(text):
     return sections
 
 
+def check_short_token(token):
+    return re.fullmatch(r"[A-Za-z0-9_]+", token) is not None
+
+
+def check_token(body, token):
+    if token == "différ":
+        return re.search(r"différ", body) is not None
+    if check_short_token(token):
+        return re.search(rf"(?<![A-Za-z0-9_]){re.escape(token)}(?![A-Za-z0-9_])", body) is not None
+    return re.search(re.escape(token), body) is not None
+
+
 def has_token(body, tokens):
-    return any(token in body for token in tokens)
+    return any(check_token(body, token) for token in tokens)
 
 
 def check_quarantine_text(text):
-    return "moved in quarantine" in text or "déplacé en quarantaine" in text
+    return re.search(r"moved in quarantine|déplacé en quarantaine", text) is not None
 
 
 def check_audit_changed(class_id):
@@ -89,7 +103,7 @@ def check_audit_changed(class_id):
 
 
 def check_limit_found(body):
-    return "Heuristics.Limits.Exceeded" in body and "FOUND" in body
+    return re.search(r"Heuristics\.Limits\.Exceeded", body) is not None and re.search(r"\bFOUND\b", body) is not None
 
 
 def check_virus_found(body):
@@ -97,7 +111,7 @@ def check_virus_found(body):
         line = raw.strip()
         if line.endswith("FOUND") and "Heuristics.Limits.Exceeded" not in line:
             return True
-        if "INFECTED" in line and "not infected" not in line.lower():
+        if re.search(r"\bINFECTED\b", line) and re.search(r"(?i)\bnot infected\b", line) is None:
             return True
     return False
 
@@ -111,9 +125,9 @@ def category_of(body, service=""):
         return "infected"
     if check_limit_found(body):
         return "review"
-    if has_token(body, ("chang", "différ")):
+    if re.search(r"(?i)(?<!un)changed|différ", body):
         return "changed"
-    if has_token(body, ("refus", "blocked", "block", "suspect")):
+    if re.search(r"(?i)\b(?:blocked|suspect)\b|refus", body):
         return "blocked"
     return "review"
 
@@ -127,7 +141,7 @@ def read_finding_category(class_id, quarantine=False):
         if quarantine:
             return "infected"
         return "review"
-    if "found" in class_id or "infect" in class_id:
+    if re.search(r"(?:^|[.])(?:found|infect)", class_id):
         return "infected"
     if class_id.startswith("aide.") or class_id.startswith("debsums."):
         return "changed"
@@ -585,10 +599,25 @@ def line_quiet(line):
     return has_token(text, list_quiet_phrases())
 
 
+# The five padded binaries, a title without a path, and a denied capture stay quiet.
+def check_chkrootkit_quiet(line):
+    text = line.strip()
+    low = text.lower()
+    if re.search(r"(?i)\bnot promisc\b|\bno packet sniffer sockets\b", low):
+        return True
+    if re.search(r"^Checking `(basename|date|dirname|echo|env)'\.\.\. +INFECTED$", text):
+        return True
+    if "/" in text:
+        return False
+    return re.search(r"WARNING:?$", text) is not None or text.startswith("WARNING:")
+
+
 def check_line_alert(service, line):
     if line_crash(line):
         return True
     if line_quiet(line):
+        return False
+    if service == "chkrootkit" and check_chkrootkit_quiet(line):
         return False
     if has_token(line, list_alert_phrases(service)):
         return True

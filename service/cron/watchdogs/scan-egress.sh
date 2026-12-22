@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-egress.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -293,13 +293,18 @@ set_egress_scan() {
     fi
 }
 
+# The stamp stays YYYY-MM-DD. ausearch receives the date and the time apart.
 collect_egress_audit() {
-    local formatted
+    local formatted="" day="" clock="" short=""
     if command -v ausearch >/dev/null 2>&1; then
         formatted="$(date -d "${start}" '+%m/%d/%Y %H:%M:%S' 2>/dev/null || true)"
         if [[ -n "${formatted}" ]]; then
-            # shellcheck disable=SC2086
-            ausearch -k "${EGRESS_KEY}" --start ${formatted} >"${audit_tmp}" 2>/dev/null || true
+            day="${formatted%% *}"
+            clock="${formatted#* }"
+            if ! ausearch -k "${EGRESS_KEY}" --start "${day}" "${clock}" >"${audit_tmp}" 2>/dev/null; then
+                short="${day:0:6}${day: -2}"
+                ausearch -k "${EGRESS_KEY}" --start "${short}" "${clock}" >"${audit_tmp}" 2>/dev/null || true
+            fi
         fi
     fi
 }

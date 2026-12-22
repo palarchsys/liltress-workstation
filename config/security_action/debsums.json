@@ -11,8 +11,7 @@
       "id": "debsums-review-01",
       "category": "review",
       "action": "review",
-      "when": "propose",
-      "command": "sudo less {log}"
+      "when": "propose"
     }
   ]
 }

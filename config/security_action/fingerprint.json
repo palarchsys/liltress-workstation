@@ -4,8 +4,7 @@
       "id": "fingerprint-changed-01",
       "category": "changed",
       "action": "review",
-      "when": "propose",
-      "command": "sudo less {log}"
+      "when": "propose"
     }
   ]
 }

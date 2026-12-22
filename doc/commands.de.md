@@ -218,7 +218,8 @@ Sendet einen Probealarm, damit Breite und Höhe der Nachricht sichtbar werden.
 sudo "./liltress" maintain update
 ```
 
-Aktualisiert den veröffentlichten Klon und behält die Dateien der Maschine.
+Aktualisiert den veröffentlichten Klon und behält die Dateien der Maschine.<br/>
+Die Aktualisierung baut danach die AIDE-Datenbank, die rkhunter-Eigenschaftsdatenbank und den Fingerabdruck neu auf.
 
 <a id="vpn"></a>
 

@@ -10,6 +10,7 @@
 # Purpose    : Keep the chkrootkit lines that still deserve a mail, or store one accepted detection.
 # Note       : A warning title with nothing under it is dropped.
 # Note       : Official quiet lines stay out, including not infected, not tested, and not found.
+# Note       : A log term is read by a regular expression, not by a bare substring.
 # -----------------------------------------------------------------------------
 
 
@@ -51,40 +52,58 @@ def pattern_hits(line, patterns):
     return any(pattern.search(line) for pattern in patterns)
 
 
+CHK_DISABLED = re.compile(r"(?i)\binfected but disabled\b|\bvulnerable but disabled\b")
+CHK_QUIET = re.compile(r"(?i)\bnot infected\b|\bnot tested\b|\bnot found\b")
+CHK_DENIED = re.compile(r"(?i)\bnot promisc\b.*\bno packet sniffer sockets\b")
+CHK_SNIFFER = re.compile(r"(?i)(?<!\bno )packet sniffer")
+CHK_TOKEN = re.compile(r"(?i)\b(?:warning|rootkit|suspect|promisc|promiscuous|preload)\b")
+
+
 def check_chkrootkit_quiet(line):
-    low = line.lower()
-    if "infected but disabled" in low or "vulnerable but disabled" in low:
+    if CHK_DISABLED.search(line):
         return False
-    if "not infected" in low or "not tested" in low or "not found" in low:
+    if CHK_QUIET.search(line):
         return True
-    return False
+    # The ifpromisc line that denies a capture is not a finding.
+    return CHK_DENIED.search(line) is not None
 
 
 def check_chkrootkit_finding(line):
     if check_chkrootkit_quiet(line):
         return False
-    low = line.lower()
-    if "infected but disabled" in low or "vulnerable but disabled" in low:
+    if CHK_DISABLED.search(line):
         return True
-    if re.search(r"\binfected\b", low):
+    if re.search(r"(?i)\binfected\b", line):
         return True
-    tokens = ("warning", "rootkit", "suspect", "promisc", "promiscuous", "preload")
-    return any(re.search(rf"\b{re.escape(token)}\b", low) for token in tokens)
+    if CHK_SNIFFER.search(line):
+        return True
+    return CHK_TOKEN.search(line) is not None
+
+
+def check_section_title(line):
+    if line in HEADERS:
+        return True
+    stripped = line.rstrip()
+    if stripped.startswith("Searching ") and stripped.endswith("WARNING"):
+        return True
+    if stripped.startswith("Checking ") and "sniffer" in stripped and stripped.endswith("WARNING"):
+        return True
+    return False
 
 
 def keep_chkrootkit_line(line, patterns):
     if not line.strip() or pattern_hits(line, patterns):
         return False
-    if line in HEADERS:
+    if check_section_title(line):
         return True
     return check_chkrootkit_finding(line)
 
 
 def section_body(kept, start):
-    # The body stops at the next title, or at a line that starts with "Checking ".
+    # The body stops at the next title, including a Searching line.
     body = []
     cursor = start + 1
-    while cursor < len(kept) and kept[cursor] not in HEADERS and not kept[cursor].startswith("Checking "):
+    while cursor < len(kept) and not check_section_title(kept[cursor]) and not kept[cursor].startswith("Checking "):
         body.append(kept[cursor])
         cursor += 1
     return body, cursor
@@ -96,7 +115,7 @@ def drop_empty_sections(kept):
     cursor = 0
     while cursor < len(kept):
         line = kept[cursor]
-        if line in HEADERS:
+        if check_section_title(line):
             body, cursor = section_body(kept, cursor)
             if body:
                 chosen.append(line)

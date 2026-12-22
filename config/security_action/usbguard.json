@@ -4,15 +4,13 @@
       "id": "usbguard-blocked-01",
       "category": "blocked",
       "action": "review",
-      "when": "propose",
-      "command": "sudo journalctl -u usbguard --since \"70 minutes ago\" --no-pager"
+      "when": "propose"
     },
     {
       "id": "usbguard-review-01",
       "category": "review",
       "action": "review",
-      "when": "propose",
-      "command": "sudo journalctl -u usbguard --since \"70 minutes ago\" --no-pager"
+      "when": "propose"
     }
   ]
 }

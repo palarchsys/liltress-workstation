@@ -218,7 +218,8 @@ Envoie un courrier d'essai afin de voir la largeur et la hauteur du message.
 sudo "./liltress" maintain update
 ```
 
-Met à jour le clone publié et conserve les fichiers de la machine.
+Met à jour le clone publié et conserve les fichiers de la machine.<br/>
+La mise à jour reconstruit ensuite la base AIDE, la base de propriétés rkhunter et l'empreinte.
 
 <a id="vpn"></a>
 

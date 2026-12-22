@@ -218,7 +218,8 @@ Sends one sample alert so the message width and height can be seen.
 sudo "./liltress" maintain update
 ```
 
-Updates the published clone and keeps the machine files.
+Updates the published clone and keeps the machine files.<br/>
+The update then rebuilds the AIDE database, the rkhunter property database, and the fingerprint.
 
 <a id="vpn"></a>
 

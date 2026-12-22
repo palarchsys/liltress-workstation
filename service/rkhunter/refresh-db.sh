@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/rkhunter/refresh-db.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
 # Purpose    : Rebuild the rootkit hunter property database.
+# Note       : The mirror digest is stored after the property baseline.
 # -----------------------------------------------------------------------------
 
+
+# The next mirror check must see the file left by this rebuild.
+record_rkhunter_mirrors() {
+    local root="" mirrors=""
+    root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+    mirrors="${root}/service/cron/watchdogs/record-mirrors.sh"
+    if [[ -x "${mirrors}" ]]; then
+        BASE="${root}" bash "${mirrors}" save
+    fi
+}
 
 rkhunter_refresh_db_run_01_load() {
     set -euo pipefail
@@ -61,6 +72,7 @@ rkhunter_refresh_db_run_02_get() {
         exit 1
     fi
     printf "$(get_text log.properties-baseline-rkhunter-saved-n)"
+    record_rkhunter_mirrors
 }
 
 rkhunter_refresh_db_run() {

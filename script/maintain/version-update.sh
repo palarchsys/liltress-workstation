@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/maintain/version-update.sh
-# Updated at : 2026-12-21
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Update the published clone and keep the machine files.
 # Note       : The workshop tree keeps its links. This script refuses to update there.
+# Note       : A successful update rebuilds the AIDE, rkhunter, and fingerprint baselines.
 # -----------------------------------------------------------------------------
 
 
@@ -232,6 +233,35 @@ finish_update_keep() {
     trap - EXIT
 }
 
+# The server has no refresh-db.sh. REBUILD_BASE rebuilds the existing database.
+refresh_update_aide() {
+    if [[ -f "${root}/service/aide/refresh-db.sh" ]]; then
+        bash "${root}/service/aide/refresh-db.sh"
+        return $?
+    fi
+    REBUILD_BASE=1 bash "${root}/service/aide/init-db.sh" BASH "${root}"
+}
+
+refresh_update_rkhunter() {
+    if [[ -f "${root}/service/rkhunter/refresh-db.sh" ]]; then
+        bash "${root}/service/rkhunter/refresh-db.sh"
+        return $?
+    fi
+    REBUILD_BASE=1 bash "${root}/service/rkhunter/init-db.sh" BASH "${root}"
+}
+
+refresh_update_seal() {
+    BASE="${root}" CONFIG_BASE_DIRECTORY="${root}" \
+        bash "${root}/service/cron/watchdogs/scan-fingerprint.sh" refresh
+}
+
+# The published files are already installed. The baselines follow that disk.
+refresh_update_bases() {
+    refresh_update_aide || return 1
+    refresh_update_rkhunter || return 1
+    refresh_update_seal
+}
+
 version_update_run() {
     root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
     require_update_workshop
@@ -242,6 +272,10 @@ version_update_run() {
     fetch_update_tree
     reset_update_keep
     if ! run_update_install; then
+        fail_update_tree
+    fi
+    if ! refresh_update_bases; then
+        printf '%s\n' "reconstruction des bases refusée" >&2
         fail_update_tree
     fi
     finish_update_keep

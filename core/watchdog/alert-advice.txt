@@ -861,7 +861,7 @@ malicious=alert.chk.worm-string.malicious
 tool=chkrootkit
 hold=0
 title=alert.chk.sniffer.title
-match=(?i)PACKET SNIFFER
+match=(?i)(?<!no )PACKET SNIFFER
 command<<
 sudo bash << 'EOF'
 for pid in {pids}; do
@@ -882,7 +882,7 @@ tool=chkrootkit
 hold=0
 kind=promisc
 title=alert.chk.promisc.title
-match=(?i)ifpromisc|promiscuous|\bPROMISC\b
+match=(?i)(?<!not )promiscuous|(?<!not )\bPROMISC\b
 command<<
 sudo bash << 'EOF'
 for iface in {ifaces}; do
@@ -898,7 +898,7 @@ malicious=alert.chk.promisc.malicious
 tool=chkrootkit
 hold=0
 title=alert.chk.wtmp.title
-match=(?i)wtmp|lastlog|\butmp\b|deletion
+match=(?i)wtmp|lastlog|\butmp\b|[0-9]+ deletion\(s\)
 command<<
 ls -l /var/log/wtmp /var/log/wtmp.1 /var/log/lastlog /var/log/btmp /run/utmp 2>/dev/null || true
 last -F | head -n 30
@@ -967,7 +967,7 @@ malicious=alert.chk.php.malicious
 tool=chkrootkit
 hold=0
 title=alert.chk.aliens.title
-match=(?i)\.build-id|\.notice\.zst|\.document|aliens|suspect files
+match=(?i)\.build-id|\.notice\.zst|\.document|aliens
 command<<
 sudo bash << 'EOF'
 for p in {paths}; do
@@ -1238,7 +1238,7 @@ malicious=alert.rk.dev.malicious
 tool=rkhunter
 hold=0
 title=alert.rk.sniffer.title
-match=(?i)packet sniffer|packet capture|libpcap|\bsniffer\b
+match=(?i)(?<!no )packet sniffer|packet capture|libpcap|(?<!no )\bsniffer\b
 command<<
 sudo bash << 'EOF'
 for p in {paths}; do
@@ -1256,7 +1256,7 @@ tool=rkhunter
 hold=0
 kind=promisc
 title=alert.chk.promisc.title
-match=(?i)promiscuous|\bPROMISC\b
+match=(?i)(?<!not )promiscuous|(?<!not )\bPROMISC\b
 command<<
 sudo bash << 'EOF'
 for iface in {ifaces}; do

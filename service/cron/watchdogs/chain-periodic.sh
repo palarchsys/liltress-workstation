@@ -54,6 +54,8 @@ copy_service_log() {
     # The stamp leads so a longer service name does not match.
     found="$(ls -1t "${base}/log/watch/"????????-??????-"${name}.log" 2>/dev/null | head -n 1 || true)"
     [[ -n "${found}" ]] || return 0
+    # A skipped check leaves the previous watch log. That older alert stays out.
+    [[ "${found}" -ot "${CHAIN_DIR}" ]] && return 0
     cp -- "${found}" "${CHAIN_DIR}/raw/${name}.log"
 }
 

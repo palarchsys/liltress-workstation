@@ -662,7 +662,7 @@
   "chkrootkit": [
     {
       "id": "chkrootkit-exclude-01",
-      "path": "^Checking `(basename|date|dirname|echo|env)'\\.\\.\\. INFECTED$",
+      "path": "^Checking `(basename|date|dirname|echo|env)'\\.\\.\\. +INFECTED$",
       "action": "exclude",
       "added": "2026-11-29"
     },

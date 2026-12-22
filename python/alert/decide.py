@@ -11,6 +11,7 @@
 # Note       : A package lookup asks dpkg. A missing package stays unexplained.
 # Note       : A tool error becomes a review row. Heuristics.Limits.Exceeded is not an infection.
 # Note       : A successful debsums repair is not a finding.
+# Note       : A log term is read by a regular expression, not by a bare substring.
 # -----------------------------------------------------------------------------
 
 
@@ -51,6 +52,16 @@ IP_TOKEN = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 PKG_LINE = re.compile(r"\(from ([A-Za-z0-9][A-Za-z0-9.+-]*(?::[A-Za-z0-9]+)?) package\)")
 DEBSUM_PATH = re.compile(r"(?:changed|missing) file (\S+)")
 INTERESTING = ("infected", "warning", "rootkit", "suspect", "promisc", "promiscuous", "preload")
+CHK_QUIET = re.compile(r"(?i)\bnot infected\b|\bnot tested\b|\bnot found\b")
+CHK_DENIED = re.compile(r"(?i)\bnot promisc\b|\bno packet sniffer sockets\b")
+CHK_DISABLED = re.compile(r"(?i)\binfected but disabled\b|\bvulnerable but disabled\b")
+CHK_SNIFFER = re.compile(r"(?i)(?<!\bno )packet sniffer")
+CHK_WARNING = re.compile(r"(?i)\b(?:warning|rootkit|suspect|promisc|promiscuous|preload)\b")
+AUDIT_EXEC = re.compile(r"key=\"?exec-tmp\"?|\btype=EXECVE\b")
+AUDIT_EVENT = re.compile(r"\btype=ANOM_|\b(?:type=)?USER_(?:LOGIN|AUTH)\b")
+BAN_FAIL2BAN = re.compile(r"(?i)(?:^|[^A-Za-z])Ban\b")
+BAN_CROWDSEC = re.compile(r"(?i)\b(?:ban|decision|scenario|alert)\b")
+DEBSUMS_REPLACED = re.compile(r"\bREPLACED\b")
 
 
 def load_lines(path):
@@ -365,7 +376,7 @@ def debsums_rows(text):
         line = raw.strip()
         named = PKG_LINE.search(line)
         found = DEBSUM_PATH.search(line)
-        if "REPLACED" in line:
+        if DEBSUMS_REPLACED.search(line):
             rows.append(debsums_replaced_row(line, named, found))
             continue
         if found:
@@ -384,15 +395,15 @@ def audit_paths(line):
 
 
 def check_audit_exec(line):
-    return "exec-tmp" in line or "EXECVE" in line
+    return AUDIT_EXEC.search(line) is not None
 
 
 def check_audit_event(line):
-    if "ANOM_" in line:
+    if re.search(r"\btype=ANOM_", line):
         return True
-    if "res=failed" not in line:
+    if re.search(r"\bres=failed\b", line) is None:
         return False
-    return "USER_LOGIN" in line or "USER_AUTH" in line
+    return AUDIT_EVENT.search(line) is not None
 
 
 def read_changed_audit_key(line):
@@ -420,9 +431,9 @@ def audit_rows(text):
 
 
 def ban_line_ok(tool, low):
-    if tool == "fail2ban" and "ban" not in low:
+    if tool == "fail2ban" and BAN_FAIL2BAN.search(low) is None:
         return False
-    if tool == "crowdsec" and not any(token in low for token in ("ban", "decision", "scenario", "alert")):
+    if tool == "crowdsec" and BAN_CROWDSEC.search(low) is None:
         return False
     return True
 
@@ -510,22 +521,32 @@ def actions_for(tool, class_id, explained):
     return []
 
 
+def check_chkrootkit_title(line):
+    stripped = line.strip()
+    if "/" in stripped:
+        return False
+    if stripped.endswith("WARNING"):
+        return True
+    return stripped.startswith("WARNING:")
+
+
 def check_chkrootkit_quiet(line):
     low = line.lower()
-    if "not infected" in low or "not tested" in low:
+    # A denied capture is not a sniffer or promiscuous finding.
+    if CHK_DENIED.search(low):
         return True
-    if "not found" not in low:
+    if check_chkrootkit_title(line):
+        return True
+    if CHK_QUIET.search(low) is None:
         return False
     # A warning that also says not found is still a finding.
-    return not any(
-        re.search(rf"\b{re.escape(token)}\b", low)
-        for token in ("warning", "rootkit", "suspect", "promisc", "promiscuous", "preload")
-    )
+    if re.search(r"(?i)\bnot found\b", low) and CHK_WARNING.search(low):
+        return False
+    return True
 
 
 def check_chkrootkit_disabled(line):
-    low = line.lower()
-    return "infected but disabled" in low or "vulnerable but disabled" in low
+    return CHK_DISABLED.search(line) is not None
 
 
 def line_interesting(line):
@@ -534,6 +555,9 @@ def line_interesting(line):
     if check_chkrootkit_disabled(line):
         return True
     low = line.lower()
+    # A capture line names the sniffer even when no other token is present.
+    if CHK_SNIFFER.search(low):
+        return True
     # The tool name chkrootkit contains the token rootkit. A whole word avoids that hit.
     return any(re.search(rf"\b{re.escape(token)}\b", low) for token in INTERESTING)
 
@@ -568,7 +592,7 @@ def list_error_marks():
 
 
 def check_error_mark(text):
-    return any(mark in text for mark in list_error_marks())
+    return any(re.search(re.escape(mark), text) for mark in list_error_marks())
 
 
 def check_debsums_error(text):
@@ -576,7 +600,7 @@ def check_debsums_error(text):
         line = raw.strip()
         if line in {"debsums rc=1", "debsums rc=3", "debsums rc=255"}:
             return True
-        if "REPLACED" in line:
+        if DEBSUMS_REPLACED.search(line):
             return True
     return False
 

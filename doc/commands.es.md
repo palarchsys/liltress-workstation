@@ -218,7 +218,8 @@ Envía un correo de prueba para ver la anchura y la altura del mensaje.
 sudo "./liltress" maintain update
 ```
 
-Actualiza el clon publicado y conserva los archivos de la máquina.
+Actualiza el clon publicado y conserva los archivos de la máquina.<br/>
+La actualización reconstruye después la base AIDE, la base de propiedades de rkhunter y la huella.
 
 <a id="vpn"></a>
 

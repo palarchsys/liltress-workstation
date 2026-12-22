@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/inbox.py
-# Updated at : 2026-12-17
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : List, show, pack, and remove stored chain and on-access alerts.
 # Note       : A chain alert is a dated directory that already holds mail.html.
 # Note       : An on-access alert is a dated directory under log/access.
+# Note       : The shown alert leaves the journal in the archive.
 # -----------------------------------------------------------------------------
 
 
@@ -176,7 +177,6 @@ def access_fields(folder, ident):
         "ALERTS": read_text(folder / "raw" / "clamav-access.log"),
         "DONE": "",
         "PROPOSED": "",
-        "REPORT": read_text(folder / "report.log"),
     }
 
 
@@ -186,7 +186,8 @@ def show_mail(base, ident, template):
         fail("absent")
     mail = folder / "mail.html"
     if mail.is_file() and not mail.is_symlink():
-        sys.stdout.write(mail.read_text(encoding="utf-8", errors="replace"))
+        text = mail.read_text(encoding="utf-8", errors="replace")
+        sys.stdout.write(drop_block(text, "REPORT"))
         return
     if not template or not Path(template).is_file():
         fail("template")

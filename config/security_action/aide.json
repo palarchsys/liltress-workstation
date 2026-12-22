@@ -5,7 +5,7 @@
       "category": "drift",
       "action": "refresh-db",
       "when": "immediate",
-      "command": "sudo ./liltress maintain aide"
+      "command": "sudo liltress maintain aide"
     },
     {
       "id": "aide-changed-01",
@@ -18,8 +18,7 @@
       "id": "aide-review-01",
       "category": "review",
       "action": "review",
-      "when": "propose",
-      "command": "sudo less {log}"
+      "when": "propose"
     }
   ]
 }

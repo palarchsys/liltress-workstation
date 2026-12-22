@@ -68,8 +68,9 @@ rkhunter_scan_run_01_get() {
 }
 
 # A warning line is a finding. Code 1 alone is not.
+# The banner Rootkit Hunter is the tool name, not a finding.
 check_rkhunter_finding() {
-    grep -Eq 'Warning|INFECTED|Rootkit|moved in quarantine|déplacé en quarantaine' "${LOG_FILE}"
+    grep -Eq '(^|[[:space:]])Warning:|(^|[^[:alnum:]])INFECTED([^[:alnum:]]|$)|Rootkit( Hunter)?$|Rootkit [^H]|moved in quarantine|déplacé en quarantaine' "${LOG_FILE}"
 }
 
 check_rkhunter_error() {

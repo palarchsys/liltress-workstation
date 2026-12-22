@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-finish.sh
-# Updated at : 2026-12-17
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : Mail one chain report when an action was done or proposed.
 # Note       : A missing address or a missing mail program leaves the HTML on disk.
 # Note       : The address is loaded here because this file runs in a new shell.
+# Note       : The journal stays in chain.zip. The mail lists alerts and actions.
 # -----------------------------------------------------------------------------
 
 
@@ -78,7 +79,6 @@ fields = {
     "ALERTS": read_field("mail-alerts.txt"),
     "DONE": read_field("mail-done.txt"),
     "PROPOSED": read_field("mail-proposed.txt"),
-    "REPORT": read_field("report.log"),
 }
 for key, value in fields.items():
     text = value.strip()
