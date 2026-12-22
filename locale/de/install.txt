@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/install.txt
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -344,6 +344,9 @@ Der Befehl ist fehlgeschlagen: {1}
 [install.crowdsec.error]
 Der Befehl ist fehlgeschlagen: {1}
 
+[install.crowdsec.kept]
+Das bereits vorhandene CrowdSec-Depot bleibt erhalten.
+
 [install.crowdsec.error.3]
 CrowdSec {1} kommt des Depot Ubuntu, kein packagecloud.
 
@@ -415,6 +418,9 @@ Der Befehl ist fehlgeschlagen: {1}
 
 [install.docker.error]
 Der Befehl ist fehlgeschlagen: {1}
+
+[install.docker.kept]
+Das bereits vorhandene Docker-Depot bleibt erhalten.
 
 [install.acct-installed]
 acct installiert
@@ -1340,6 +1346,9 @@ Tailscale-Suite {1}
 
 [install.tailscale.missing]
 Das Tailscale-Paket fehlt.
+
+[install.tailscale.kept]
+Das bereits vorhandene Tailscale-Depot bleibt erhalten.
 
 [install.tailscale.ready]
 Tailscale-Dienst aktiviert.

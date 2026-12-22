@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/host/repository.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -45,7 +45,8 @@ install_repository_key() {
     body="$(mktemp)"
     key_tmp="$(mktemp)"
     err_file="$(mktemp)"
-    if ! curl -fsSL -o "${body}" -- "${url}" 2>"${err_file}"; then
+    if ! curl -fsSL --max-time 20 --retry 4 --retry-delay 2 --retry-all-errors \
+        -o "${body}" -- "${url}" 2>"${err_file}"; then
         fail_repository_download "${dest}" "${body}" "${key_tmp}" "${err_file}"
     fi
     if ! gpg --batch --yes --dearmor -o "${key_tmp}" -- "${body}" 2>"${err_file}"; then

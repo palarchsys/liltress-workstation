@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/en/install.txt
-# Updated at : 2026-12-10
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -344,6 +344,9 @@ The command failed: {1}
 [install.crowdsec.error]
 The command failed: {1}
 
+[install.crowdsec.kept]
+The CrowdSec repository already present is kept.
+
 [install.crowdsec.error.3]
 CrowdSec {1} comes of the repository Ubuntu, no packagecloud.
 
@@ -415,6 +418,9 @@ The command failed: {1}
 
 [install.docker.error]
 The command failed: {1}
+
+[install.docker.kept]
+The Docker repository already present is kept.
 
 [install.acct-installed]
 acct installed
@@ -1340,6 +1346,9 @@ Tailscale suite {1}
 
 [install.tailscale.missing]
 Tailscale package is absent.
+
+[install.tailscale.kept]
+The Tailscale repository already present is kept.
 
 [install.tailscale.ready]
 Tailscale service enabled.
