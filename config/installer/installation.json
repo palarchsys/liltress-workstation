@@ -332,11 +332,6 @@
       "id": "install.package.title",
       "steps": [
         {
-          "id": "install.sysctl",
-          "service": "sysctl",
-          "action": "sysctl"
-        },
-        {
           "id": "install.apt-upgrade",
           "service": "apt",
           "action": "apt-upgrade"

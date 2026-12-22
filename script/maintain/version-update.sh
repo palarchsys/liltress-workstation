@@ -275,6 +275,7 @@ begin_update_step() {
 finish_update_step() {
     [[ "${INSTALL_WATCHER:-BASH}" == "GO" ]] && return 0
     finish_step_tree
+    record_section_step
 }
 
 run_update_logged() {
@@ -354,6 +355,9 @@ version_update_run() {
     write_update_keep
     fetch_update_tree
     reset_update_keep
+    # The checked-out script owns the install frame and the rebuild.
+    # shellcheck disable=SC1091
+    source "${root}/script/maintain/version-update.sh"
     if ! run_update_install; then
         fail_update_tree
     fi

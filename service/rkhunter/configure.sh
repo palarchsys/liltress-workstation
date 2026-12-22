@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/rkhunter/configure.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -32,5 +32,3 @@ log_success "${INSTALL_WATCHER}" "configure.rkhunter-conf-local-installed"
 if grep -qE '^[[:space:]]*WEB_CMD=' /etc/rkhunter.conf; then
     sed -i 's|^[[:space:]]*WEB_CMD=.*|WEB_CMD=""|' /etc/rkhunter.conf
 fi
-
-log_info "${INSTALL_WATCHER}" "configure.base-rkhunter-propupd-after-the-purge-of-the-pac"

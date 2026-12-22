@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/aide/configure.sh
-# Updated at : 2026-12-09
+# Updated at : 2026-12-22
 # Creator    : palarchsys
 # =============================================================================
 
@@ -42,4 +42,3 @@ python3 "$(locate_python_directory)/scan/aide-home.py" workstation /etc/aide/aid
 add_aide_roots
 python3 "$(locate_python_directory)/scan/targets.py" splice /etc/aide/aide.conf "${CONFIG_BASE_DIRECTORY}/config/service/aide/aide.rules" "${CONFIG_BASE_DIRECTORY}"
 log_success "${INSTALL_WATCHER}" "configure.help-conf-installed"
-log_info "${INSTALL_WATCHER}" "configure.base-help-after-the-purge-of-the-packages-and-rk"
