@@ -154,7 +154,7 @@ fingerprint_scan_run_02_refresh() {
         mkdir -p -- "${run_directory}"
     fi
     current="$(mktemp -p "${run_directory}")"
-    trap 'rm -f "${current}"' EXIT
+    trap 'rm -f "${current}"; finish_command_frame' EXIT
     stamp="$(get_fingerprint_stamp)"
     collect_fingerprint_lines "${list}" >"${current}"
     if [[ ! -s "${stamp}" ]]; then

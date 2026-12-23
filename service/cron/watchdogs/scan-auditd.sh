@@ -391,7 +391,7 @@ auditd_scan_run_02_get() {
     extra="$(mktemp)"
     kept="$(mktemp)"
     audit_temps_held=1
-    trap 'remove_audit_temps' EXIT
+    trap 'remove_audit_temps; finish_command_frame' EXIT
     start="$(head -n 1 "${stamp}")"
     read_audit_window "${ausearch_bin}" "${start}"
     finish_audit_window

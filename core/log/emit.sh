@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/emit.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -59,7 +59,11 @@ show_log_failure() {
     STEP_TREE=0
     STEP_PENDING=""
     show_section_close
-    show_title_box "$(get_text log.installation-could-not-finish)"
+    if [[ "${COMMAND_FRAME:-0}" == "1" ]]; then
+        show_title_box "$(get_text log.command-could-not-finish)"
+    else
+        show_title_box "$(get_text log.installation-could-not-finish)"
+    fi
     printf '\n' >&2
     if [[ -n "${INSTALL_LOG_DIR:-}" ]]; then
         record_bash_note info "$(get_text log.journals "${INSTALL_LOG_DIR}")"

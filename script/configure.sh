@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/configure.sh
-# Updated at : 2026-12-17
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -116,6 +116,12 @@ workstation_configure_run_01_check() {
     set -euo pipefail
     INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
     export INSTALL_WATCHER
+    if [[ "${1:-}" == "--check" && "${CHECK_TREE:-}" != "1" ]]; then
+        LILTRESS_FRAME=1
+        LILTRESS_COMMAND="check"
+        LILTRESS_LABEL="script/configure.sh"
+        export LILTRESS_FRAME LILTRESS_COMMAND LILTRESS_LABEL
+    fi
 
     DIR_SCRIPT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
     # shellcheck disable=SC1091

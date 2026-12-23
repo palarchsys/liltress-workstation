@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/display.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -18,4 +18,6 @@ source "${display_directory}/color.sh"
 source "${display_directory}/step.sh"
 # shellcheck disable=SC1091
 source "${display_directory}/emit.sh"
+# shellcheck disable=SC1091
+source "${display_directory}/frame.sh"
 unset display_directory

@@ -1552,3 +1552,12 @@ scan-skip.sh vorhanden, aber nicht ausführbar
 
 [log.scan-skip-list-absent]
 scan-skip.paths fehlt
+
+[log.command-could-not-finish]
+Der Befehl konnte nicht abgeschlossen werden
+
+[log.lynis-report-written]
+Lynis-Bericht geschrieben: {1}
+
+[log.help-shown]
+Hilfe angezeigt

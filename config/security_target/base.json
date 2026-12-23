@@ -101,6 +101,18 @@
       "path": "/usr/local",
       "action": "include",
       "added": "2026-12-10"
+    },
+    {
+      "id": "clamav-exclude-16",
+      "path": "/run/log",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "clamav-exclude-17",
+      "path": "/run/systemd/journal",
+      "action": "exclude",
+      "added": "2026-12-23"
     }
   ],
   "clamonacc": [
@@ -217,6 +229,18 @@
       "path": "/opt",
       "action": "include",
       "added": "2026-12-10"
+    },
+    {
+      "id": "clamonacc-exclude-26",
+      "path": "/run/log",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "clamonacc-exclude-27",
+      "path": "/run/systemd/journal",
+      "action": "exclude",
+      "added": "2026-12-23"
     }
   ],
   "aide": [
@@ -471,6 +495,18 @@
       "path": "/usr/local",
       "action": "include",
       "added": "2026-12-10"
+    },
+    {
+      "id": "aide-exclude-42",
+      "path": "/run/log/",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "aide-exclude-43",
+      "path": "/run/systemd/journal/",
+      "action": "exclude",
+      "added": "2026-12-23"
     }
   ],
   "auditd": [
@@ -587,6 +623,24 @@
       "path": "/etc/systemd/system/timers.target.wants",
       "action": "exclude",
       "added": "2026-12-18"
+    },
+    {
+      "id": "auditd-exclude-05",
+      "path": "/var/log",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "auditd-exclude-06",
+      "path": "/run/log",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "auditd-exclude-07",
+      "path": "/run/systemd/journal",
+      "action": "exclude",
+      "added": "2026-12-23"
     }
   ],
   "fingerprint": [
@@ -785,6 +839,56 @@
       "path": "^__HF_BASE__/cron(/|$)",
       "action": "exclude",
       "added": "2026-12-18"
+    },
+    {
+      "id": "chkrootkit-exclude-20",
+      "path": "^/run/log(/|$)",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "chkrootkit-exclude-21",
+      "path": "^/run/systemd/journal(/|$)",
+      "action": "exclude",
+      "added": "2026-12-23"
+    }
+  ],
+  "debsums": [
+    {
+      "id": "debsums-exclude-01",
+      "path": "/var/log/",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "debsums-exclude-02",
+      "path": "/run/log/",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "debsums-exclude-03",
+      "path": "/run/systemd/journal/",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "debsums-exclude-04",
+      "path": "__HF_BASE__/log/",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "debsums-exclude-05",
+      "path": "__HF_BASE__/cron/security_logs/",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "debsums-exclude-06",
+      "path": "__HF_BASE__/cron/cron_logs/",
+      "action": "exclude",
+      "added": "2026-12-23"
     }
   ],
   "alert": [
@@ -859,6 +963,18 @@
       "path": "/etc/systemd/system/timers.target.wants/",
       "action": "exclude",
       "added": "2026-12-18"
+    },
+    {
+      "id": "alert-exclude-13",
+      "path": "/run/log/",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "alert-exclude-14",
+      "path": "/run/systemd/journal/",
+      "action": "exclude",
+      "added": "2026-12-23"
     }
   ]
 }

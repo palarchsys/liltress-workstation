@@ -315,7 +315,7 @@ run_clamav_walk() {
     list="$(init_run_file)"
     # list is local and is gone when EXIT runs.
     # shellcheck disable=SC2064
-    trap "rm -f -- $(printf '%q' "${list}")" EXIT
+    trap "rm -f -- $(printf '%q' "${list}"); finish_command_frame" EXIT
     write_walk_list "${list}" "${max_size}"
     set +e
     trap '' PIPE

@@ -1,0 +1,6 @@
+/var/log/
+/run/log/
+/run/systemd/journal/
+__HF_BASE__/log/
+__HF_BASE__/cron/security_logs/
+__HF_BASE__/cron/cron_logs/

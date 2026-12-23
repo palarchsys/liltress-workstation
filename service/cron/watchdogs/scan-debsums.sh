@@ -69,7 +69,7 @@ apply_debsums_filter() {
     if [[ "${HOST_MODE}" == "server" ]]; then
         python3 "$(locate_python_directory)/scan/debsums-filter.py" server "${log}" "${BASE}"
     else
-        python3 "$(locate_python_directory)/scan/debsums-filter.py" workstation "${log}" "${IGNORE}" "${IGNORE}" "${BASE}"
+        python3 "$(locate_python_directory)/scan/debsums-filter.py" workstation "${log}" "${IGNORE}" "${IGNORE_OLD}" "${BASE}"
     fi
 }
 
@@ -174,7 +174,8 @@ set -euo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 LOG_FILE="${LOG_DIR}/${STAMP}-debsums.log"
 ALERT_FILE="${ALERT_DIR}/${STAMP}-debsums.txt"
-IGNORE="${BASE}/config/service/debsums/extra.list"
+IGNORE="${BASE}/config/service/debsums/debsums-extra.list"
+IGNORE_OLD="${BASE}/config/service/debsums/extra.list"
 if ! command -v debsums >/dev/null; then
     log_pass "$(get_text watchdog.debsums-absent-skip)"
     exit 0

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/config/config-validators.sh
-# Updated at : 2026-12-15
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -106,7 +106,15 @@ emit_config() {
         return 1
     fi
     for e in "${CONFIG_ERRORS[@]}"; do
-        printf '%s\n' "$(get_text configure.error "${e}")" >&2
+        if [[ "${COMMAND_FRAME:-0}" == "1" ]]; then
+            render_step_branch
+            if [[ -n "${STEP_PENDING:-}" ]]; then
+                show_command_line "├── ${STEP_PENDING}"
+            fi
+            STEP_PENDING="$(render_step_note fault "$(get_text configure.error "${e}")")"
+        else
+            printf '%s\n' "$(get_text configure.error "${e}")" >&2
+        fi
     done
     return 1
 }

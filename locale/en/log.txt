@@ -1552,3 +1552,12 @@ scan-skip.sh present but not executable
 
 [log.scan-skip-list-absent]
 scan-skip.paths missing
+
+[log.command-could-not-finish]
+The command could not finish
+
+[log.lynis-report-written]
+Lynis report written: {1}
+
+[log.help-shown]
+Help shown

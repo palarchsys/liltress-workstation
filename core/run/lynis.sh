@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/lynis.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -14,7 +14,7 @@
 lynis_run_01_get() {
     set -euo pipefail
     # shellcheck disable=SC1091
-    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/log.sh"
+    source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../log/log.sh"
     root="${1:-}"
     auditor="${2:-}"
     if [[ -z "${root}" || ! -d "${root}" ]]; then
@@ -29,15 +29,15 @@ lynis_run_01_get() {
         read_language_file "${root}/config/global.conf"
     fi
     if [[ "${EUID}" -ne 0 ]]; then
-        printf "$(get_text log.lynis-audit-system-requires-root-sudo-n)" >&2
-        exit 1
+        log_error "${INSTALL_WATCHER:-BASH}" "log.lynis-audit-system-requires-root-sudo-n"
     fi
     name="$(log_run_stamp)"
     out="${root}/log/lynis/${name}"
     mkdir -p "${out}"
+    log_info "${INSTALL_WATCHER:-BASH}" "log.lynis-launch"
     lynis audit system --quick --no-colors --auditor "${auditor}" \
         --logfile "${out}/lynis.log" \
-        --report-file "${out}/lynis-report.dat" | tee "${out}/lynis-audit.txt"
+        --report-file "${out}/lynis-report.dat" >"${out}/lynis-audit.txt"
 }
 
 lynis_run_02_report() {
@@ -58,7 +58,7 @@ lynis_run_02_report() {
         echo "$(get_text log.suggestions)"
         grep -E "^suggestion\[\]=" "${report}" || true
     } >"${out}/summary.txt"
-    printf 'Rapport : %s\n' "$(show_path "${out}")"
+    log_success "${INSTALL_WATCHER:-BASH}" "log.lynis-report-written" "$(show_path "${out}")"
 }
 
 lynis_run() {

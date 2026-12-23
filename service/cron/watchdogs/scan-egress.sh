@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-egress.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -279,7 +279,7 @@ set_egress_scan() {
     suspects="$(mktemp -p /run/liltress-workstation)"
     blocked_lines="$(mktemp -p /run/liltress-workstation)"
     ufw_file="$(mktemp -p /run/liltress-workstation)"
-    trap 'rm -f "${raw}" "${found}" "${audit_tmp}" "${kept}" "${suspects}" "${blocked_lines}" "${ufw_file}"' EXIT
+    trap 'rm -f "${raw}" "${found}" "${audit_tmp}" "${kept}" "${suspects}" "${blocked_lines}" "${ufw_file}"; finish_command_frame' EXIT
     start="$(head -n 1 "${stamp}")"
     journalctl -k --since "${start}" --no-pager >"${raw}" 2>/dev/null || true
     grep -F -- "${EGRESS_KEY}" "${raw}" >"${found}" || true

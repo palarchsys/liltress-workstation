@@ -12,6 +12,7 @@
 # Note       : A second scan waits on the common rkhunter lock.
 # Note       : USBGuard IPC paths alone stay silent. The audit marker still alerts.
 # Note       : The kept journal drops USBGuard IPC paths before the alert decision.
+# Note       : A journal line whose paths all sit in a log zone is dropped.
 # -----------------------------------------------------------------------------
 
 
@@ -175,10 +176,37 @@ check_rkhunter_dev_kept() {
     return 1
 }
 
+# A log zone is a journal directory, not the rkhunter socket /dev/log.
+check_rkhunter_log_path() {
+    local path="$1"
+    local base="${BASE:-}"
+    case "${path}" in
+        /var/log | /var/log/* | /run/log | /run/log/* | /run/systemd/journal | /run/systemd/journal/*) return 0 ;;
+    esac
+    [[ -n "${base}" ]] || return 1
+    case "${path}" in
+        "${base}/log" | "${base}/log"/* | "${base}/cron/security_logs" | "${base}/cron/security_logs"/* | "${base}/cron/cron_logs" | "${base}/cron/cron_logs"/*) return 0 ;;
+    esac
+    return 1
+}
+
+# The line leaves only when it names paths and every path is a log zone.
+check_rkhunter_log_line() {
+    local line="$1"
+    local path=""
+    local seen=0
+    while IFS= read -r path; do
+        [[ -z "${path}" ]] && continue
+        seen=1
+        check_rkhunter_log_path "${path}" || return 1
+    done < <(printf '%s\n' "${line}" | grep -oE '/[^[:space:]]+' || true)
+    [[ "${seen}" -eq 1 ]]
+}
+
 write_rkhunter_clean_line() {
     local line="$1"
     local dest="$2"
-    if check_rkhunter_ipc_line "${line}"; then
+    if check_rkhunter_ipc_line "${line}" || check_rkhunter_log_line "${line}"; then
         RKHUNTER_IPC_STRIPPED=1
         return 0
     fi

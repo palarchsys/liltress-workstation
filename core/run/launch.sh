@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/launch.sh
-# Updated at : 2026-12-21
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -56,6 +56,15 @@ load_launch_text() {
 run_launch_unknown() {
     local root="$1"
     local name="$2"
+    if declare -F begin_command_frame >/dev/null 2>&1; then
+        begin_command_frame "help" "liltress"
+    fi
+    if [[ "${COMMAND_FRAME:-0}" == "1" ]]; then
+        record_bash_note fault "$(get_text launch.unknown-command "${name}")"
+        show_command_line "$(get_text launch.usage-liltress-help "${root}")"
+        finish_command_frame
+        exit 2
+    fi
     printf '%s\n' "$(get_text launch.unknown-command "${name}")" >&2
     printf '%s\n' "$(get_text launch.usage-liltress-help "${root}")" >&2
     exit 2
@@ -82,6 +91,28 @@ run_launch_product() {
     fi
 }
 
+# These tools print their own lines. The frame stays around that output.
+run_launch_install_tool() {
+    local sub="$1"
+    local repo="$2"
+    shift 2
+    case "${sub}" in
+        apt-update)
+            begin_command_frame "install" "apt-get"
+            apt-get update
+            ;;
+        apt-packages)
+            begin_command_frame "install" "apt-get"
+            apt-get install -y ca-certificates curl git swaks tar
+            ;;
+        clone)
+            begin_command_frame "install" "git"
+            git clone "${repo}" "$@"
+            ;;
+    esac
+    exit "$?"
+}
+
 run_launch_install() {
     local root="$1"
     shift
@@ -102,18 +133,12 @@ run_launch_install() {
             ;;
     esac
     case "${sub}" in
-        apt-update)
-            exec apt-get update
-            ;;
-        apt-packages)
-            exec apt-get install -y ca-certificates curl git swaks tar
+        apt-update | apt-packages | clone)
+            run_launch_install_tool "${sub}" "${repo}" "$@"
             ;;
         remote)
             curl -fsSL "${url}" | bash
             exit "$?"
-            ;;
-        clone)
-            exec git clone "${repo}" "$@"
             ;;
         *)
             run_launch_unknown "${root}" "install ${sub}"
@@ -289,10 +314,26 @@ require_launch_root() {
     esac
 }
 
+# The frame keeps every help line, including a long one.
+show_launch_help_frame() {
+    local usage="$1"
+    local extra="$2"
+    local line=""
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        show_command_line "├── ${line}"
+    done <<<"${usage}"
+    [[ -n "${extra}" ]] || return 0
+    show_command_line "├──"
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        show_command_line "├── ${line}"
+    done <<<"${extra}"
+}
+
 # extra stays visible to the caller.
 show_launch_help() {
     local root="$1"
-    printf '%s\n' "$(get_text launch.usage "${root}")"
+    local usage=""
+    usage="$(get_text launch.usage "${root}")"
     extra=""
     if [[ -f "${root}/script/verify/workstation.sh" ]]; then
         extra="$(get_text launch.usage.extra.workstation)"
@@ -305,6 +346,16 @@ show_launch_help() {
             extra=""
         fi
     fi
+    if declare -F begin_command_frame >/dev/null 2>&1; then
+        begin_command_frame "help" "liltress"
+    fi
+    if [[ "${COMMAND_FRAME:-0}" == "1" ]]; then
+        render_step_branch
+        show_launch_help_frame "${usage}" "${extra}"
+        record_bash_note success "$(get_text log.help-shown)"
+        return 0
+    fi
+    printf '%s\n' "${usage}"
     if [[ -n "${extra}" ]]; then
         printf '\n%s\n' "${extra}"
     fi
@@ -347,19 +398,56 @@ take_quiet_argument() {
     export LILTRESS_QUIET=1
 }
 
-run_launch() {
+# Listings read by the panel keep their raw lines.
+check_launch_protocol() {
+    local cmd="$1"
+    local sub="${2:-}"
+    local arg="${3:-}"
+    [[ "${LILTRESS_QUIET:-}" == "1" ]] && return 0
+    case "${cmd} ${sub} ${arg}" in
+        "maintain target list" | "maintain alert "*) return 0 ;;
+        "vpn list "*) return 0 ;;
+    esac
+    [[ "${cmd}" == "vpn" && "${sub}" == "list" ]] && return 0
+    [[ "${cmd}" == "maintain" && "${sub}" == "alert" ]] && return 0
+    return 1
+}
+
+# configure, run, and update already draw the installer frame.
+set_launch_frame() {
     local root="$1"
-    shift
-    take_quiet_argument "${1:-}" && shift
-    local cmd="${1:-help}"
-    local launch_known=0
-    shift || true
-    require_launch_root "${root}" "${cmd}" "$@"
-    load_launch_text "${root}" "${cmd}" "${1:-}"
-    run_launch_script "${root}" "${cmd}" "$@"
-    if [[ "${launch_known}" -eq 1 ]]; then
+    local cmd="$2"
+    local sub="${3:-}"
+    local arg="${4:-}"
+    LILTRESS_FRAME=0
+    LILTRESS_COMMAND="${cmd}"
+    LILTRESS_LABEL="${cmd}"
+    if check_launch_protocol "${cmd}" "${sub}" "${arg}"; then
+        export LILTRESS_FRAME LILTRESS_COMMAND LILTRESS_LABEL
         return 0
     fi
+    case "${cmd}" in
+        configure | run) ;;
+        maintain)
+            [[ "${sub}" == "update" ]] || LILTRESS_FRAME=1
+            ;;
+        install)
+            [[ "${sub}" == "remote" ]] || LILTRESS_FRAME=1
+            ;;
+        *)
+            LILTRESS_FRAME=1
+            ;;
+    esac
+    export LILTRESS_FRAME LILTRESS_COMMAND LILTRESS_LABEL
+    PRODUCT_ROOT="${root}"
+    export PRODUCT_ROOT
+}
+
+# The first verbs already left through run_launch_script.
+run_launch_rest() {
+    local root="$1"
+    local cmd="$2"
+    shift 2
     case "${cmd}" in
         vpn)
             if [[ -f "${root}/service/vpn/cli.sh" ]]; then
@@ -386,4 +474,21 @@ run_launch() {
             run_launch_unknown "${root}" "${cmd}"
             ;;
     esac
+}
+
+run_launch() {
+    local root="$1"
+    shift
+    take_quiet_argument "${1:-}" && shift
+    local cmd="${1:-help}"
+    local launch_known=0
+    shift || true
+    require_launch_root "${root}" "${cmd}" "$@"
+    set_launch_frame "${root}" "${cmd}" "${1:-}" "${2:-}"
+    load_launch_text "${root}" "${cmd}" "${1:-}"
+    run_launch_script "${root}" "${cmd}" "$@"
+    if [[ "${launch_known}" -eq 1 ]]; then
+        return 0
+    fi
+    run_launch_rest "${root}" "${cmd}" "$@"
 }

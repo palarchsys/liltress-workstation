@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/log.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -62,4 +62,9 @@ if [[ -n "${STEP_LABEL:-}" && "${STEP_TREE:-0}" != "1" && "${INSTALL_WATCHER:-BA
     record_bash_note success "$(get_text log.execution)"
     unset STEP_LABEL
     trap 'finish_step_tree' EXIT
+fi
+
+# The launcher loads this file, then replaces itself. The command opens the frame.
+if [[ "${LILTRESS_FRAME:-}" == "1" && "${BASH_SOURCE[1]:-}" != *launch.sh ]]; then
+    begin_command_frame "${LILTRESS_COMMAND:-commande}" "${LILTRESS_LABEL:-commande}"
 fi

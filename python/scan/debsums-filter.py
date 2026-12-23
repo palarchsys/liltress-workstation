@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/debsums-filter.py
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -28,13 +28,19 @@ MIRROR_STRICT = r"^debsums: changed file /var/lib/rkhunter/db/mirrors\.dat \(fro
 UNICORE_STRICT = r"^debsums: changed file /usr/lib/\S+/perl-base/unicore/\S+ \(from perl-base package\)\s*$"
 
 
-def compile_ignore(path):
+def expand_ignore(line, base):
+    if not base:
+        return line
+    return line.replace("__HF_BASE__", base).replace("__BASE__", base)
+
+
+def compile_ignore(path, base=""):
     # A broken expression is skipped. The other lines still apply.
     compiled = []
     if not path.is_file():
         return compiled
     for raw in path.read_text(errors="replace").splitlines():
-        line = raw.strip()
+        line = expand_ignore(raw.strip(), base)
         if not line or line.startswith("#"):
             continue
         try:
@@ -48,10 +54,10 @@ def pattern_hits(line, patterns):
     return any(pattern.search(line) for pattern in patterns)
 
 
-def patterns_of(ignore_paths):
+def patterns_of(ignore_paths, base=""):
     patterns = []
     for ignore_path in ignore_paths:
-        patterns.extend(compile_ignore(Path(ignore_path)))
+        patterns.extend(compile_ignore(Path(ignore_path), base))
     return patterns
 
 
@@ -74,12 +80,16 @@ def filter_server(log_path, base_text):
     # Blank lines stay. A mirror line leaves only when the saved hash still matches.
     stamp = Path(base_text) / "cron" / "rkhunter-mirrors.sha256"
     accepted = mirror_matches(stamp)
+    folder = Path(base_text) / "config" / "service" / "debsums"
+    patterns = patterns_of((folder / "debsums-extra.list", folder / "extra.list"), base_text)
     kept = []
     for raw in Path(log_path).read_text(errors="replace").splitlines():
         stripped = raw.strip()
         if accepted and MIRROR_FLEXIBLE.match(stripped):
             continue
         if UNICORE_FLEXIBLE.match(stripped):
+            continue
+        if pattern_hits(raw, patterns):
             continue
         kept.append(raw)
     write_kept(Path(log_path), kept)
@@ -95,7 +105,7 @@ def workstation_noise(line, patterns, accepted):
 
 def filter_workstation(log_path, ignore_paths, base_text):
     # Blank lines leave. These patterns require the full debsums sentence.
-    patterns = patterns_of(ignore_paths)
+    patterns = patterns_of(ignore_paths, base_text)
     stamp = Path(base_text) / "cron" / "rkhunter-mirrors.sha256"
     accepted = mirror_matches(stamp)
     kept = []
