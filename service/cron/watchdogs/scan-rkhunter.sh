@@ -78,7 +78,9 @@ rkhunter_scan_run_01_get() {
     set -e
     CONFIRMED_COUNT=0
     confirmed_tmp="$(mktemp)"
-    record_quarantine_log rkhunter "${LOG_FILE}" "${SPARE_NAMES[@]}" >"${confirmed_tmp}" || true
+    if check_watchdog_immediate rkhunter quarantine; then
+        record_quarantine_log rkhunter "${LOG_FILE}" "${SPARE_NAMES[@]}" >"${confirmed_tmp}" || true
+    fi
     if [[ -s "${confirmed_tmp}" ]]; then
         cat "${confirmed_tmp}" >>"${LOG_FILE}"
     fi

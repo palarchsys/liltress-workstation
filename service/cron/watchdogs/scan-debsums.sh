@@ -138,10 +138,17 @@ check_debsums_restored() {
     [[ -n "${summary}" && "${code}" -eq 0 ]]
 }
 
+# Repair runs only when the catalog names reinstall immediate.
+check_debsums_repair() {
+    local code="$1"
+    check_debsums_reset "${code}" || return 1
+    check_watchdog_immediate debsums reinstall
+}
+
 finish_debsums_scan() {
     local code="$1"
     local summary=""
-    if check_debsums_reset "${code}"; then
+    if check_debsums_repair "${code}"; then
         summary="$(reset_debsums_log "${LOG_FILE}")"
         code="$(refresh_debsums_log)"
     fi

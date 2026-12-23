@@ -208,7 +208,9 @@ chkrootkit_scan_run_03_get() {
     apply_chkrootkit_ignore "${fragment}"
     CONFIRMED_COUNT=0
     confirmed_tmp="$(mktemp)"
-    record_quarantine_log chkrootkit "${LOG_FILE}" "${SPARE_NAMES[@]}" >"${confirmed_tmp}" || true
+    if check_watchdog_immediate chkrootkit quarantine; then
+        record_quarantine_log chkrootkit "${LOG_FILE}" "${SPARE_NAMES[@]}" >"${confirmed_tmp}" || true
+    fi
     if [[ -s "${confirmed_tmp}" ]]; then
         cat "${confirmed_tmp}" >>"${LOG_FILE}"
     fi

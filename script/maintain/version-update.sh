@@ -415,6 +415,9 @@ refresh_update_bases() {
     refresh_update_aide || return 1
     refresh_update_rkhunter || return 1
     refresh_update_seal || return 1
+    # shellcheck disable=SC1091
+    source "${root}/core/watchdog/base.sh"
+    record_install_audit_stamp "${root}"
     if [[ "${INSTALL_WATCHER:-BASH}" != "GO" ]]; then
         show_section_close
     fi

@@ -861,6 +861,37 @@ def empty_reinstall(item):
     return not item.get("package")
 
 
+def read_plain_command(rows):
+    for row in rows:
+        command = (row.get("command") or "").strip()
+        if row.get("when") == "propose" and command and "{" not in command:
+            return command
+    return ""
+
+
+def read_fallback_command(rows, service):
+    plain = read_plain_command(rows)
+    if plain:
+        return plain
+    if service not in REFRESH:
+        return ""
+    row = rebuild_row(rows)
+    if not row:
+        return ""
+    return (row.get("command") or "").strip()
+
+
+def add_fallback_command(actions, action_dir):
+    # A propose line that cannot fill still needs one command with no token.
+    for item in actions:
+        if item.get("when") != "propose":
+            continue
+        command = read_fallback_command(service_rows(action_dir, item.get("service") or ""), item.get("service") or "")
+        if command:
+            item["fallback"] = command
+    return actions
+
+
 def add_rebuild_propose(actions, action_dir):
     # A mailed reinstall needs a package. The drift command stays the fallback, once per service.
     present = {item.get("service") for item in actions if item.get("action") == "refresh-db"}
@@ -1243,6 +1274,7 @@ def run_chain_decide():
     decisions, actions = items_from_rows(rows, action_dir)
     extra_decisions, extra_actions = decide_sections(open_sections(sections, engine_ran, rows), action_dir)
     actions = add_rebuild_propose(actions + extra_actions, action_dir)
+    actions = add_fallback_command(actions, action_dir)
     write_pair(chain_dir, decisions + extra_decisions, actions)
 
 

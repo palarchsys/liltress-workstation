@@ -344,19 +344,21 @@ clamav_response_watchdog_run_03_run() {
 
 clamav_response_watchdog_run_04_apply() {
     record_clamav_holder
-    apply_clamav_quarantine
-    if declare -F record_quarantine_origin >/dev/null 2>&1; then
-        case "${action_quarantine}" in
-            "déplacé en quarantaine" | "renommé en quarantaine")
-                record_quarantine_origin clamav "${file}" "${stored}" "${virus}" || true
-                ;;
-            "déjà en quarantaine")
-                add_existing_restore "${stored}" || true
-                ;;
-        esac
+    if check_watchdog_immediate clamav quarantine; then
+        apply_clamav_quarantine
+        if declare -F record_quarantine_origin >/dev/null 2>&1; then
+            case "${action_quarantine}" in
+                "déplacé en quarantaine" | "renommé en quarantaine")
+                    record_quarantine_origin clamav "${file}" "${stored}" "${virus}" || true
+                    ;;
+                "déjà en quarantaine")
+                    add_existing_restore "${stored}" || true
+                    ;;
+            esac
+        fi
+        signal_clamav_holder
+        apply_net_isolate
     fi
-    signal_clamav_holder
-    apply_net_isolate
     response_stamp="${CLAMAV_RESPONSE_STAMP:-${STAMP}}"
     printf '%s\n' "${stored}" >"${LOG_DIR}/${response_stamp}-clamav-response.path"
     printf '%s\n' \

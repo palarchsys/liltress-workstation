@@ -329,6 +329,7 @@ pass_egress_suspects() {
 apply_egress_holds() {
     local sec flow_key proto dst dpt exe kline
     pass_egress_suspects
+    check_watchdog_immediate egress hold-ip || return 0
     sec="$(get_isolate_seconds)"
     declare -A held_flows=()
     blocked=0
@@ -350,6 +351,11 @@ apply_egress_holds() {
 
 finish_egress_scan() {
     if [[ "${blocked}" -eq 0 ]]; then
+        if [[ -s "${suspects}" ]]; then
+            cat "${suspects}" >>"${LOG_FILE}"
+            log_alert "$(get_text watchdog.flow-outbound-suspicious-blocked)"
+            exit 0
+        fi
         log_pass "$(get_text watchdog.block-rejected)"
         exit 0
     fi

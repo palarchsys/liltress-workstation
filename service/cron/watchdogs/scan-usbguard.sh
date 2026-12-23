@@ -140,6 +140,18 @@ list_usbguard_allowed() {
     done < <(usbguard list-devices 2>/dev/null || true)
 }
 
+# An allow rule keeps the refusal closed even when the device is gone.
+list_usbguard_rule_allows() {
+    local line="" hash=""
+    command -v usbguard >/dev/null 2>&1 || return 0
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ "${line}" == *"allow hash "* ]] || continue
+        hash="$(get_usbguard_hash "${line}")"
+        [[ -n "${hash}" ]] || continue
+        printf 'h:%s\n' "${hash}"
+    done < <(usbguard list-rules 2>/dev/null || true)
+}
+
 check_usbguard_listed() {
     local identity="$1" allowed="$2"
     [[ -n "${identity}" && -n "${allowed}" ]] || return 1
@@ -183,6 +195,7 @@ collect_usbguard_hits() {
     pending="$(mktemp)"
     journal="$(read_usbguard_journal)"
     allowed="$(list_usbguard_allowed)"
+    allowed="${allowed}"$'\n'"$(list_usbguard_rule_allows)"
     while IFS= read -r line || [[ -n "${line}" ]]; do
         apply_usbguard_line "${pending}" "${line}"
     done <<<"${journal}"

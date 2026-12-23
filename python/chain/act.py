@@ -219,12 +219,35 @@ def check_identity_exclude(item, command):
     return check_identity_path(read_finding_path(item))
 
 
-def read_propose_command(item, chain_dir):
+def read_plain_fallback(item):
+    fallback = (item.get("fallback") or "").strip()
+    if not fallback or "{" in fallback:
+        return ""
+    return fallback
+
+
+def check_rebuild_fallback(item, items):
+    # A real rkhunter path stays a finding. The rebuild would accept it.
+    if item.get("service") != "rkhunter":
+        return True
+    for other in items:
+        if other.get("service") == "rkhunter" and (other.get("target") or "") not in {"", "-"}:
+            return False
+    return True
+
+
+def read_propose_command(item, chain_dir, items=None):
     raw = item.get("command") or ""
     # The finding stays in the mail. Only the exclude command is dropped.
     if check_identity_exclude(item, raw):
+        filled = ""
+    else:
+        filled = fill_command(raw, token_values(item, chain_dir))
+    if filled:
+        return filled
+    if items is not None and not check_rebuild_fallback(item, items):
         return ""
-    return fill_command(raw, token_values(item, chain_dir))
+    return read_plain_fallback(item)
 
 
 def proposed_lines(items, chain_dir):
@@ -233,7 +256,7 @@ def proposed_lines(items, chain_dir):
     seen = set()
     for item in items:
         if item.get("when") == "propose":
-            command = read_propose_command(item, chain_dir)
+            command = read_propose_command(item, chain_dir, items)
         elif item.get("action") == "refresh-db":
             # Immediate drift already ran. Mail the catalog command the person can retype.
             command = (item.get("command") or "").strip()

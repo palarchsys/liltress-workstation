@@ -181,6 +181,16 @@ run_launch_verify() {
     esac
 }
 
+# Workstation refresh-db wins. The server rebuilds with init-db.
+run_launch_maintain_aide() {
+    local root="$1"
+    shift
+    if [[ -f "${root}/service/aide/refresh-db.sh" ]]; then
+        run_launch_exec "${root}" "${root}/service/aide/refresh-db.sh" "$@"
+    fi
+    REBUILD_BASE=1 run_launch_exec "${root}" "${root}/service/aide/init-db.sh" BASH "${root}"
+}
+
 # Known scan tools replace this process. An unknown name returns 1.
 run_launch_maintain_scan() {
     local root="$1"
@@ -188,10 +198,7 @@ run_launch_maintain_scan() {
     shift 2
     case "${sub}" in
         aide)
-            if [[ -f "${root}/service/aide/refresh-db.sh" ]]; then
-                run_launch_exec "${root}" "${root}/service/aide/refresh-db.sh" "$@"
-            fi
-            REBUILD_BASE=1 run_launch_exec "${root}" "${root}/service/aide/init-db.sh" BASH "${root}"
+            run_launch_maintain_aide "${root}" "$@"
             ;;
         rkhunter)
             run_launch_exec "${root}" "${root}/service/rkhunter/refresh-db.sh" "$@"
@@ -217,6 +224,8 @@ run_launch_maintain_scan() {
             fi
             run_launch_exec "${root}" "${root}/script/maintain/alerts.sh" "$@"
             ;;
+        fingerprint) run_launch_exec "${root}" "${root}/script/maintain/fingerprint.sh" "$@" ;;
+        usbguard) run_launch_exec "${root}" "${root}/script/maintain/usbguard.sh" "$@" ;;
         *)
             return 1
             ;;

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/remedy.sh
-# Updated at : 2026-12-14
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : Quarantine a real finding and reinstall the package that owns it.
+# Purpose    : Run only the immediate actions named by the security catalog.
 # Note       : A baseline is refreshed only after the repair of that tool succeeded.
+# Note       : A missing catalog leaves every immediate action unapplied.
 # -----------------------------------------------------------------------------
 
 
@@ -35,8 +36,15 @@ check_watchdog_case() {
     local action="$4"
     local found=""
     found="$(get_watchdog_case_actions "${tool}" "${class_id}" "${branch}")"
-    [[ -z "${found}" ]] && return 0
+    [[ -n "${found}" ]] || return 1
     grep -qx "${action}" <<<"${found}"
+}
+
+# The scan asks the catalog before it quarantines, holds, repairs, or refreshes.
+check_watchdog_immediate() {
+    local tool="$1"
+    local action="$2"
+    check_watchdog_case "${tool}" "-" real "${action}"
 }
 
 install_watchdog_package() {
@@ -123,7 +131,7 @@ read_reinstall_package() {
     fi
 }
 
-# A package row is installed again. Other kinds stay unchanged.
+# A package row is installed again only when the catalog names reinstall immediate.
 apply_watchdog_reinstall() {
     local phase="$1"
     local state_directory="$2"
@@ -131,7 +139,9 @@ apply_watchdog_reinstall() {
     local kind="$4"
     local name="$5"
     local path="$6"
+    local tool="$7"
     local action="" package=""
+    check_watchdog_immediate "${tool}" reinstall || return 0
     package="$(read_reinstall_package "${kind}" "${name}")"
     if [[ -z "${package}" ]]; then
         return 0
@@ -186,7 +196,7 @@ apply_watchdog_row() {
         return 0
     fi
     apply_watchdog_quarantine "${phase}" "${state_directory}" "${moment}" "${deny}" "${path}" "${tool}" "${class_id}"
-    apply_watchdog_reinstall "${phase}" "${state_directory}" "${moment}" "${kind}" "${name}" "${path}"
+    apply_watchdog_reinstall "${phase}" "${state_directory}" "${moment}" "${kind}" "${name}" "${path}" "${tool}"
 }
 
 apply_watchdog_remedy() {
@@ -256,6 +266,7 @@ refresh_open_baselines() {
             continue
         fi
         seen="${seen}${tool}|"
+        check_watchdog_immediate "${tool}" refresh-db || continue
         refresh_watchdog_baseline "${tool}" || continue
         action="$(get_text alert.mail.action.baseline "${tool}")"
         printf '%s - %s\n' "${moment}" "${action}" >>"${state_directory}/actions.txt"

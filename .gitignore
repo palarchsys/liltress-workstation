@@ -145,5 +145,7 @@ AGENTS.md
 /script/maintain/targets.sh
 /script/maintain/render-targets.sh
 /script/maintain/alerts.sh
+/script/maintain/fingerprint.sh
+/script/maintain/usbguard.sh
 /script/config/common.sh
 /log/

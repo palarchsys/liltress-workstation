@@ -28,6 +28,9 @@ TYPE_ANOM = re.compile(r"(?:^|\s)type=ANOM_")
 TYPE_LOGIN = re.compile(r"(?:^|\s)type=USER_LOGIN(?:\s|$)")
 TYPE_AUTH = re.compile(r"(?:^|\s)type=USER_AUTH(?:\s|$)")
 RES_FAILED = re.compile(r"(?:^|\s)res=failed(?:\s|$)")
+SUCCESS_NO = re.compile(r"(?:^|\s)success=no(?:\s|$)")
+IDLE_EXIT = re.compile(r"(?:^|\s)exit=(?:EEXIST|ENOENT)(?:\(|\s|$)")
+CACHE_PATH = re.compile(r"(?:^|\s)name=\S*(?:/__pycache__(?:/|\s|$)|\.pyc(?:\.[^\s/]+)?(?:\s|$))")
 
 
 def read_audit_serial(line):
@@ -108,10 +111,21 @@ def check_audit_watch(line, base):
     return read_audit_key(line) != ""
 
 
+# A failed call that changed nothing is not a write.
+def check_audit_idle(line):
+    if check_audit_exec(line):
+        return False
+    if not check_audit_token(SUCCESS_NO, line):
+        return False
+    return check_audit_token(IDLE_EXIT, line)
+
+
 def check_audit_keep(line, base):
     if check_audit_own(line, base):
         return False
     if check_audit_rule(line):
+        return False
+    if check_audit_idle(line):
         return False
     if check_audit_change(line):
         return True
@@ -146,11 +160,26 @@ def check_audit_path_kept(line, serials):
     return serial in serials
 
 
+def collect_audit_cache_serials(lines):
+    serials = set()
+    for line in lines:
+        if not CACHE_PATH.search(line):
+            continue
+        serial = read_audit_serial(line)
+        if serial:
+            serials.add(serial)
+    return serials
+
+
 def collect_audit_kept(lines, base):
     serials = collect_audit_serials(lines, base)
+    cache = collect_audit_cache_serials(lines)
     kept = []
     seen = set()
     for line in lines:
+        serial = read_audit_serial(line)
+        if serial and serial in cache:
+            continue
         if not check_audit_keep(line, base):
             if not check_audit_path_kept(line, serials):
                 continue

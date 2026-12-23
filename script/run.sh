@@ -132,6 +132,15 @@ run_install_action() {
 
 # shellcheck disable=SC2155
 
+# The watched files are already in their installed state.
+finish_workstation_install() {
+    record_install_fingerprint
+    # shellcheck disable=SC1091
+    source "${INSTALL_DIRECTORY}/core/watchdog/base.sh"
+    record_install_audit_stamp "${INSTALL_DIRECTORY}"
+    printf '\n' >&2
+}
+
 INSTALL_WATCHER="${INSTALL_WATCHER:-BASH}"
 export INSTALL_WATCHER
 
@@ -168,6 +177,4 @@ source "${INSTALL_DIRECTORY}/service/unbound/dns.sh"
 clear_dns_override
 
 run_install_plan "${INSTALL_DIRECTORY}" "${INSTALL_DIRECTORY}/config/installer/installation.json"
-# The watched files are already in their installed state.
-record_install_fingerprint
-printf '\n' >&2
+finish_workstation_install

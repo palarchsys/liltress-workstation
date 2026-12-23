@@ -18,7 +18,8 @@
       "id": "auditd-review-01",
       "category": "review",
       "action": "review",
-      "when": "propose"
+      "when": "propose",
+      "command": "sudo systemctl restart auditd"
     },
     {
       "id": "auditd-review-02",

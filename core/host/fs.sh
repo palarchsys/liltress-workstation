@@ -232,9 +232,11 @@ apply_tree_script_modes() {
         service/panel/script/read-text.sh \
         service/panel/tailnet.sh \
         script/maintain/alerts.sh \
+        script/maintain/fingerprint.sh \
         script/maintain/render-targets.sh \
         script/maintain/scan-skip.sh \
         script/maintain/targets.sh \
+        script/maintain/usbguard.sh \
         script/maintain/version-update.sh; do
         read_file_mode 700 "${root}/${rel}"
     done

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/base.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -43,6 +43,18 @@ get_watchdog_runtime_file() {
     fi
     mkdir -p -- "${base}/cron" 2>/dev/null || true
     printf '%s\n' "${base}/cron/${name}"
+}
+
+# The next Auditd pass starts after the install writes.
+record_install_audit_stamp() {
+    local base="${1:-}"
+    local stamp=""
+    if [[ -z "${base}" ]]; then
+        base="$(get_product_base)"
+    fi
+    stamp="$(get_watchdog_runtime_file "${base}" behavior.stamp)"
+    date '+%m/%d/%Y %T' >"${stamp}"
+    chmod 600 "${stamp}"
 }
 
 send_path() {
