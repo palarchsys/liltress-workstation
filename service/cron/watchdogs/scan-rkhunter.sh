@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-rkhunter.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -33,7 +33,7 @@ ensure_rkhunter_allows() {
     local rk_local="/etc/rkhunter.conf.local"
     local allow=""
     touch "${rk_local}"
-    for allow in '/dev/shm/*' '/dev/shm/*/*' '/dev/shm/*/*/*' '/dev/log'; do
+    for allow in '/dev/shm/sem.haveged_sem' '/dev/log'; do
         if ! grep -qxF "ALLOWDEVFILE=${allow}" "${rk_local}"; then
             printf 'ALLOWDEVFILE=%s\n' "${allow}" >>"${rk_local}"
         fi

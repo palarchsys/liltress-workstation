@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-auditd.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,6 +12,8 @@
 # Note       : A signal keeps the stamp so the next pass rereads the window.
 # Note       : The stamp stays month/day/year. ausearch receives the date and the time apart.
 # Note       : A PATH record of a kept event stays, so the alert can name the file.
+# Note       : Each ausearch call is bounded. A timeout keeps the stamp.
+# Note       : Temporary files stay until classification ends.
 # -----------------------------------------------------------------------------
 
 
@@ -115,9 +117,38 @@ check_audit_line_path() {
     return 1
 }
 
+# A vanished temporary file is an Auditd error. The stamp stays.
+fail_audit_missing() {
+    audit_temps_held=0
+    printf '%s\n' "$(get_text watchdog.audit-temporary-absent)" >"${LOG_FILE}"
+    log_alert "$(get_text watchdog.audit-temporary-absent)"
+    exit 0
+}
+
+require_audit_file() {
+    local path="$1"
+    [[ -n "${path}" && -f "${path}" ]] && return 0
+    fail_audit_missing
+}
+
+require_audit_temps() {
+    require_audit_file "${found}"
+    require_audit_file "${extra}"
+    require_audit_file "${kept}"
+    require_audit_file "${serials}"
+}
+
+# A subshell EXIT must not delete the files while classification still runs.
+remove_audit_temps() {
+    [[ "${audit_temps_held:-0}" == "1" ]] && return 0
+    rm -f -- "${found:-}" "${extra:-}" "${kept:-}" "${serials:-}"
+}
+
 collect_audit_serials() {
     local line=""
     local serial=""
+    require_audit_file "${found}"
+    require_audit_file "${serials}"
     : >"${serials}"
     while IFS= read -r line || [[ -n "${line}" ]]; do
         check_audit_line_keep "${line}" || continue
@@ -129,6 +160,7 @@ collect_audit_serials() {
 }
 
 check_audit_serial_kept() {
+    require_audit_file "${serials}"
     [[ -s "${serials}" ]] || return 1
     grep -Fxq -- "$1" "${serials}"
 }
@@ -136,6 +168,8 @@ check_audit_serial_kept() {
 collect_audit_hits() {
     local line=""
     local serial=""
+    require_audit_file "${found}"
+    require_audit_file "${kept}"
     collect_audit_serials
     : >"${kept}"
     while IFS= read -r line || [[ -n "${line}" ]]; do
@@ -158,11 +192,15 @@ check_audit_kept_exec() {
 invoke_ausearch() {
     local dest="$1"
     shift
+    if ! command -v timeout >/dev/null 2>&1; then
+        printf '%s\n' "timeout absent" >"${dest}"
+        return 124
+    fi
     if declare -F run_limited >/dev/null 2>&1; then
-        run_limited "$@" >"${dest}" 2>&1
+        run_limited timeout --signal=TERM --kill-after=10 120 "$@" >"${dest}" 2>&1
         return $?
     fi
-    "$@" >"${dest}" 2>&1
+    timeout --signal=TERM --kill-after=10 120 "$@" >"${dest}" 2>&1
 }
 
 # The stored stamp keeps a four-digit year. The call splits date and time.
@@ -183,6 +221,7 @@ short_audit_day() {
 }
 
 check_audit_date_reject() {
+    [[ -f "$1" ]] || return 1
     grep -Eq 'Invalid start date|Error parsing start date|Invalid start time' "$1"
 }
 
@@ -196,11 +235,13 @@ invoke_audit_search() {
     read_audit_start "${start}"
     invoke_ausearch "${dest}" "${bin}" "$@" -ts "${AUDIT_DAY}" "${AUDIT_CLOCK}" -i
     status=$?
+    require_audit_file "${dest}"
     if [[ "${status}" -ne 0 ]] && check_audit_date_reject "${dest}"; then
         short="$(short_audit_day "${AUDIT_DAY}")"
         if [[ "${short}" != "${AUDIT_DAY}" ]]; then
             invoke_ausearch "${dest}" "${bin}" "$@" -ts "${short}" "${AUDIT_CLOCK}" -i
             status=$?
+            require_audit_file "${dest}"
         fi
     fi
     return "${status}"
@@ -210,6 +251,7 @@ invoke_audit_search() {
 check_ausearch_blank() {
     local file="$1"
     local line=""
+    [[ -f "${file}" ]] || return 1
     while IFS= read -r line || [[ -n "${line}" ]]; do
         [[ -z "${line}" ]] && continue
         [[ "${line}" == *"no match"* || "${line}" == *"<no matches>"* ]] && continue
@@ -231,10 +273,31 @@ check_ausearch_error() {
 fail_audit_read() {
     local status="$1"
     local file="$2"
+    require_audit_file "${file}"
     cat "${file}" >"${LOG_FILE}"
     printf 'ausearch rc=%s\n' "${status}" >>"${LOG_FILE}"
     log_alert "$(get_text watchdog.ausearch-error-rc "${status}")"
+    audit_temps_held=0
     exit 0
+}
+
+# A timeout is an Auditd error. A missing file never reaches grep.
+check_audit_search_end() {
+    local status="$1"
+    local file="$2"
+    require_audit_file "${file}"
+    if [[ "${status}" -eq 124 ]]; then
+        fail_audit_read "${status}" "${file}"
+    fi
+    if [[ "${status}" -ge 128 ]]; then
+        cat "${file}" >"${LOG_FILE}"
+        log_alert "$(get_crash_sentence "audit" "${status}")"
+        audit_temps_held=0
+        exit 0
+    fi
+    if check_ausearch_error "${status}" "${file}"; then
+        fail_audit_read "${status}" "${file}"
+    fi
 }
 
 read_audit_window() {
@@ -245,31 +308,21 @@ read_audit_window() {
     invoke_audit_search "${found}" "${bin}" "${start}" -k exec-tmp
     status=$?
     set -e
-    if [[ "${status}" -ge 128 ]]; then
-        cat "${found}" >"${LOG_FILE}"
-        log_alert "$(get_crash_sentence "audit" "${status}")"
-        exit 0
-    fi
-    if check_ausearch_error "${status}" "${found}"; then
-        fail_audit_read "${status}" "${found}"
-    fi
+    check_audit_search_end "${status}" "${found}"
     set +e
     invoke_audit_search "${extra}" "${bin}" "${start}"
     status=$?
     set -e
-    if [[ "${status}" -ge 128 ]]; then
-        cat "${extra}" >"${LOG_FILE}"
-        log_alert "$(get_crash_sentence "audit" "${status}")"
-        exit 0
-    fi
-    if check_ausearch_error "${status}" "${extra}"; then
-        fail_audit_read "${status}" "${extra}"
-    fi
+    check_audit_search_end "${status}" "${extra}"
+    require_audit_file "${found}"
+    require_audit_file "${extra}"
     cat "${extra}" >>"${found}"
 }
 
 finish_audit_window() {
+    require_audit_temps
     collect_audit_hits
+    require_audit_file "${kept}"
     record_audit_stamp
     if check_audit_kept_exec; then
         cat "${kept}" >>"${LOG_FILE}"
@@ -328,10 +381,12 @@ auditd_scan_run_02_get() {
     extra="$(mktemp)"
     kept="$(mktemp)"
     serials="$(mktemp)"
-    trap 'rm -f "${found}" "${extra}" "${kept}" "${serials}"' EXIT
+    audit_temps_held=1
+    trap 'remove_audit_temps' EXIT
     start="$(head -n 1 "${stamp}")"
     read_audit_window "${ausearch_bin}" "${start}"
     finish_audit_window
+    audit_temps_held=0
     exit 0
 }
 

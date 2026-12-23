@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/boot-check.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -17,6 +17,15 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../core/boot/python.
 
 get_millisecond() {
     python3 "$(locate_python_directory)/host/boot-duration.py" "$1"
+}
+
+read_boot_mail_alerts() {
+    local value=""
+    [[ -f "${BASE}/config/global.conf" ]] || return 1
+    value="$(grep -E '^MAIL_ALERTS=' "${BASE}/config/global.conf" | tail -1 | cut -d= -f2-)"
+    value="${value#\"}"
+    value="${value%\"}"
+    [[ "${value}" == "1" ]]
 }
 
 get_latest_log() {
@@ -189,7 +198,7 @@ workstation_boot_check_run_05_record() {
 }
 
 workstation_boot_check_run_06_record() {
-    if [[ -f "${BASE}/cron/mail.conf" ]] && grep -q '^MAIL_ALERTS="1"$' "${BASE}/cron/mail.conf"; then
+    if read_boot_mail_alerts; then
         if systemctl is-active --quiet postfix; then
             record_boot_mark OK "postfix actif"
         else

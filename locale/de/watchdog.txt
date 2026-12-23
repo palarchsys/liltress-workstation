@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/watchdog.txt
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -181,6 +181,12 @@ debsums Fehler rc={1}
 
 [watchdog.ausearch-error-rc]
 ausearch Fehler rc={1}
+
+[watchdog.audit-temporary-absent]
+temporäre Auditd-Datei fehlt
+
+[watchdog.chain-lock-held]
+Durchlauf übersprungen: die Kettensperre ist gehalten
 
 [watchdog.debsums-absent-skip]
 debsums fehlt — skip

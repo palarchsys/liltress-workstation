@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/watchdog.txt
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -181,6 +181,12 @@ debsums erreur rc={1}
 
 [watchdog.ausearch-error-rc]
 ausearch erreur rc={1}
+
+[watchdog.audit-temporary-absent]
+fichier temporaire Auditd absent
+
+[watchdog.chain-lock-held]
+passage sauté : le verrou de chaîne est tenu
 
 [watchdog.debsums-absent-skip]
 debsums absent — skip

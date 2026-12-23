@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/clamav/configure.sh
-# Updated at : 2026-12-13
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -141,7 +141,9 @@ apply_clamav_onaccess() {
 
 write_clamav_sudoers() {
     install -d -m 755 -o clamav -g clamav "${CLAMAV_TEMPORARY_DIRECTORY}"
+    # The event script needs the infected path and the virus name.
     tee /etc/sudoers.d/liltress-workstation-clamav >/dev/null <<EOF
+Defaults!${event} env_keep += "CLAM_VIRUSEVENT_FILENAME CLAM_VIRUSEVENT_VIRUSNAME"
 clamav ALL=(root) NOPASSWD: ${event}
 EOF
     chmod 440 /etc/sudoers.d/liltress-workstation-clamav

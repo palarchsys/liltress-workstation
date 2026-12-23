@@ -617,24 +617,6 @@
       "added": "2026-11-29"
     },
     {
-      "id": "rkhunter-include-02",
-      "path": "/dev/shm/*",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "rkhunter-include-03",
-      "path": "/dev/shm/*/*",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "rkhunter-include-04",
-      "path": "/dev/shm/*/*/*",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
       "id": "rkhunter-include-05",
       "path": "/dev/log",
       "action": "include",

@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : config/service/fail2ban/jail.local
-# Updated at : 2026-11-21
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -20,5 +20,7 @@ port = ${SSH_PORT}
 filter = sshd
 logpath = /var/log/auth.log
 backend = systemd
+# Ubuntu records SSH failures as sshd-session as well as sshd.
+journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd + _COMM=sshd-session
 maxretry = 3
 bantime = 1d

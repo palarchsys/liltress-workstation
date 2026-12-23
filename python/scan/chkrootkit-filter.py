@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/chkrootkit-filter.py
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Keep the chkrootkit lines that still deserve a mail, or store one accepted detection.
 # Note       : A warning title with nothing under it is dropped.
+# Note       : A line that names a path stays, including a Linux.Xor.DDoS path.
 # Note       : Official quiet lines stay out, including not infected, not tested, and not found.
 # Note       : A log term is read by a regular expression, not by a bare substring.
 # -----------------------------------------------------------------------------
@@ -57,6 +58,7 @@ CHK_QUIET = re.compile(r"(?i)\bnot infected\b|\bnot tested\b|\bnot found\b")
 CHK_DENIED = re.compile(r"(?i)\bnot promisc\b.*\bno packet sniffer sockets\b")
 CHK_SNIFFER = re.compile(r"(?i)(?<!\bno )packet sniffer")
 CHK_TOKEN = re.compile(r"(?i)\b(?:warning|rootkit|suspect|promisc|promiscuous|preload)\b")
+CHK_PATH = re.compile(r"(?:^|[\s:])/")
 
 
 def check_chkrootkit_quiet(line):
@@ -80,6 +82,10 @@ def check_chkrootkit_finding(line):
     return CHK_TOKEN.search(line) is not None
 
 
+def check_chkrootkit_path(line):
+    return CHK_PATH.search(line) is not None
+
+
 def check_section_title(line):
     if line in HEADERS:
         return True
@@ -96,6 +102,11 @@ def keep_chkrootkit_line(line, patterns):
         return False
     if check_section_title(line):
         return True
+    # A path is the finding. A WARNING title with no path stays out.
+    if check_chkrootkit_path(line):
+        return True
+    if line.strip().startswith("WARNING:") and not check_chkrootkit_path(line):
+        return False
     return check_chkrootkit_finding(line)
 
 

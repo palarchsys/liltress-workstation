@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-debsums.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : Record package checksum changes on this host.
 # Note       : A crashed tool still keeps the partial log.
 # Note       : The tool code is written into the pass journal.
+# Note       : After a repair, the journal keeps the code of a fresh check.
 # -----------------------------------------------------------------------------
 
 
@@ -30,10 +31,45 @@ read_host_mode() {
     done
 }
 
+apply_debsums_filter() {
+    local log="$1"
+    if [[ "${HOST_MODE}" == "server" ]]; then
+        python3 "$(locate_python_directory)/scan/debsums-filter.py" server "${log}" "${BASE}"
+    else
+        python3 "$(locate_python_directory)/scan/debsums-filter.py" workstation "${log}" "${IGNORE}" "${IGNORE}" "${BASE}"
+    fi
+}
+
 write_debsums_code() {
     local code="$1"
     [[ "${code}" -ne 0 ]] || return 0
     printf 'debsums rc=%s\n' "${code}" >>"${LOG_FILE}"
+}
+
+clear_debsums_code() {
+    local log="$1"
+    local kept=""
+    [[ -f "${log}" ]] || return 0
+    kept="$(grep -Ev '^debsums rc=[0-9]+$' "${log}" || true)"
+    printf '%s\n' "${kept}" >"${log}"
+}
+
+refresh_debsums_log() {
+    local fresh_log="" extra="" code=0
+    clear_debsums_code "${LOG_FILE}"
+    fresh_log="$(mktemp)"
+    set +e
+    debsums -s >"${fresh_log}" 2>&1
+    code=$?
+    set -e
+    apply_debsums_filter "${fresh_log}"
+    extra="$(cat "${fresh_log}" || true)"
+    rm -f "${fresh_log}"
+    if [[ -n "${extra}" ]]; then
+        printf '%s\n' "${extra}" >>"${LOG_FILE}"
+    fi
+    write_debsums_code "${code}"
+    printf '%s' "${code}"
 }
 
 check_debsums_review() {
@@ -54,7 +90,7 @@ finish_debsums_scan() {
     local summary=""
     if check_debsums_reset "${code}"; then
         summary="$(reset_debsums_log "${LOG_FILE}")"
-        write_debsums_code "${code}"
+        code="$(refresh_debsums_log)"
     fi
     if check_debsums_review "${code}"; then
         log_alert "$(get_text watchdog.debsums-error-rc "${code}")"
@@ -96,11 +132,7 @@ if [[ "${rc}" -ge 128 ]]; then
     log_alert "$(get_crash_sentence "debsums" "${rc}")"
     crashed=1
 fi
-if [[ "${HOST_MODE}" == "server" ]]; then
-    python3 "$(locate_python_directory)/scan/debsums-filter.py" server "${LOG_FILE}" "${BASE}"
-else
-    python3 "$(locate_python_directory)/scan/debsums-filter.py" workstation "${LOG_FILE}" "${IGNORE}" "${IGNORE}" "${BASE}"
-fi
+apply_debsums_filter "${LOG_FILE}"
 write_debsums_code "${rc}"
 if [[ "${crashed}" -eq 0 ]]; then
     finish_debsums_scan "${rc}"

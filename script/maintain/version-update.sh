@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/maintain/version-update.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -323,11 +323,19 @@ refresh_update_rkhunter() {
     finish_update_step
 }
 
+# The runtime seal, or the older cron seal, must be present after refresh.
+check_update_seal() {
+    # shellcheck disable=SC1091
+    source "${root}/core/host/rerun.sh"
+    check_fingerprint_kept "${root}"
+}
+
 refresh_update_seal() {
     begin_update_step "service/cron/watchdogs/scan-fingerprint.sh"
     log_info "${INSTALL_WATCHER}" "watchdog.recording-of-the-fingerprint"
     run_update_logged env BASE="${root}" CONFIG_BASE_DIRECTORY="${root}" \
         bash "${root}/service/cron/watchdogs/scan-fingerprint.sh" refresh || return 1
+    check_update_seal || return 1
     log_success "${INSTALL_WATCHER}" "watchdog.fingerprint-stored"
     finish_update_step
 }

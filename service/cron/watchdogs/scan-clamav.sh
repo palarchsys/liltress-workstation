@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-clamav.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : Walk the configured roots and report infections.
 # Note       : The on-access skip list stays inside the walk.
 # Note       : An empty size cap keeps every regular file.
+# Note       : Empty quarantine lock files are scanner leftovers.
 # -----------------------------------------------------------------------------
 
 
@@ -142,6 +143,12 @@ take_clamav_lock() {
         log_scan_pass "$(get_text watchdog.scan-clamav-already-in-progress)"
         exit 0
     fi
+}
+
+# Empty lock files are not infections. A lock that still holds bytes stays.
+remove_empty_quarantine_lock() {
+    [[ -d "${QUARANTINE_DIR}" ]] || return 0
+    find "${QUARANTINE_DIR}" -type f -name '.clamav-quarantine-lock.*' -empty -delete 2>/dev/null || true
 }
 
 write_quarantine_note() {
@@ -279,6 +286,7 @@ clamav_scan_run_01_take() {
 }
 
 clamav_scan_run_02_get() {
+    remove_empty_quarantine_lock
     if [[ "${CLAM_MODE}" != "daemon" ]] && ! command -v clamscan >/dev/null 2>&1; then
         log_scan_pass "$(get_text watchdog.clamscan-absent-skip)"
         exit 0
@@ -295,6 +303,7 @@ clamav_scan_run_02_get() {
         exit 0
     fi
     run_clamav_walk
+    remove_empty_quarantine_lock
     if [[ "${count}" -gt 0 ]] && ! grep -q ' FOUND$' "${LOG_FILE}"; then
         log_alert "$(get_text watchdog.clamscan-infection-s-see "${LOG_FILE}")"
     fi

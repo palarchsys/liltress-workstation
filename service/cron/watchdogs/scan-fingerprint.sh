@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-fingerprint.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -83,7 +83,7 @@ write_fingerprint_stamp() {
 # Install stores the files that this run already wrote.
 refresh_fingerprint_stamp() {
     local list="" current="" stamp="" run_directory=""
-    list="$(locate_fingerprint_list)" || return 0
+    list="$(locate_fingerprint_list)" || return 1
     run_directory="$(read_scan_run_directory)"
     if ! install -d -m 755 "${run_directory}" 2>/dev/null; then
         run_directory="${BASE}/cron"
@@ -92,6 +92,11 @@ refresh_fingerprint_stamp() {
     current="$(mktemp -p "${run_directory}")"
     collect_fingerprint_lines "${list}" >"${current}"
     stamp="$(get_fingerprint_stamp)"
+    # An empty digest is not a seal. Install and update must not report success.
+    if [[ ! -s "${current}" ]]; then
+        rm -f -- "${current}"
+        return 1
+    fi
     write_fingerprint_stamp "${current}" "${stamp}"
     rm -f -- "${current}"
     log_info "${INSTALL_WATCHER:-BASH}" "watchdog.recording-of-the-fingerprint"

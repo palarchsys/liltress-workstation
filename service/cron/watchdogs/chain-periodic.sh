@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-periodic.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
 # Purpose    : Run the periodic scans, then one report, one decision and one mail.
-# Note       : A second start exits while the lock is held.
+# Note       : A held lock writes one journal line and returns.
 # Note       : The scans record raw logs and do not send mail.
 # -----------------------------------------------------------------------------
 
@@ -91,6 +91,7 @@ run_periodic_chain() {
     lock_path="$(get_watchdog_runtime_file "${base}" watchdog-chain.lock)"
     exec 9>"${lock_path}"
     if ! flock -n 9; then
+        printf '%s\n' "$(get_text watchdog.chain-lock-held)"
         return 0
     fi
     prepare_chain_dir "${base}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/mail/mail-test.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,6 +12,33 @@
 # -----------------------------------------------------------------------------
 
 
+check_mail_test_root() {
+    local candidate="$1"
+    [[ -n "${candidate}" && -f "${candidate}/config/global.conf" ]]
+}
+
+locate_mail_test_root() {
+    local directory=""
+    local hops=0
+    local candidate=""
+    directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+    while [[ "${hops}" -lt 8 && "${directory}" != "/" ]]; do
+        if check_mail_test_root "${directory}"; then
+            printf '%s\n' "${directory}"
+            return 0
+        fi
+        directory="$(dirname -- "${directory}")"
+        hops=$((hops + 1))
+    done
+    for candidate in "${CONFIG_BASE_DIRECTORY:-}" "${INSTALL_DIRECTORY:-}"; do
+        if check_mail_test_root "${candidate}"; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
 load_mail_test_secrets() {
     if [[ -z "${WATCHDOG_MAIL:-}" && -r "${base}/config/secrets.conf" ]]; then
         # shellcheck disable=SC1091
@@ -21,18 +48,11 @@ load_mail_test_secrets() {
 
 # The caller owns base.
 load_mail_test_config() {
-    local script_directory=""
     if ! declare -F get_text >/dev/null 2>&1; then
         printf '%s\n' "get_text absent" >&2
         exit 1
     fi
-    script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-    if [[ "$(basename -- "${script_directory}")" == "bin" ]]; then
-        base="$(dirname -- "${script_directory}")"
-    else
-        base="${CONFIG_BASE_DIRECTORY:-}"
-    fi
-    if [[ -z "${base}" || ! -f "${base}/config/global.conf" ]]; then
+    if ! base="$(locate_mail_test_root)"; then
         printf '%s\n' "$(get_text mail.configuration-absent)" >&2
         exit 1
     fi
@@ -137,11 +157,7 @@ mail_test_mail_run_01_run() {
 }
 
 mail_test_mail_run_02_read() {
-    if [[ "$(basename -- "${script_directory}")" == "bin" ]]; then
-        base="$(dirname -- "${script_directory}")"
-    else
-        base="${CONFIG_BASE_DIRECTORY:-}"
-    fi
+    base="$(locate_mail_test_root || true)"
     if [[ -n "${base}" && -f "${base}/config/global.conf" ]] && declare -F read_language_file >/dev/null 2>&1; then
         read_language_file "${base}/config/global.conf"
     fi

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/debsums-reset.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,8 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Reinstall packages cited by one debsums log and record what is still different.
 # Note       : The apt cache is cleared before that reinstall.
+# Note       : A leftover line is named. It does not make a restored package incomplete.
+# Note       : A journal line that is only the tool code is not leftover.
 # -----------------------------------------------------------------------------
 
 
@@ -28,6 +30,7 @@ NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+-]*(?::[A-Za-z0-9]+)?$")
 PKG_RE = re.compile(r"\(from ([A-Za-z0-9][A-Za-z0-9.+-]*(?::[A-Za-z0-9]+)?) package\)\s*$")
 PATH_RE = re.compile(r"^debsums: changed file (.+?) \(from ")
 FAIL_RE = re.compile(r"(?:changed|missing) file (\S+)")
+CODE_RE = re.compile(r"^debsums rc=[0-9]+$")
 ARCHIVE_ROOT = Path("/var/cache/apt/archives")
 
 cache_directory = None
@@ -102,6 +105,8 @@ def collect_lines(text):
     for raw in text.splitlines():
         line = raw.strip()
         if not line:
+            continue
+        if CODE_RE.match(line):
             continue
         if take_named(line, packages, seen):
             continue
@@ -323,11 +328,19 @@ def write_success(restored):
     sys.stdout.write(f"debsums : {len(restored)} paquets réinstallés, sommes rétablies")
 
 
-def write_report(log_path, blocks, restored, failed):
+def write_leftover(leftover):
+    # The summary names a line that no package could take.
+    if not leftover:
+        return
+    sys.stdout.write("\n" + "\n".join(leftover))
+
+
+def write_report(log_path, blocks, restored, failed, leftover):
     report = "\n".join(blocks).rstrip()
     log_path.write_text((report + "\n") if report else "")
     if restored and not failed:
         write_success(restored)
+        write_leftover(leftover)
         return
     if restored or failed:
         sys.stdout.write("debsums : correction incomplète")
@@ -343,9 +356,8 @@ def reset_packages(log_path, packages, leftover):
         for pkg in packages:
             take_package(pkg, restored, failed, blocks)
         for line in leftover:
-            failed.append(line)
             blocks.extend([line, ""])
-        write_report(log_path, blocks, restored, failed)
+        write_report(log_path, blocks, restored, failed, leftover)
     finally:
         remove_cache()
 

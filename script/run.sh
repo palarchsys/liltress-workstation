@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/run.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -50,6 +50,16 @@ run_install_fingerprint_scan() {
     return "${rc}"
 }
 
+# A missing seal is written. An existing seal stays unless refresh was asked.
+ensure_install_fingerprint() {
+    local base="$1"
+    if check_fingerprint_kept "${base}"; then
+        return 0
+    fi
+    run_install_fingerprint_scan "${base}" refresh || return $?
+    check_fingerprint_kept "${base}"
+}
+
 # The first successful pass stores the seal. A later pass leaves an existing seal.
 # The update rebuilds the seal after this pass.
 record_install_fingerprint() {
@@ -68,6 +78,7 @@ record_install_fingerprint() {
         run_install_fingerprint_scan "${base}" refresh || return $?
         log_success "${INSTALL_WATCHER}" "watchdog.fingerprint-stored"
     fi
+    ensure_install_fingerprint "${base}"
     if [[ "${INSTALL_WATCHER:-BASH}" != "GO" ]]; then
         finish_step_tree
         show_section_close

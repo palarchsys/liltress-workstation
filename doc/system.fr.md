@@ -101,6 +101,7 @@ Le fichier sysctl est /etc/sysctl.d/99-zzz-liltress-workstation.conf.
 <tr><td><strong>ForwardToSyslog</strong></td><td>no</td><td>journald ne transmet pas</td></tr>
 <tr><td><strong>kernel.sysrq</strong></td><td>0</td><td>fichier sysctl</td></tr>
 <tr><td><strong>kernel.kptr_restrict</strong></td><td>2</td><td>fichier sysctl</td></tr>
+<tr><td><strong>net.ipv4.ip_forward</strong></td><td>1</td><td>fichier sysctl</td></tr>
 <tr><td><strong>net.ipv6.conf.all.disable_ipv6</strong></td><td>1</td><td>fichier sysctl</td></tr>
 <tr><td><strong>ipv6.method</strong></td><td>disabled</td><td>NetworkManager</td></tr>
 </table>

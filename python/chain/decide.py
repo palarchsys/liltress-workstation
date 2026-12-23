@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/decide.py
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -17,6 +17,7 @@
 # Note       : A tool error chooses the review row. Heuristics.Limits.Exceeded is not infected.
 # Note       : A successful debsums repair stays silent when no file is still changed.
 # Note       : A chkrootkit title without a path, and a denied capture, stay silent.
+# Note       : A chkrootkit line that names a path stays a finding.
 # Note       : A log term is read by a regular expression, not by a bare substring.
 # -----------------------------------------------------------------------------
 
@@ -607,9 +608,23 @@ def check_chkrootkit_quiet(line):
         return True
     if re.search(r"^Checking `(basename|date|dirname|echo|env)'\.\.\. +INFECTED$", text):
         return True
-    if "/" in text:
+    if re.search(r"(?:^|[\s:])/", text):
         return False
     return re.search(r"WARNING:?$", text) is not None or text.startswith("WARNING:")
+
+
+def check_chkrootkit_path(line):
+    return re.search(r"(?:^|[\s:])/", line.strip()) is not None
+
+
+def check_chkrootkit_alert(line):
+    if check_chkrootkit_quiet(line):
+        return False
+    if check_chkrootkit_path(line):
+        return True
+    if has_token(line, list_alert_phrases("chkrootkit")):
+        return True
+    return has_token(line, FALLBACK_TOKENS)
 
 
 def check_line_alert(service, line):
@@ -617,8 +632,8 @@ def check_line_alert(service, line):
         return True
     if line_quiet(line):
         return False
-    if service == "chkrootkit" and check_chkrootkit_quiet(line):
-        return False
+    if service == "chkrootkit":
+        return check_chkrootkit_alert(line)
     if has_token(line, list_alert_phrases(service)):
         return True
     if service in KNOWN:

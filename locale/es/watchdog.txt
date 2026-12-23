@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/es/watchdog.txt
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -181,6 +181,12 @@ debsums error rc={1}
 
 [watchdog.ausearch-error-rc]
 ausearch error rc={1}
+
+[watchdog.audit-temporary-absent]
+archivo temporal de Auditd ausente
+
+[watchdog.chain-lock-held]
+pase omitido: el cerrojo de cadena está tomado
 
 [watchdog.debsums-absent-skip]
 debsums ausente — skip

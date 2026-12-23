@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/alerts.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -72,11 +72,35 @@ read_alert_mode() {
     fi
 }
 
+locate_alert_root() {
+    local directory=""
+    local hops=0
+    directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+    while [[ "${hops}" -lt 8 && "${directory}" != "/" ]]; do
+        if [[ -f "${directory}/config/global.conf" && -f "${directory}/core/check/verify.sh" ]]; then
+            printf '%s\n' "${directory}"
+            return 0
+        fi
+        directory="$(dirname -- "${directory}")"
+        hops=$((hops + 1))
+    done
+    return 1
+}
+
+fail_alert_load() {
+    printf '%s\n' "configuration absente" >&2
+    exit 1
+}
+
 load_alert_context() {
-    INSTALL_DIRECTORY="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+    if ! INSTALL_DIRECTORY="$(locate_alert_root)"; then
+        fail_alert_load
+    fi
     export INSTALL_DIRECTORY
     # shellcheck disable=SC1091
-    source "${INSTALL_DIRECTORY}/config/global.conf"
+    if ! source "${INSTALL_DIRECTORY}/config/global.conf"; then
+        fail_alert_load
+    fi
     BASE="${CONFIG_BASE_DIRECTORY:-/opt/liltress-workstation}"
     BIN="${BASE}/service/cron/watchdogs"
     LOG_DIR="${BASE}/log/watch"
@@ -85,7 +109,9 @@ load_alert_context() {
     WARN=0
     REASONS=()
     # shellcheck disable=SC1091
-    source "${INSTALL_DIRECTORY}/core/check/verify.sh"
+    if ! source "${INSTALL_DIRECTORY}/core/check/verify.sh"; then
+        fail_alert_load
+    fi
     printf "$(get_text log.liltress-workstation-checks-that-send-an-alert-n)"
     printf "$(get_text log.date-2 "$(date -Iseconds)")"
     printf "$(get_text log.host "$(hostname -s 2>/dev/null || hostname)")"
