@@ -2,14 +2,19 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <title>Liltress - Empreinte</title>
     <link rel="stylesheet" href="../base.css" />
   </head>
   <body data-panel="fingerprint" class="page-aide page-files">
     <div class="shell">
-      <aside class="nav">
+      <header class="panel-bar">
+        <p class="panel-bar-brand">Liltress</p>
+        <p class="panel-bar-title"></p>
+        <button class="panel-menu" type="button" aria-expanded="false" aria-controls="panel-nav">Menu</button>
+      </header>
+      <aside class="nav" id="panel-nav">
         <p class="brand">Liltress</p>
         <a class="mosaic-link" href="mosaic.html" aria-label="Mosaïque des services"
           ><svg class="mosaic-icon" viewBox="0 0 24 24" aria-hidden="true">

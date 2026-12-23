@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/vpn.txt
-# Updated at : 2026-12-16
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -287,7 +287,7 @@ Il manque {1}. Attendus : {2}. Présents : {3}.
 Fichier inattendu {1}. Attendus : {2}.
 
 [vpn.failover.drop]
-Le profil {1} ne répond plus. Il est supprimé.
+Le profil {1} ne répond pas. Il reste enregistré.
 
 [vpn.rm.last]
 Dernier profil {1} supprimé. Killswitch désarmé.

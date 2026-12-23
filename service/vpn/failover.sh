@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/failover.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -150,7 +150,7 @@ finish_vpn_failover_open() {
     log_success "${INSTALL_WATCHER:-BASH}" "vpn.failover.ok" "${name}"
 }
 
-# The same profile is attempted several times, then dropped.
+# The same profile is attempted several times, then skipped.
 run_vpn_failover_tries() {
     local name="$1" try raised
     try=1
@@ -177,7 +177,7 @@ remove_vpn_nm_profile() {
     fi
 }
 
-# The profile directory goes away. Integrity is visited three times.
+# The profile directory goes away. Integrity is visited twice.
 clear_vpn_profile() {
     local name="$1" reason="${2:-rm}" total saved_defer
     [[ -n "${name}" ]] || return 1
@@ -187,12 +187,6 @@ clear_vpn_profile() {
     rm -rf "$(get_vpn_profile_directory "${name}")"
     if declare -F remove_vpn_state >/dev/null 2>&1; then
         remove_vpn_state "${name}"
-    fi
-    if [[ "${reason}" == "dead" ]]; then
-        record_vpn_log failover "${name}" drop "${reason}"
-        log_info "${INSTALL_WATCHER:-BASH}" "vpn.failover.drop" "${name}"
-        refresh_vpn_integrity
-        return 0
     fi
     record_vpn_log rm "${name}" ok "${reason}"
     if [[ "${total}" == "1" ]]; then
@@ -216,7 +210,8 @@ run_vpn_failover_names() {
             continue
         fi
         run_vpn_failover_tries "${name}" && return 0
-        clear_vpn_profile "${name}" "dead"
+        record_vpn_log failover "${name}" drop "dead"
+        log_info "${INSTALL_WATCHER:-BASH}" "vpn.failover.drop" "${name}"
     done
     return 1
 }

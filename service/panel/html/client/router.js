@@ -1,4 +1,5 @@
 import { mountFooter } from "./footer.js";
+import { mountDrawer, syncDrawerTitle } from "./drawer.js";
 import { rebalanceLive } from "./balance.js";
 import { applyLocale, mountLocales, phrase } from "./locale.js";
 import { cleanPath } from "./paths.js";
@@ -119,7 +120,9 @@ function apply(doc, url) {
   ensureNotice(document);
   announceNotice(document);
   mountLocales(document);
+  mountDrawer(document);
   applyLocale(document);
+  syncDrawerTitle(document);
   document.body.dataset.ready = "1";
 }
 

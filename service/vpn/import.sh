@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/import.sh
-# Updated at : 2026-12-16
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -104,9 +104,10 @@ check_vpn_import_name() {
     fi
 }
 
+# A failed handshake keeps the stored profile. The tunnel is brought down.
 # shellcheck disable=SC2154
 fail_vpn_import_test() {
-    local name="$1" proto="$2" dest="$3"
+    local name="$1" proto="$2"
     if declare -F set_vpn_nm_hold_off >/dev/null 2>&1; then
         set_vpn_nm_hold_off
     fi
@@ -118,10 +119,6 @@ fail_vpn_import_test() {
     VPN_NM_FAULT=""
     if declare -F remove_vpn_nm_connection >/dev/null 2>&1; then
         remove_vpn_nm_connection "${name}" || true
-    fi
-    rm -rf "${dest}"
-    if declare -F remove_vpn_state >/dev/null 2>&1; then
-        remove_vpn_state "${name}"
     fi
     return 0
 }
@@ -163,7 +160,7 @@ finish_vpn_import() {
     note_vpn_import "vpn.import.connect" "${name}"
     if declare -F run_vpn_test >/dev/null 2>&1; then
         if ! run_vpn_test "${name}"; then
-            fail_vpn_import_test "${name}" "${proto}" "${dest}"
+            fail_vpn_import_test "${name}" "${proto}"
             return 1
         fi
     fi

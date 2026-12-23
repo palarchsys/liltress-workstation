@@ -206,6 +206,7 @@ const PHRASES = {
   Retirer: { en: "Remove", de: "Entfernen", es: "Quitar" },
   "Cible de base": { en: "Base target", de: "Basisziel", es: "Objetivo base" },
   Chargement: { en: "Loading", de: "Laden", es: "Carga" },
+  Menu: { en: "Menu", de: "Menü", es: "Menú" },
   Identifiant: { en: "Identifier", de: "Kennung", es: "Identificador" },
   Catégorie: { en: "Category", de: "Kategorie", es: "Categoría" },
   Moment: { en: "When", de: "Zeitpunkt", es: "Momento" },

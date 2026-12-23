@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/en/vpn.txt
-# Updated at : 2026-12-16
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -287,7 +287,7 @@ Missing {1}. Expected: {2}. Present: {3}.
 Unexpected file {1}. Expected: {2}.
 
 [vpn.failover.drop]
-Profile {1} no longer answers. It is deleted.
+Profile {1} does not answer. It stays stored.
 
 [vpn.rm.last]
 Last profile {1} deleted. Killswitch off.

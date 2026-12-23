@@ -72,6 +72,14 @@ body:has(.shell) {
   overflow: hidden;
 }
 
+.panel-bar {
+  display: none;
+}
+
+.nav-backdrop {
+  display: none;
+}
+
 .panel-foot {
   position: fixed;
   z-index: 4;
@@ -658,10 +666,10 @@ input[type="text"].field {
 
 .gate {
   display: grid;
-  min-height: 100vh;
+  min-height: 100dvh;
   place-items: center;
-  padding: 1.5rem;
-  padding-block-end: var(--foot-space);
+  padding-block: max(1.5rem, env(safe-area-inset-top, 0px)) max(1.5rem, env(safe-area-inset-bottom, 0px));
+  padding-inline: max(1.5rem, env(safe-area-inset-left, 0px)) max(1.5rem, env(safe-area-inset-right, 0px));
   scroll-padding-bottom: var(--foot-space);
 }
 
@@ -699,27 +707,71 @@ input[type="text"].field {
 }
 
 @media (max-width: 900px) {
-  body:has(.shell) {
-    height: auto;
-    overflow: auto;
-  }
-
-  .shell,
-  .layout {
-    grid-template-columns: 1fr;
+  :root {
+    --foot-space: calc(8rem + env(safe-area-inset-bottom, 0px));
   }
 
   .shell {
-    grid-template-areas: "nav" "page";
-    grid-template-rows: auto;
-    height: auto;
-    overflow: visible;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "bar"
+      "nav"
+      "page";
+    min-inline-size: 0;
   }
 
-  .nav,
-  .main {
-    min-height: 0;
-    overflow: visible;
+  body[data-drawer] .shell {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "bar"
+      "page";
+  }
+
+  .panel-bar {
+    display: flex;
+    grid-area: bar;
+    align-items: center;
+    gap: 0.6rem;
+    min-inline-size: 0;
+    padding-block: max(0.45rem, env(safe-area-inset-top, 0px)) 0.45rem;
+    padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
+    background: var(--paper);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-bar-brand {
+    flex: none;
+    margin: 0;
+    color: var(--gold);
+    font-size: 1.15rem;
+  }
+
+  .panel-bar-title {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--blue);
+  }
+
+  .panel-menu {
+    flex: none;
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+    margin-inline-start: auto;
+    padding: 0.35rem 0.7rem;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .panel-menu:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
   }
 
   .nav {
@@ -727,12 +779,89 @@ input[type="text"].field {
     border-bottom: 1px solid var(--border);
   }
 
-  .panel-foot {
+  body[data-drawer] .nav {
+    position: fixed;
+    z-index: 6;
+    inset-block: 0;
+    inset-inline-start: calc(-1 * min(20rem, calc(100vw - 3rem)));
+    width: min(20rem, calc(100vw - 3rem));
+    max-width: 100%;
+    padding-block: max(1.1rem, env(safe-area-inset-top, 0px)) max(0.75rem, env(safe-area-inset-bottom, 0px));
+    padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) 0.75rem;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    visibility: hidden;
+    overscroll-behavior: contain;
+  }
+
+  body[data-drawer] .shell.is-drawer-open .nav {
     inset-inline-start: 0;
+    visibility: visible;
+  }
+
+  body[data-drawer] .nav-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 5;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: color-mix(in srgb, #000 45%, transparent);
+    cursor: pointer;
+  }
+
+  body[data-drawer] .nav-backdrop[hidden] {
+    display: none;
+  }
+
+  .main {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: 1rem 0.85rem var(--foot-space);
+    overflow-wrap: break-word;
+  }
+
+  .page-head,
+  .notice,
+  .vpn-add,
+  .vpn-actions,
+  .alert-range,
+  .status-bar {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .notice {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .btn,
+  .vpn-actions .btn,
+  .vpn-add > .btn {
+    max-inline-size: 100%;
+    white-space: normal;
+  }
+
+  .panel-foot {
+    inset-inline: 0;
+    max-inline-size: 100%;
+    padding-inline: max(0.85rem, env(safe-area-inset-left, 0px)) max(0.85rem, env(safe-area-inset-right, 0px));
+  }
+
+  .panel-foot .foot-part {
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .loader {
     inset: 0;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
   }
 
   .mosaic,
@@ -741,6 +870,16 @@ input[type="text"].field {
   .cards.two,
   .profiles {
     columns: 1;
+  }
+
+  .page-vpn .vpn-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .page-vpn .vpn-chosen,
+  .vpn-picker-path {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -1136,7 +1275,37 @@ input[type="text"].field {
   }
 
   .page-vpn .vpn-facts {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .btn,
+  .panel-menu,
+  .notice-close,
+  .nav a,
+  .nav-locales button,
+  .svc,
+  .alert-item,
+  .stack .btn,
+  .gate .link,
+  input.switch,
+  .page-aide button.trash {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+
+  .nav a,
+  .svc,
+  .gate .link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .nav-locales button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 
@@ -1687,5 +1856,29 @@ body[data-panel]:not([data-ready]) .loader {
   .page-files .file-grid,
   .page-analyze .analyze-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .page-aide .roots,
+  .page-files .file-grid,
+  .page-analyze .analyze-grid,
+  .page-aide .excl-base,
+  .page-aide .excl-lift,
+  .page-aide .excl-scan,
+  .page-aide .excl-list.excl-base.is-balanced,
+  .page-aide .excl-list.excl-lift.is-balanced,
+  .page-aide .excl-list.excl-scan.is-balanced,
+  .page-chk .excl-base,
+  .page-chk .excl-list.excl-base.is-balanced {
+    grid-template-columns: 1fr;
+  }
+
+  .page-aide .excl-list {
+    columns: 1;
+  }
+
+  .page-aide .excl-add {
+    width: 100%;
   }
 }
