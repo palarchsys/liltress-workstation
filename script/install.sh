@@ -12,7 +12,7 @@
 # Note       : The configuration check runs before the runner starts.
 # Note       : A reinstall stops the boot pass and the chain before the tree is replaced.
 # Note       : A reinstall drops log/chain, log/alert, and log/access, and keeps log/install.
-# Note       : Databases already present are rebuilt once after a successful runner.
+# Note       : Databases are created or rebuilt once after a successful runner.
 # -----------------------------------------------------------------------------
 
 
@@ -247,14 +247,6 @@ ask_config_gate() {
     return 1
 }
 
-# A database already on disk is rebuilt after the runner, on the replaced tree.
-record_install_bases() {
-    INSTALL_BASE_HELD=0
-    if [[ -f /var/lib/aide/aide.db || -f /var/lib/aide/aide.db.gz || -f /var/lib/rkhunter/db/rkhunter.dat ]]; then
-        INSTALL_BASE_HELD=1
-    fi
-}
-
 get_install_prefix() {
     case "${INSTALL_ROOT##*/}" in
         liltress-workstation) printf 'w\n' ;;
@@ -356,21 +348,15 @@ refresh_install_bases() {
 }
 
 # The runner is a new process. It closes this line, then its own section.
-# A held database is rebuilt after that runner returns.
+# Databases are created or rebuilt after that runner returns.
 run_launch_runner() {
     begin_step_tree "script/run.sh"
     record_section_step
     log_success "${INSTALL_WATCHER}" "install.run.started"
     export STEP_TREE STEP_PENDING SECTION_OPEN SECTION_HAD_STEP
     cd "${INSTALL_ROOT}"
-    if [[ "${INSTALL_BASE_HELD:-0}" == "1" ]]; then
-        UPDATE_REBUILD=1 bash "${INSTALL_ROOT}/script/run.sh"
-    else
-        bash "${INSTALL_ROOT}/script/run.sh"
-    fi
-    if [[ "${INSTALL_BASE_HELD:-0}" == "1" ]]; then
-        refresh_install_bases
-    fi
+    UPDATE_REBUILD=1 bash "${INSTALL_ROOT}/script/run.sh"
+    refresh_install_bases
     exit 0
 }
 
@@ -435,7 +421,6 @@ product_install_run_03_write() {
         write_runtime_files "${INSTALL_ROOT}/src"
     fi
 
-    record_install_bases
     if ! stop_install_chain; then
         printf '%s\n' "Chain stop failed." >&2
         exit 1

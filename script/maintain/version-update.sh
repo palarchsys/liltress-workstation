@@ -368,7 +368,6 @@ refresh_update_aide() {
         begin_update_step "service/aide/init-db.sh"
     fi
     log_info "${INSTALL_WATCHER}" "log.the-calculation-of-the-fingerprints-can-take-sev"
-    log_info "${INSTALL_WATCHER}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
     if [[ -f "${root}/service/aide/refresh-db.sh" ]]; then
         run_update_logged bash "${root}/service/aide/refresh-db.sh" || return 1
     else
@@ -381,7 +380,6 @@ refresh_update_aide() {
 refresh_update_rkhunter() {
     begin_update_step "service/rkhunter/refresh-db.sh"
     log_info "${INSTALL_WATCHER}" "log.record-of-the-baseline-rkhunter"
-    log_info "${INSTALL_WATCHER}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
     if [[ -f "${root}/service/rkhunter/refresh-db.sh" ]]; then
         run_update_logged bash "${root}/service/rkhunter/refresh-db.sh" || return 1
     else

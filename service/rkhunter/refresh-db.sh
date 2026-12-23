@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/rkhunter/refresh-db.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -63,7 +63,6 @@ rkhunter_refresh_db_run_02_get() {
         exit 1
     fi
     log_info "${INSTALL_WATCHER:-BASH}" "log.record-of-the-baseline-rkhunter"
-    log_info "${INSTALL_WATCHER:-BASH}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
     rk_log="${INSTALL_LOG_DIR:-/var/lib/rkhunter}/rkhunter-refresh.log"
     mkdir -p "$(dirname -- "${rk_log}")"
     set +e

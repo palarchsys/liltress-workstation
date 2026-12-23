@@ -332,9 +332,6 @@ Installation terminée
 [log.record-of-the-baseline-help]
 Enregistrement de la base de référence AIDE
 
-[log.the-detail-stays-in-the-journal-not-in-the-termi]
-Le détail reste dans le journal, pas dans le terminal.
-
 [log.10s]
 %-10s {1}
 

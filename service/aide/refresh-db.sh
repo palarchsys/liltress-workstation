@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/aide/refresh-db.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -66,7 +66,6 @@ aide_refresh_db_run_02_get() {
         exit 1
     fi
     log_info "${INSTALL_WATCHER:-BASH}" "log.the-calculation-of-the-fingerprints-can-take-sev"
-    log_info "${INSTALL_WATCHER:-BASH}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
     # Two refreshes share this directory. One starts by unlinking database_out
     # while the other aide still has that path open, then the report names a file
     # that is already gone. The lock covers the removal, the init and the install.

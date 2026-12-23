@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/aide/init-db.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -27,7 +27,6 @@ aide_init_db_run_01_take() {
         exit 0
     fi
     log_info "${INSTALL_WATCHER}" "log.the-calculation-of-the-fingerprints-can-take-sev"
-    log_info "${INSTALL_WATCHER}" "log.the-detail-stays-in-the-journal-not-in-the-termi"
     if systemctl cat apt-listchanges.timer >/dev/null 2>&1; then
         systemctl disable --now apt-listchanges.timer >/dev/null 2>&1 || true
         log_info "${INSTALL_WATCHER}" "log.apt-listchanges-timer-stopped-before-the-aide-bas"

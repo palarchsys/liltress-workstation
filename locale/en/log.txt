@@ -332,9 +332,6 @@ Installation finished
 [log.record-of-the-baseline-help]
 Record of the baseline AIDE
 
-[log.the-detail-stays-in-the-journal-not-in-the-termi]
-The detail stays in the journal, not in the terminal.
-
 [log.10s]
 %-10s {1}
 
