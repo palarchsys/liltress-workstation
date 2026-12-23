@@ -11,6 +11,7 @@
 # Note       : The mirror update is a separate refresh.
 # Note       : A second scan waits on the common rkhunter lock.
 # Note       : USBGuard IPC paths alone stay silent. The audit marker still alerts.
+# Note       : The kept journal drops USBGuard IPC paths before the alert decision.
 # -----------------------------------------------------------------------------
 
 
@@ -144,6 +145,121 @@ check_rkhunter_ipc_only() {
     [[ "${ipc_count}" -gt 0 && "${kept_count}" -eq 0 ]]
 }
 
+# A line is dropped only when it names /dev paths and every one is USBGuard IPC.
+check_rkhunter_ipc_line() {
+    local line="$1"
+    local path=""
+    local seen=0
+    while IFS= read -r path; do
+        [[ -z "${path}" || "${path}" == "/dev" ]] && continue
+        seen=1
+        check_rkhunter_ipc_path "${path}" || return 1
+    done < <(printf '%s\n' "${line}" | grep -oE '/dev/[^[:space:]:]+' || true)
+    [[ "${seen}" -eq 1 ]]
+}
+
+check_rkhunter_dev_warning() {
+    local line="$1"
+    [[ "${line}" =~ [Ss]uspicious\ file\ types\ found\ in\ /dev ]]
+}
+
+# A remaining /dev path under the header is not USBGuard IPC.
+check_rkhunter_dev_kept() {
+    local line="$1"
+    local path=""
+    while IFS= read -r path; do
+        [[ -z "${path}" || "${path}" == "/dev" ]] && continue
+        check_rkhunter_ipc_path "${path}" && continue
+        return 0
+    done < <(printf '%s\n' "${line}" | grep -oE '/dev/[^[:space:]:]+' || true)
+    return 1
+}
+
+write_rkhunter_clean_line() {
+    local line="$1"
+    local dest="$2"
+    if check_rkhunter_ipc_line "${line}"; then
+        RKHUNTER_IPC_STRIPPED=1
+        return 0
+    fi
+    printf '%s\n' "${line}" >>"${dest}"
+}
+
+add_rkhunter_dev_line() {
+    local line="$1"
+    if check_rkhunter_ipc_line "${line}"; then
+        RKHUNTER_IPC_STRIPPED=1
+        return 0
+    fi
+    RKHUNTER_DEV_BODY+="${line}"$'\n'
+    if check_rkhunter_dev_kept "${line}"; then
+        RKHUNTER_DEV_KEPT=1
+    fi
+}
+
+# The /dev header stays only when another path remains under it.
+write_rkhunter_dev_block() {
+    local dest="$1"
+    if [[ -n "${RKHUNTER_DEV_HEADER}" && "${RKHUNTER_DEV_KEPT}" -eq 1 ]]; then
+        printf '%s\n' "${RKHUNTER_DEV_HEADER}" >>"${dest}"
+        if [[ -n "${RKHUNTER_DEV_BODY}" ]]; then
+            printf '%s' "${RKHUNTER_DEV_BODY}" >>"${dest}"
+        fi
+    elif [[ -n "${RKHUNTER_DEV_HEADER}" ]]; then
+        RKHUNTER_IPC_STRIPPED=1
+    fi
+    RKHUNTER_DEV_HEADER=""
+    RKHUNTER_DEV_BODY=""
+    RKHUNTER_DEV_KEPT=0
+}
+
+read_rkhunter_clean_log() {
+    local dest="$1"
+    local line=""
+    local in_dev=0
+    RKHUNTER_DEV_HEADER=""
+    RKHUNTER_DEV_BODY=""
+    RKHUNTER_DEV_KEPT=0
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        if [[ "${in_dev}" -eq 1 ]]; then
+            if [[ "${line}" == *"/dev/"* ]]; then
+                add_rkhunter_dev_line "${line}"
+                continue
+            fi
+            write_rkhunter_dev_block "${dest}"
+            in_dev=0
+        fi
+        if check_rkhunter_dev_warning "${line}"; then
+            RKHUNTER_DEV_HEADER="${line}"
+            in_dev=1
+            continue
+        fi
+        write_rkhunter_clean_line "${line}" "${dest}"
+    done <"${LOG_FILE}"
+    if [[ "${in_dev}" -eq 1 ]]; then
+        write_rkhunter_dev_block "${dest}"
+    fi
+}
+
+# Rewrite the kept journal after quarantine and before the alert decision.
+strip_rkhunter_ipc_log() {
+    local kept=""
+    [[ -f "${LOG_FILE}" ]] || return 0
+    kept="$(mktemp)"
+    RKHUNTER_IPC_STRIPPED=0
+    read_rkhunter_clean_log "${kept}"
+    cat "${kept}" >"${LOG_FILE}"
+    rm -f "${kept}"
+}
+
+# A cleaned journal with no remaining warning stays silent after IPC-only noise.
+check_rkhunter_clean() {
+    [[ "${CONFIRMED_COUNT:-0}" -eq 0 ]] || return 1
+    check_rkhunter_finding && return 1
+    [[ "${check_rc}" -eq 0 ]] && return 0
+    [[ "${RKHUNTER_IPC_STRIPPED:-0}" -eq 1 ]]
+}
+
 alert_rkhunter_warnings() {
     if [[ "${check_rc}" -eq 1 && "${CONFIRMED_COUNT:-0}" -eq 0 ]]; then
         set_rkhunter_note || true
@@ -155,8 +271,11 @@ alert_rkhunter_warnings() {
 }
 
 rkhunter_scan_run_02_check() {
+    strip_rkhunter_ipc_log
     if [[ "${check_rc}" -ge 128 ]]; then
         log_alert "$(get_crash_sentence "rkhunter" "${check_rc}")"
+    elif check_rkhunter_clean; then
+        log_pass "rkhunter OK"
     elif check_rkhunter_error; then
         log_alert "$(get_text watchdog.rkhunter-error-rc "${check_rc}")"
     elif check_rkhunter_ipc_only && [[ "${CONFIRMED_COUNT:-0}" -eq 0 ]]; then

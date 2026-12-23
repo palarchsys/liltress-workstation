@@ -10,7 +10,9 @@
 # Purpose    : Keep the chkrootkit lines that still deserve a mail, or store one accepted detection.
 # Note       : A warning title with nothing under it is dropped, including a pathless BPFDoor WARNING.
 # Note       : A BPFDoor title stays only when a body line names a BPFDoor path.
-# Note       : A line that names a path stays, including a Linux.Xor.DDoS path and a BPFDoor path.
+# Note       : An Xor.DDoS title stays only when a body line names /etc/cron.hourly/udev.sh or gcc.sh.
+# Note       : A /tmp path under that Xor.DDoS title leaves with the title when those cron files are absent.
+# Note       : A line that names a path stays, including a BPFDoor path and an Xor.DDoS cron.hourly path.
 # Note       : A vanished chkrootkit temporary under /tmp/tmp. is dropped. The same path stays a finding while it exists.
 # Note       : Official quiet lines stay out, including not infected, not tested, and not found.
 # Note       : A log term is read by a regular expression, not by a bare substring.
@@ -65,6 +67,10 @@ CHK_TEMP = re.compile(r"/tmp/tmp\.[A-Za-z0-9]+")
 CHK_HEAD = re.compile(r"(?i)(?:^|[\s:])head:")
 CHK_MISSING = re.compile(r"(?i)no such file|cannot open|impossible d.ouvrir|aucun fichier")
 BPFDOOR_PATH = re.compile(r"(?i)bpfdoor|haldrund|/proc/[^/\s]+/stack")
+XOR_TITLE = re.compile(r"^Searching for Linux\.Xor\.DDoS\.\.\.\s+WARNING$")
+XOR_POSSIBLE = re.compile(r"^WARNING: Possible Linux\.Xor\.DDoS installed:$")
+XOR_CRON = re.compile(r"/etc/cron\.hourly/(?:udev\.sh|gcc\.sh)")
+XOR_TMP = re.compile(r"(?:^|[\s:])/tmp/")
 
 
 def check_chkrootkit_quiet(line):
@@ -103,6 +109,20 @@ def check_section_title(line):
     return False
 
 
+def check_xor_possible(line):
+    return XOR_POSSIBLE.search(line.strip()) is not None
+
+
+def check_pathless_warning(line):
+    # The Xor.DDoS possible line stays for the section rule. Other pathless WARNING lines leave.
+    if check_xor_possible(line):
+        return False
+    stripped = line.strip()
+    if not stripped.startswith("WARNING:"):
+        return False
+    return not check_chkrootkit_path(line)
+
+
 def keep_chkrootkit_line(line, patterns):
     if not line.strip() or pattern_hits(line, patterns):
         return False
@@ -114,7 +134,7 @@ def keep_chkrootkit_line(line, patterns):
     # A path is the finding. A WARNING title with no path stays out.
     if check_chkrootkit_path(line):
         return True
-    if line.strip().startswith("WARNING:") and not check_chkrootkit_path(line):
+    if check_pathless_warning(line):
         return False
     return check_chkrootkit_finding(line)
 
@@ -147,12 +167,33 @@ def check_vanished_chk_temp(line):
     return not Path(match.group(0)).exists()
 
 
+def check_xor_title(line):
+    return XOR_TITLE.search(line.rstrip()) is not None
+
+
+def check_xor_cron(line):
+    return XOR_CRON.search(line) is not None
+
+
+def check_xor_tmp(line):
+    return XOR_TMP.search(line) is not None
+
+
+def get_xor_section(line, body):
+    # A local /tmp executable is not the cron.hourly mark this test names.
+    if any(check_xor_cron(item) for item in body):
+        return [line, *body]
+    return [item for item in body if not check_xor_possible(item) and not check_xor_tmp(item)]
+
+
 def keep_section(line, body):
     body = [item for item in body if not check_vanished_chk_temp(item)]
     if check_bpfdoor_title(line):
         if any(check_bpfdoor_path(item) for item in body):
             return [line, *body]
         return body
+    if check_xor_title(line):
+        return get_xor_section(line, body)
     if body:
         return [line, *body]
     return []
@@ -167,6 +208,9 @@ def drop_empty_sections(kept):
         if check_section_title(line):
             body, cursor = section_body(kept, cursor)
             chosen.extend(keep_section(line, body))
+            continue
+        if check_xor_possible(line):
+            cursor += 1
             continue
         if not check_vanished_chk_temp(line):
             chosen.append(line)
