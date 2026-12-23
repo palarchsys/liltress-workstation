@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/hardening.txt
-# Updated at : 2026-11-11
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -22,6 +22,9 @@ USB-Gerät blockiert
 
 [hardening.usbguard.body]
 USBGuard hat ein Gerät abgelehnt.
+
+[hardening.usbguard.quiet]
+kein USB-Gerät abgelehnt
 
 [hardening.ddos.skip]
 DDoS-Stufe 1. Die bisherigen Grenzen bleiben.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/report.py
-# Updated at : 2026-12-21
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Join one chain's raw service logs and the system journal.
 # Note       : The stamp is the previous chain epoch. An empty stamp reads the boot journal.
+# Note       : An on-access report keeps the journal in journal.log, not in the alert body.
 # -----------------------------------------------------------------------------
 
 
@@ -49,10 +50,23 @@ def journal_lines(stamp):
     return text.splitlines() if text else ["empty"]
 
 
+def check_access_report(chain_dir):
+    return (Path(chain_dir) / "raw" / "clamav-access.log").is_file()
+
+
+def write_journal_file(chain_dir, lines):
+    target = Path(chain_dir) / "journal.log"
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def write_report(chain_dir, stamp):
     lines = raw_sections(chain_dir)
-    lines.append("== journal")
-    lines.extend(journal_lines(stamp))
+    journal = journal_lines(stamp)
+    if check_access_report(chain_dir):
+        write_journal_file(chain_dir, journal)
+    else:
+        lines.append("== journal")
+        lines.extend(journal)
     lines.append("")
     target = Path(chain_dir) / "report.log"
     target.write_text("\n".join(lines), encoding="utf-8")

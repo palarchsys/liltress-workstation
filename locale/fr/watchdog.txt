@@ -185,6 +185,9 @@ ausearch erreur rc={1}
 [watchdog.audit-temporary-absent]
 fichier temporaire Auditd absent
 
+[watchdog.audit-classify-absent]
+classement Auditd indisponible
+
 [watchdog.chain-lock-held]
 passage sauté : le verrou de chaîne est tenu
 
@@ -271,6 +274,12 @@ IPs bloquées :
 
 [watchdog.quarantine]
 # Quarantaine
+
+[watchdog.quarantine-unchanged]
+inventaire de quarantaine inchangé
+
+[watchdog.process-scanner-left]
+processus non arrêté : scanner
 
 [watchdog.status-ufw]
 # STATUT UFW

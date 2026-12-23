@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : core/alert-advice.txt
-# Updated at : 2026-10-29
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1221,7 +1221,7 @@ malicious=alert.rk.deleted.malicious
 tool=rkhunter
 hold=0
 title=alert.rk.dev.title
-match=(?i)suspicious file types found in /dev|/dev/
+match=(?i)suspicious file types found in /dev
 command<<
 sudo bash << 'EOF'
 for p in {paths}; do

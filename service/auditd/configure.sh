@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/auditd/configure.sh
-# Updated at : 2026-12-14
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -87,6 +87,26 @@ write_audit_prelude() {
     add_audit_never "${rules}"
 }
 
+# Keep more rotated files so a watched write stays readable.
+set_audit_conf() {
+    local key="$1"
+    local value="$2"
+    local file="/etc/audit/auditd.conf"
+    if grep -Eq "^[[:space:]]*${key}[[:space:]]*=" "${file}"; then
+        sed -i -E "s|^[[:space:]]*${key}[[:space:]]*=.*|${key} = ${value}|" "${file}"
+        return 0
+    fi
+    printf '%s = %s\n' "${key}" "${value}" >>"${file}"
+}
+
+write_audit_retention() {
+    local file="/etc/audit/auditd.conf"
+    [[ -f "${file}" ]] || return 0
+    set_audit_conf max_log_file 32
+    set_audit_conf num_logs 10
+    set_audit_conf max_log_file_action ROTATE
+}
+
 auditd_configure_install "$@"
 require_root
 get_current_user
@@ -115,8 +135,11 @@ chmod 640 /etc/audit/rules.d/00-liltress-workstation.rules \
     /etc/audit/rules.d/50-liltress-workstation.rules \
     /etc/audit/rules.d/99-liltress-workstation.rules
 
+write_audit_retention
 run_silent "${INSTALL_WATCHER}" "configure.auditd.error" systemctl enable auditd
-if ! systemctl is-active --quiet auditd; then
+if systemctl is-active --quiet auditd; then
+    run_silent "${INSTALL_WATCHER}" "configure.auditd.error" systemctl restart auditd
+else
     run_silent "${INSTALL_WATCHER}" "configure.auditd.error" systemctl start auditd
 fi
 

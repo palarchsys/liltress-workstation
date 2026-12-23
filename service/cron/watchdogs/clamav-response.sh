@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/clamav-response.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,8 +9,10 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Quarantine one detection and record the actions.
 # Note       : Logs stay under the Liltress cron directories or /run.
-# Note       : A detection signals one non-critical holder.
+# Note       : A detection never stops clamd, clamonacc, freshclam, or a Liltress process.
+# Note       : The holder pid, exe, and reason are logged before any action.
 # Note       : A detection isolates new outbound flows for NET_ISOLATE_SEC seconds.
+# Note       : The postfix account may still open the submission connection during isolate.
 # -----------------------------------------------------------------------------
 
 
@@ -78,10 +80,79 @@ read_clamav_holder() {
     printf '%s\n' "${pid}"
 }
 
-# Pid 1 and a root owner stay untouched.
+read_clamav_exe() {
+    local pid="$1"
+    readlink -f "/proc/${pid}/exe" 2>/dev/null || true
+}
+
+read_clamav_comm() {
+    local pid="$1"
+    cat "/proc/${pid}/comm" 2>/dev/null || true
+}
+
+# Scanner binaries stay up even when the account is not root.
+check_clamav_scanner() {
+    local comm="$1"
+    local exe="$2"
+    local base=""
+    base="$(basename -- "${exe}")"
+    case "${comm}" in
+        clamd | clamonacc | freshclam | clamscan | clamdscan) return 0 ;;
+    esac
+    case "${base}" in
+        clamd | clamonacc | freshclam | clamscan | clamdscan) return 0 ;;
+    esac
+    return 1
+}
+
+# A product executable or command line under BASE is a Liltress process.
+check_clamav_product() {
+    local pid="$1"
+    local exe="$2"
+    local cmd=""
+    if [[ -n "${BASE:-}" && "${exe}" == "${BASE}"/* ]]; then
+        return 0
+    fi
+    cmd="$(tr '\0' ' ' <"/proc/${pid}/cmdline" 2>/dev/null || true)"
+    [[ -n "${cmd}" ]] || return 1
+    [[ -n "${BASE:-}" && "${cmd}" == *"${BASE}"* ]]
+}
+
+read_holder_text() {
+    local key="$1"
+    local fallback="$2"
+    if declare -F get_text >/dev/null 2>&1; then
+        get_text "${key}"
+        return 0
+    fi
+    printf '%s\n' "${fallback}"
+}
+
+# The holder is named before quarantine, signal, or isolate.
+record_clamav_holder() {
+    local target="" pid="" exe="" comm="" reason=""
+    for target in "${file}" "${stored}"; do
+        check_clamav_target "${target}" || continue
+        pid="$(read_clamav_holder "${target}")"
+        [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] || continue
+        exe="$(read_clamav_exe "${pid}")"
+        comm="$(read_clamav_comm "${pid}")"
+        reason="holder"
+        if check_clamav_scanner "${comm}" "${exe}"; then
+            reason="scanner"
+        elif check_clamav_product "${pid}" "${exe}"; then
+            reason="product"
+        fi
+        printf 'holder pid=%s exe=%s reason=%s\n' "${pid}" "${exe:-absent}" "${reason}" >>"${LOG_FILE}"
+        return 0
+    done
+    printf 'holder pid=none exe=none reason=absent\n' >>"${LOG_FILE}"
+}
+
+# Pid 1, a root owner, the scanner, and a Liltress process stay untouched.
 signal_clamav_pid() {
     local pid="$1"
-    local comm uid
+    local comm uid exe
     if [[ "${pid}" == "1" ]]; then
         action_process="processus non arrêté : pid 1"
         return 0
@@ -91,9 +162,14 @@ signal_clamav_pid() {
         action_process="processus non arrêté : uid 0"
         return 0
     fi
-    comm="$(cat "/proc/${pid}/comm" 2>/dev/null || true)"
-    if check_clamav_denied "${comm}"; then
-        action_process="processus non arrêté : ${comm}"
+    comm="$(read_clamav_comm "${pid}")"
+    exe="$(read_clamav_exe "${pid}")"
+    if check_clamav_scanner "${comm}" "${exe}"; then
+        action_process="$(read_holder_text watchdog.process-scanner-left "processus non arrêté : scanner")"
+        return 0
+    fi
+    if check_clamav_product "${pid}" "${exe}" || check_clamav_denied "${comm}"; then
+        action_process="processus non arrêté : ${comm:-produit}"
         return 0
     fi
     if [[ -z "${comm}" ]]; then
@@ -118,6 +194,14 @@ signal_clamav_holder() {
         signal_clamav_pid "${pid}"
         return 0
     done
+}
+
+# Postfix keeps the submission port. Other new outbound flows stay rejected.
+add_isolate_postfix() {
+    local uid=""
+    uid="$(id -u postfix 2>/dev/null || true)"
+    [[ "${uid}" =~ ^[0-9]+$ ]] || return 0
+    nft add rule inet w_isolate output meta skuid "${uid}" accept
 }
 
 # The timer removes the table after the chosen delay.
@@ -150,6 +234,7 @@ apply_net_isolate() {
     nft add rule inet w_isolate output ip daddr 127.0.0.0/8 accept
     nft add rule inet w_isolate output ip6 daddr ::1 accept
     nft add rule inet w_isolate output meta l4proto '{ tcp, udp }' th dport 53 accept
+    add_isolate_postfix
     nft add rule inet w_isolate output reject
     arm_isolate_timer "${sec}"
 }
@@ -258,6 +343,7 @@ clamav_response_watchdog_run_03_run() {
 }
 
 clamav_response_watchdog_run_04_apply() {
+    record_clamav_holder
     apply_clamav_quarantine
     if declare -F record_quarantine_origin >/dev/null 2>&1; then
         case "${action_quarantine}" in

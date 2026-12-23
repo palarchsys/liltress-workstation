@@ -17,7 +17,10 @@
 # Note       : A tool error chooses the review row. Heuristics.Limits.Exceeded is not infected.
 # Note       : A successful debsums repair stays silent when no file is still changed.
 # Note       : A chkrootkit title without a path, and a denied capture, stay silent.
+# Note       : A BPFDoor WARNING without a path stays a review finding.
 # Note       : A chkrootkit line that names a path stays a finding.
+# Note       : A USBGuard quiet line stays silent. A mute clamd stays a review error.
+# Note       : An unchanged residual quarantine inventory stays silent. A first presence stays a finding.
 # Note       : A log term is read by a regular expression, not by a bare substring.
 # -----------------------------------------------------------------------------
 
@@ -253,6 +256,8 @@ def list_quiet_keys():
         "watchdog.clamscan-nothing-to-examine",
         "watchdog.no-execution-temporary",
         "watchdog.ausearch-absent",
+        "hardening.usbguard.quiet",
+        "watchdog.quarantine-unchanged",
     )
 
 
@@ -307,6 +312,8 @@ def list_fallback_quiet_en():
         "rkhunter OK",
         "debsums OK",
         "clamscan OK",
+        "no USB device refused",
+        "quarantine inventory unchanged",
     )
 
 
@@ -328,6 +335,8 @@ def list_fallback_quiet_fr():
         "rkhunter OK",
         "debsums OK",
         "clamscan OK",
+        "aucun appareil USB refusé",
+        "inventaire de quarantaine inchangé",
     )
 
 
@@ -355,6 +364,8 @@ def list_fallback_quiet_de():
         "rkhunter OK",
         "debsums OK",
         "clamscan OK",
+        "kein USB-Gerät abgelehnt",
+        "Quarantänebestand unverändert",
     )
 
 
@@ -382,6 +393,8 @@ def list_fallback_quiet_es():
         "rkhunter OK",
         "debsums OK",
         "clamscan OK",
+        "ningún aparato USB rechazado",
+        "inventario de cuarentena sin cambios",
     )
 
 
@@ -452,6 +465,7 @@ def list_fallback_error():
         "ausearch erreur rc=",
         "ausearch error rc=",
         "ausearch Fehler rc=",
+        "no reply from clamd",
         "REPLACED",
         "Vulnerable but disabled",
         "infected but disabled",
@@ -604,9 +618,14 @@ def line_quiet(line):
 def check_chkrootkit_quiet(line):
     text = line.strip()
     low = text.lower()
+    if re.search(r"(?i)\bBPFDoor\b", text):
+        return False
     if re.search(r"(?i)\bnot promisc\b|\bno packet sniffer sockets\b", low):
         return True
     if re.search(r"^Checking `(basename|date|dirname|echo|env)'\.\.\. +INFECTED$", text):
+        return True
+    # Official quiet lines stay quiet even when the sentence names a directory.
+    if re.search(r"(?i)\bnot infected\b|\bnot tested\b|\bnot found\b", low):
         return True
     if re.search(r"(?:^|[\s:])/", text):
         return False
@@ -620,11 +639,33 @@ def check_chkrootkit_path(line):
 def check_chkrootkit_alert(line):
     if check_chkrootkit_quiet(line):
         return False
+    if re.search(r"(?i)\bBPFDoor\b", line):
+        return True
     if check_chkrootkit_path(line):
         return True
     if has_token(line, list_alert_phrases("chkrootkit")):
         return True
     return has_token(line, FALLBACK_TOKENS)
+
+
+def list_quarantine_unchanged():
+    return (
+        "quarantine inventory unchanged",
+        "inventaire de quarantaine inchangé",
+        "Quarantänebestand unverändert",
+        "inventario de cuarentena sin cambios",
+    )
+
+
+def check_quarantine_residual(body):
+    return any(phrase in body for phrase in list_quarantine_unchanged())
+
+
+def check_clamav_line(line):
+    text = line.strip()
+    if re.search(r"(?i)no reply from clamd", text):
+        return True
+    return re.match(r"^/var/lib/clamav/quarantine/\S+$", text) is not None
 
 
 def check_line_alert(service, line):
@@ -634,6 +675,8 @@ def check_line_alert(service, line):
         return False
     if service == "chkrootkit":
         return check_chkrootkit_alert(line)
+    if service == "clamav" and check_clamav_line(line):
+        return True
     if has_token(line, list_alert_phrases(service)):
         return True
     if service in KNOWN:
@@ -642,7 +685,10 @@ def check_line_alert(service, line):
 
 
 def body_hit(service, body):
+    residual = service == "clamav" and check_quarantine_residual(body)
     for line in body.splitlines():
+        if residual and re.match(r"^/var/lib/clamav/quarantine/\S+$", line.strip()):
+            continue
         if check_line_alert(service, line):
             return True
     return False

@@ -13,7 +13,8 @@
 # Note       : The stamp stays month/day/year. ausearch receives the date and the time apart.
 # Note       : A PATH record of a kept event stays, so the alert can name the file.
 # Note       : Each ausearch call is bounded. A timeout keeps the stamp.
-# Note       : Temporary files stay until classification ends.
+# Note       : ausearch reads the audit logs. Standard input stays closed.
+# Note       : Classification runs in Python. A clean pass still writes the watch log.
 # -----------------------------------------------------------------------------
 
 
@@ -37,86 +38,6 @@ record_audit_stamp() {
     chmod 600 "${stamp}"
 }
 
-check_audit_line_own() {
-    local line="$1"
-    local root="${BASE}/service/cron/watchdogs"
-    local cron="${BASE}/cron/bin"
-    [[ "${line}" == *"cwd=${root}"* ]] && return 0
-    [[ "${line}" == *"cwd=${cron}"* ]] && return 0
-    [[ "${line}" == *"exe=${root}/"* ]] && return 0
-    return 1
-}
-
-# A rule load names the watch key. It is not a watched write.
-check_audit_line_rule() {
-    grep -Eq '(^|[[:space:]])type=CONFIG_CHANGE([[:space:]]|$)' <<<"$1" || return 1
-    grep -Eq '(^|[[:space:]])op=add_rule([[:space:]]|$)' <<<"$1" && return 0
-    return 1
-}
-
-# A later CONFIG_CHANGE, including a removed rule, stays a finding.
-check_audit_line_change() {
-    grep -Eq '(^|[[:space:]])type=CONFIG_CHANGE([[:space:]]|$)' <<<"$1" && return 0
-    return 1
-}
-
-check_audit_line_exec() {
-    grep -Eq '(^|[[:space:]])key="?exec-tmp"?([[:space:]]|$)' <<<"$1" && return 0
-    return 1
-}
-
-check_audit_line_anom() {
-    local line="$1"
-    [[ "${line}" == *type=ANOM_* ]] && return 0
-    [[ "${line}" == *type=USER_LOGIN* && "${line}" == *res=failed* ]] && return 0
-    [[ "${line}" == *type=USER_AUTH* && "${line}" == *res=failed* ]] && return 0
-    return 1
-}
-
-# Logs, cron output, and VPN state move. They are not an integrity finding.
-check_audit_line_moving() {
-    local line="$1"
-    [[ "${line}" == *"${BASE}/log/"* ]] && return 0
-    [[ "${line}" == *"${BASE}/cron/"* ]] && return 0
-    [[ "${line}" == *"${BASE}/vpn/"* ]] && return 0
-    [[ "${line}" == *"/etc/systemd/system/timers.target.wants/"* ]] && return 0
-    [[ "${line}" == *"/etc/NetworkManager/"* ]] && return 0
-    [[ "${line}" == *"/etc/resolv.conf"* ]] && return 0
-    return 1
-}
-
-check_audit_line_watch() {
-    local line="$1"
-    local key=""
-    check_audit_line_moving "${line}" && return 1
-    for key in identity sudoers ssh-config ufw-config w-config; do
-        grep -Eq "(^|[[:space:]])key=\"?${key}\"?([[:space:]]|$)" <<<"${line}" && return 0
-    done
-    return 1
-}
-
-check_audit_line_keep() {
-    local line="$1"
-    check_audit_line_own "${line}" && return 1
-    check_audit_line_rule "${line}" && return 1
-    check_audit_line_change "${line}" && return 0
-    check_audit_line_exec "${line}" && return 0
-    check_audit_line_anom "${line}" && return 0
-    check_audit_line_watch "${line}"
-}
-
-read_audit_serial() {
-    local found=""
-    found="$(grep -Eo 'msg=audit\([^)]*:[0-9]+\)' <<<"$1" || true)"
-    found="${found##*:}"
-    printf '%s\n' "${found%\)}"
-}
-
-check_audit_line_path() {
-    grep -Eq '(^|[[:space:]])type=PATH([[:space:]]|$)' <<<"$1" && return 0
-    return 1
-}
-
 # A vanished temporary file is an Auditd error. The stamp stays.
 fail_audit_missing() {
     audit_temps_held=0
@@ -135,53 +56,12 @@ require_audit_temps() {
     require_audit_file "${found}"
     require_audit_file "${extra}"
     require_audit_file "${kept}"
-    require_audit_file "${serials}"
 }
 
 # A subshell EXIT must not delete the files while classification still runs.
 remove_audit_temps() {
     [[ "${audit_temps_held:-0}" == "1" ]] && return 0
-    rm -f -- "${found:-}" "${extra:-}" "${kept:-}" "${serials:-}"
-}
-
-collect_audit_serials() {
-    local line=""
-    local serial=""
-    require_audit_file "${found}"
-    require_audit_file "${serials}"
-    : >"${serials}"
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        check_audit_line_keep "${line}" || continue
-        serial="$(read_audit_serial "${line}")"
-        if [[ -n "${serial}" ]]; then
-            printf '%s\n' "${serial}" >>"${serials}"
-        fi
-    done <"${found}"
-}
-
-check_audit_serial_kept() {
-    require_audit_file "${serials}"
-    [[ -s "${serials}" ]] || return 1
-    grep -Fxq -- "$1" "${serials}"
-}
-
-collect_audit_hits() {
-    local line=""
-    local serial=""
-    require_audit_file "${found}"
-    require_audit_file "${kept}"
-    collect_audit_serials
-    : >"${kept}"
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        if check_audit_line_keep "${line}"; then
-            printf '%s\n' "${line}" >>"${kept}"
-            continue
-        fi
-        serial="$(read_audit_serial "${line}")"
-        if [[ -n "${serial}" ]] && check_audit_line_path "${line}" && check_audit_serial_kept "${serial}"; then
-            printf '%s\n' "${line}" >>"${kept}"
-        fi
-    done <"${found}"
+    rm -f -- "${found:-}" "${extra:-}" "${kept:-}"
 }
 
 check_audit_kept_exec() {
@@ -197,10 +77,10 @@ invoke_ausearch() {
         return 124
     fi
     if declare -F run_limited >/dev/null 2>&1; then
-        run_limited timeout --signal=TERM --kill-after=10 120 "$@" >"${dest}" 2>&1
+        run_limited timeout --signal=TERM --kill-after=10 120 "$@" >"${dest}" 2>&1 </dev/null
         return $?
     fi
-    timeout --signal=TERM --kill-after=10 120 "$@" >"${dest}" 2>&1
+    timeout --signal=TERM --kill-after=10 120 "$@" >"${dest}" 2>&1 </dev/null
 }
 
 # The stored stamp keeps a four-digit year. The call splits date and time.
@@ -233,13 +113,13 @@ invoke_audit_search() {
     local short=""
     shift 3
     read_audit_start "${start}"
-    invoke_ausearch "${dest}" "${bin}" "$@" -ts "${AUDIT_DAY}" "${AUDIT_CLOCK}" -i
+    invoke_ausearch "${dest}" "${bin}" --input-logs "$@" -ts "${AUDIT_DAY}" "${AUDIT_CLOCK}" -i
     status=$?
     require_audit_file "${dest}"
     if [[ "${status}" -ne 0 ]] && check_audit_date_reject "${dest}"; then
         short="$(short_audit_day "${AUDIT_DAY}")"
         if [[ "${short}" != "${AUDIT_DAY}" ]]; then
-            invoke_ausearch "${dest}" "${bin}" "$@" -ts "${short}" "${AUDIT_CLOCK}" -i
+            invoke_ausearch "${dest}" "${bin}" --input-logs "$@" -ts "${short}" "${AUDIT_CLOCK}" -i
             status=$?
             require_audit_file "${dest}"
         fi
@@ -247,17 +127,18 @@ invoke_audit_search() {
     return "${status}"
 }
 
-# Code 1 with no event line is empty only when the text is a no-match notice.
+# Code 1 is empty only when ausearch printed a no-match notice.
 check_ausearch_blank() {
     local file="$1"
     local line=""
+    local seen=0
     [[ -f "${file}" ]] || return 1
     while IFS= read -r line || [[ -n "${line}" ]]; do
         [[ -z "${line}" ]] && continue
-        [[ "${line}" == *"no match"* || "${line}" == *"<no matches>"* ]] && continue
-        return 1
+        [[ "${line}" == *"no match"* || "${line}" == *"<no matches>"* ]] || return 1
+        seen=1
     done <"${file}"
-    return 0
+    [[ "${seen}" -eq 1 ]]
 }
 
 check_ausearch_error() {
@@ -300,41 +181,170 @@ check_audit_search_end() {
     fi
 }
 
-read_audit_window() {
+# A blank search stays out. Event lines join the window.
+append_audit_search() {
+    require_audit_file "${extra}"
+    require_audit_file "${found}"
+    if grep -q 'type=' "${extra}"; then
+        cat "${extra}" >>"${found}"
+    fi
+}
+
+collect_audit_keys() {
+    local bin="$1"
+    local start="$2"
+    local key=""
+    local status=0
+    for key in exec-tmp identity sudoers ssh-config ufw-config w-config; do
+        set +e
+        invoke_audit_search "${extra}" "${bin}" "${start}" -k "${key}"
+        status=$?
+        set -e
+        check_audit_search_end "${status}" "${extra}"
+        append_audit_search
+    done
+}
+
+collect_audit_types() {
     local bin="$1"
     local start="$2"
     local status=0
+    local types=""
+    types="CONFIG_CHANGE,USER_LOGIN,USER_AUTH"
+    types+=",ANOM_PROMISCUOUS,ANOM_ABEND,ANOM_LINK,ANOM_CREAT"
+    types+=",ANOM_LOGIN_FAILURES,ANOM_LOGIN_TIME,ANOM_LOGIN_SESSIONS"
+    types+=",ANOM_LOGIN_ACCT,ANOM_LOGIN_LOCATION,ANOM_MAX_DAC,ANOM_MAX_MAC"
+    types+=",ANOM_AMTU_FAIL,ANOM_RBAC_FAIL,ANOM_RBAC_INTEGRITY_FAIL"
+    types+=",ANOM_CRYPTO_FAIL,ANOM_ACCESS_FS,ANOM_EXEC,ANOM_MK_EXEC"
+    types+=",ANOM_ADD_ACCT,ANOM_DEL_ACCT,ANOM_MOD_ACCT,ANOM_ROOT_TRANS"
+    types+=",ANOM_LOGIN_SERVICE,ANOM_LOGIN_ROOT,ANOM_ORIGIN_FAILURES,ANOM_SESSION"
     set +e
-    invoke_audit_search "${found}" "${bin}" "${start}" -k exec-tmp
-    status=$?
-    set -e
-    check_audit_search_end "${status}" "${found}"
-    set +e
-    invoke_audit_search "${extra}" "${bin}" "${start}"
+    invoke_audit_search "${extra}" "${bin}" "${start}" -m "${types}"
     status=$?
     set -e
     check_audit_search_end "${status}" "${extra}"
-    require_audit_file "${found}"
-    require_audit_file "${extra}"
-    cat "${extra}" >>"${found}"
+    append_audit_search
+}
+
+read_audit_window() {
+    local bin="$1"
+    local start="$2"
+    : >"${found}"
+    collect_audit_keys "${bin}" "${start}"
+    collect_audit_types "${bin}" "${start}"
+}
+
+check_audit_python_file() {
+    [[ -n "$1" && -f "$1" ]]
+}
+
+# The installed tree keeps Python under the product root.
+locate_audit_python() {
+    local directory="${HERE}"
+    local hops=0
+    local candidate=""
+    for candidate in \
+        "${BASE:-}/python/scan/audit-window.py" \
+        "${CONFIG_BASE_DIRECTORY:-}/python/scan/audit-window.py" \
+        "${INSTALL_DIRECTORY:-}/python/scan/audit-window.py" \
+        "${PRODUCT_ROOT:-}/python/scan/audit-window.py" \
+        "${HERE}/../../../python/scan/audit-window.py"; do
+        if check_audit_python_file "${candidate}"; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    while [[ "${hops}" -lt 16 && "${directory}" != "/" ]]; do
+        candidate="${directory}/python/scan/audit-window.py"
+        if check_audit_python_file "${candidate}"; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+        candidate="${directory}/share/python/scan/audit-window.py"
+        if check_audit_python_file "${candidate}"; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+        directory="$(dirname -- "${directory}")"
+        hops=$((hops + 1))
+    done
+    return 1
+}
+
+fail_audit_classify() {
+    printf '%s\n' "$(get_text watchdog.audit-classify-absent)" >"${LOG_FILE}"
+    log_alert "$(get_text watchdog.audit-classify-absent)"
+    audit_temps_held=0
+    exit 0
+}
+
+classify_audit_window() {
+    local python_file=""
+    local status=0
+    require_audit_temps
+    python_file="$(locate_audit_python || true)"
+    if [[ -z "${python_file}" ]] || ! command -v python3 >/dev/null 2>&1; then
+        fail_audit_classify
+    fi
+    set +e
+    python3 "${python_file}" "${BASE}" "${found}" "${kept}"
+    status=$?
+    set -e
+    if [[ "${status}" -ne 0 ]]; then
+        fail_audit_classify
+    fi
+    require_audit_file "${kept}"
 }
 
 finish_audit_window() {
     require_audit_temps
-    collect_audit_hits
+    classify_audit_window
     require_audit_file "${kept}"
-    record_audit_stamp
     if check_audit_kept_exec; then
         cat "${kept}" >>"${LOG_FILE}"
         log_alert "$(get_text watchdog.execution-since-a-directory-temporary)"
+        record_audit_stamp
         return 0
     fi
     if [[ -s "${kept}" ]]; then
         cat "${kept}" >>"${LOG_FILE}"
         log_alert "$(get_text log.events-of-audit-abnormal-ausearch)"
+        record_audit_stamp
         return 0
     fi
-    printf '%s\n' "$(get_text watchdog.no-execution-temporary)"
+    printf '%s\n' "$(get_text watchdog.no-execution-temporary)" | tee -a "${LOG_FILE}"
+    record_audit_stamp
+}
+
+# A pass timeout is an Auditd error. The stamp stays.
+fail_audit_pass() {
+    printf '%s\n' "timeout" >"${LOG_FILE}"
+    printf 'ausearch rc=124\n' >>"${LOG_FILE}"
+    log_alert "$(get_text watchdog.ausearch-error-rc 124)"
+    audit_temps_held=0
+    exit 0
+}
+
+bound_audit_pass() {
+    local status=0
+    local timer=""
+    if [[ -x /usr/bin/timeout ]]; then
+        timer="/usr/bin/timeout"
+    elif command -v timeout >/dev/null 2>&1; then
+        timer="$(command -v timeout)"
+    else
+        fail_audit_pass
+    fi
+    export BASE STAMP LOG_DIR ALERT_DIR LOG_FILE ALERT_FILE MODULE_NAME stamp
+    set +e
+    AUDITD_SCAN_INNER=1 "${timer}" --signal=TERM --kill-after=10 300 \
+        bash "${HERE}/scan-auditd.sh" "$@"
+    status=$?
+    set -e
+    if [[ "${status}" -eq 124 || "${status}" -eq 137 ]]; then
+        fail_audit_pass
+    fi
+    exit "${status}"
 }
 
 auditd_scan_run_01_get() {
@@ -380,7 +390,6 @@ auditd_scan_run_02_get() {
     found="$(mktemp)"
     extra="$(mktemp)"
     kept="$(mktemp)"
-    serials="$(mktemp)"
     audit_temps_held=1
     trap 'remove_audit_temps' EXIT
     start="$(head -n 1 "${stamp}")"
@@ -392,6 +401,9 @@ auditd_scan_run_02_get() {
 
 auditd_scan_run() {
     auditd_scan_run_01_get "$@"
+    if [[ "${AUDITD_SCAN_INNER:-}" != "1" ]]; then
+        bound_audit_pass "$@"
+    fi
     auditd_scan_run_02_get "$@"
 }
 

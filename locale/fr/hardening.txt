@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/fr/hardening.txt
-# Updated at : 2026-11-11
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -22,6 +22,9 @@ Appareil USB bloqué
 
 [hardening.usbguard.body]
 USBGuard a refusé un appareil.
+
+[hardening.usbguard.quiet]
+aucun appareil USB refusé
 
 [hardening.ddos.skip]
 Niveau DDoS 1. Les limites actuelles restent.

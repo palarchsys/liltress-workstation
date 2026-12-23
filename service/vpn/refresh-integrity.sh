@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/refresh-integrity.sh
-# Updated at : 2026-12-16
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -69,29 +69,60 @@ refresh_rkhunter_database() {
     fi
 }
 
+# The first existing list is the one the fingerprint scan hashes.
+locate_vpn_fingerprint_list() {
+    local base="$1"
+    local candidate=""
+    for candidate in \
+        "${base}/config/service/integrity/fingerprint.list" \
+        "${base}/config/service/integrity/paths.list"; do
+        if [[ -f "${candidate}" ]]; then
+            printf '%s\n' "${candidate}"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# One sha256sum line per present file.
+collect_vpn_path_lines() {
+    local list="$1"
+    local base="$2"
+    local path=""
+    while read -r path; do
+        path="${path//__HF_BASE__/${base}}"
+        [[ -n "${path}" && "${path}" != \#* && -f "${path}" ]] || continue
+        sha256sum -- "${path}"
+    done <"${list}" | sort
+}
+
 refresh_path_stamp() {
-    local base list stamp current path
+    local base="" list="" stamp="" current=""
     base="$(get_product_base)"
-    list="${base}/config/service/integrity/paths.list"
-    if [[ ! -f "${list}" ]]; then
+    if ! list="$(locate_vpn_fingerprint_list "${base}")"; then
         log_info "${INSTALL_WATCHER}" "vpn.integrity.skip" "integrity"
         return 0
     fi
     if ! stamp="$(get_watchdog_runtime_file "${base}" integrity.sha256)"; then
         log_error "${INSTALL_WATCHER}" "vpn.integrity.stamp"
-        return 0
+        return 1
     fi
     current="$(mktemp)"
-    trap 'rm -f "${current}"' EXIT
-    while read -r path; do
-        [[ -n "${path}" && "${path}" != \#* && -f "${path}" ]] || continue
-        sha256sum -- "${path}"
-    done <"${list}" | sort >"${current}"
+    collect_vpn_path_lines "${list}" "${base}" >"${current}"
+    # An empty digest is not a seal.
+    if [[ ! -s "${current}" ]]; then
+        rm -f -- "${current}"
+        log_error "${INSTALL_WATCHER}" "vpn.integrity.stamp"
+        return 1
+    fi
     mkdir -p -- "$(dirname -- "${stamp}")"
     if ! cat "${current}" >"${stamp}"; then
+        rm -f -- "${current}"
         log_error "${INSTALL_WATCHER}" "vpn.integrity.stamp"
+        return 1
     fi
     chmod 600 "${stamp}"
+    rm -f -- "${current}"
     wrote=1
 }
 

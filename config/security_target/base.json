@@ -171,6 +171,18 @@
       "added": "2026-12-10"
     },
     {
+      "id": "clamonacc-exclude-24",
+      "path": "__HF_BASE__/vpn",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "clamonacc-exclude-25",
+      "path": "__HF_BASE__/vpn/*.tmp",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
       "id": "clamonacc-include-01",
       "path": "/media",
       "action": "include",
@@ -369,6 +381,18 @@
       "path": "/var/lib/rkhunter/",
       "action": "exclude",
       "added": "2026-12-10"
+    },
+    {
+      "id": "aide-exclude-39",
+      "path": "__HF_BASE__/.*__pycache__($|/)",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
+      "id": "aide-exclude-40",
+      "path": "__HF_BASE__/.*\\.pyc$",
+      "action": "exclude",
+      "added": "2026-12-23"
     },
     {
       "id": "aide-include-01",

@@ -9,6 +9,8 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Prepare the on-access scanner and the quarantine directory.
 # Note       : A missing clamonacc unit stops the script.
+# Note       : The product VPN directory and vpn.json.tmp stay out of on-access scanning.
+# Note       : ClamAV keeps /var/lib/clamav/tmp as its temporary directory.
 # -----------------------------------------------------------------------------
 
 
@@ -111,9 +113,26 @@ write_onaccess_event() {
     else
         printf '%s\n' "${virus_line}" >>"${clam_conf}"
     fi
-    if ! grep -q '^TemporaryDirectory ' "${clam_conf}"; then
+    if grep -q '^TemporaryDirectory ' "${clam_conf}"; then
+        sed -i "s|^TemporaryDirectory .*|TemporaryDirectory ${CLAMAV_TEMPORARY_DIRECTORY}|" "${clam_conf}"
+    else
         printf 'TemporaryDirectory %s\n' "${CLAMAV_TEMPORARY_DIRECTORY}" >>"${clam_conf}"
     fi
+}
+
+# The watched parent is split by dropping the VPN include, then the exclude is written.
+write_onaccess_product_exclude() {
+    local vpn="" tmp=""
+    vpn="${CONFIG_BASE_DIRECTORY}/vpn"
+    tmp="${vpn}/vpn.json.tmp"
+    [[ -f "${clam_conf}" ]] || return 0
+    sed -i "\\|^OnAccessIncludePath ${vpn}$|d" "${clam_conf}"
+    grep -qxF "OnAccessExcludePath ^${vpn}$" "${clam_conf}" \
+        || printf 'OnAccessExcludePath ^%s$\n' "${vpn}" >>"${clam_conf}"
+    grep -qxF "OnAccessExcludePath ^${vpn}/[^/]*\\.tmp$" "${clam_conf}" \
+        || printf 'OnAccessExcludePath ^%s/[^/]*\\.tmp$\n' "${vpn}" >>"${clam_conf}"
+    grep -qxF "OnAccessExcludePath ^${tmp}$" "${clam_conf}" \
+        || printf 'OnAccessExcludePath ^%s$\n' "${tmp}" >>"${clam_conf}"
 }
 
 write_onaccess_rules() {
@@ -187,6 +206,7 @@ run_clamonacc() {
     source "${INSTALL_DIRECTORY}/service/cron/watchdogs/scan-skip-lib.sh"
     ensure_scan_skip_file "${CURRENT_HOME}"
     bash "${INSTALL_DIRECTORY}/service/cron/watchdogs/apply-scan-skip.sh"
+    write_onaccess_product_exclude
     run_silent "${INSTALL_WATCHER}" "configure.clamav.error" systemctl enable --now "${clam_unit}"
     run_silent "${INSTALL_WATCHER}" "configure.clamav.error" systemctl restart clamav-daemon
     run_silent "${INSTALL_WATCHER}" "configure.clamav.error" systemctl restart "${clam_unit}"

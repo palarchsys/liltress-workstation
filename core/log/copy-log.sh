@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/copy-log.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -155,6 +155,7 @@ copy_installed_logs() {
         copy_log_tree "${src}" "${dest}"
     done
     copy_product_logs "${dest}"
+    copy_unit_journals "${snap}" postfix
     return 0
 }
 

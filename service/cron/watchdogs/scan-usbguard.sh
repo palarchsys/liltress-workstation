@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-usbguard.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Alert when USBGuard still holds a refused device from the last hour.
 # Note       : A later allow for the same device drops that refusal.
+# Note       : A silent pass writes one dated quiet line and does not alert.
 # -----------------------------------------------------------------------------
 
 
@@ -217,7 +218,7 @@ usbguard_scan_run_02_get() {
     ALERT_FILE="${ALERT_DIR}/${STAMP}-usbguard.txt"
     # A silent pass still writes this stamp so the chain does not reuse an older watch log.
     if [[ -z "${hits}" ]]; then
-        : >"${LOG_FILE}"
+        log_pass "$(get_text hardening.usbguard.quiet)"
         exit 0
     fi
     printf '%s\n%s\n' "$(get_text hardening.usbguard.body)" "$(printf '%s\n' "${hits}" | head -n 40)" >"${LOG_FILE}"

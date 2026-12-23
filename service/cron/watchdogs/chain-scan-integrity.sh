@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-scan-integrity.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -23,7 +23,11 @@ run_integrity_tool() {
         return 0
     fi
     set +e
-    WATCHDOG_HOLD_MAIL=1 run_limited bash "${bin}"
+    if [[ "${tool}" == "auditd" ]] && command -v timeout >/dev/null 2>&1; then
+        WATCHDOG_HOLD_MAIL=1 run_limited timeout --signal=TERM --kill-after=10 330 bash "${bin}"
+    else
+        WATCHDOG_HOLD_MAIL=1 run_limited bash "${bin}"
+    fi
     status=$?
     set -e
     printf '%s\n' "${status}" >"${status_file}"

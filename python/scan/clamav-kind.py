@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/clamav-kind.py
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : Classify a ClamAV log as infected, limit, error, or ok.
 # Note       : The word is written with no trailing newline.
 # Note       : Heuristics.Limits.Exceeded FOUND is a size limit, not an infection.
+# Note       : A mute clamd is an error. Can't access stays noise.
 # -----------------------------------------------------------------------------
 
 
@@ -75,7 +76,7 @@ def collect_kind_flags(text):
             continue
         if line_is_noise(line):
             continue
-        if re.search(r"ERROR:|LibClamAV", line):
+        if re.search(r"(?i)no reply from clamd|ERROR:|LibClamAV", line):
             real = True
     return virus, limit, real
 

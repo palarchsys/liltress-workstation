@@ -185,6 +185,9 @@ ausearch Fehler rc={1}
 [watchdog.audit-temporary-absent]
 temporäre Auditd-Datei fehlt
 
+[watchdog.audit-classify-absent]
+Auditd-Klassifizierung nicht verfügbar
+
 [watchdog.chain-lock-held]
 Durchlauf übersprungen: die Kettensperre ist gehalten
 
@@ -271,6 +274,12 @@ IPs blockiert:
 
 [watchdog.quarantine]
 # Quarantäne
+
+[watchdog.quarantine-unchanged]
+Quarantänebestand unverändert
+
+[watchdog.process-scanner-left]
+Prozess nicht angehalten: Scanner
 
 [watchdog.status-ufw]
 # STATUS UFW

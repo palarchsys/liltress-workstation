@@ -185,6 +185,9 @@ ausearch error rc={1}
 [watchdog.audit-temporary-absent]
 Auditd temporary file missing
 
+[watchdog.audit-classify-absent]
+Auditd classification unavailable
+
 [watchdog.chain-lock-held]
 pass skipped: the chain lock is held
 
@@ -271,6 +274,12 @@ IPs blocked:
 
 [watchdog.quarantine]
 # Quarantine
+
+[watchdog.quarantine-unchanged]
+quarantine inventory unchanged
+
+[watchdog.process-scanner-left]
+process left running: scanner
 
 [watchdog.status-ufw]
 # Status UFW

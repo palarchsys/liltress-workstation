@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/en/hardening.txt
-# Updated at : 2026-11-11
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -22,6 +22,9 @@ USB device blocked
 
 [hardening.usbguard.body]
 USBGuard refused a device.
+
+[hardening.usbguard.quiet]
+no USB device refused
 
 [hardening.ddos.skip]
 DDoS level 1. Current limits stay.

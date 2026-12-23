@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/host/fs.sh
-# Updated at : 2026-12-18
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -230,7 +230,12 @@ apply_tree_script_modes() {
         system/sysctl/w-sysctl-apply.sh \
         service/unbound/nm-dispatcher.sh \
         service/panel/script/read-text.sh \
-        service/panel/tailnet.sh; do
+        service/panel/tailnet.sh \
+        script/maintain/alerts.sh \
+        script/maintain/render-targets.sh \
+        script/maintain/scan-skip.sh \
+        script/maintain/targets.sh \
+        script/maintain/version-update.sh; do
         read_file_mode 700 "${root}/${rel}"
     done
     if [[ -d "${root}/service/cron/watchdogs" ]]; then

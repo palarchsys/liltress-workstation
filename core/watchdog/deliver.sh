@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/deliver.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -38,6 +38,7 @@ write_alert_file() {
     directory="$(dirname -- "${alert}")"
     mkdir -p "${directory}" 2>/dev/null || true
     write_alert_sections "${summary}" "${excerpt}" "${advice}" "${note}" "${note_cmd}" >"${alert}" || true
+    chmod 640 "${alert}" 2>/dev/null || true
 }
 
 # The dated line is copied into the journal when one is open.

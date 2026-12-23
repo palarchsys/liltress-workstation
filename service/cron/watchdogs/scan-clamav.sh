@@ -11,6 +11,7 @@
 # Note       : The on-access skip list stays inside the walk.
 # Note       : An empty size cap keeps every regular file.
 # Note       : Empty quarantine lock files are scanner leftovers.
+# Note       : A mute clamd is an error. A residual quarantine does not mail again.
 # -----------------------------------------------------------------------------
 
 
@@ -161,6 +162,62 @@ write_quarantine_note() {
     find "${QUARANTINE_DIR}" -type f ! -name '.clamav-quarantine-lock.*' -printf '%p\n' 2>/dev/null | sort >>"${LOG_FILE}" || true
 }
 
+list_quarantine_files() {
+    [[ -d "${QUARANTINE_DIR}" ]] || return 0
+    find "${QUARANTINE_DIR}" -type f ! -name '.clamav-quarantine-lock.*' -printf '%p\n' 2>/dev/null | sort
+}
+
+locate_quarantine_stamp() {
+    if declare -F get_watchdog_runtime_file >/dev/null 2>&1; then
+        get_watchdog_runtime_file "${BASE}" clamav-quarantine.stamp
+        return 0
+    fi
+    printf '%s\n' "${BASE}/cron/clamav-quarantine.stamp"
+}
+
+check_quarantine_fresh() {
+    local stamp="" current=""
+    stamp="$(locate_quarantine_stamp)"
+    current="$(list_quarantine_files)"
+    if [[ ! -f "${stamp}" ]]; then
+        [[ -n "${current}" ]]
+        return
+    fi
+    [[ "${current}" != "$(cat -- "${stamp}")" ]]
+}
+
+write_quarantine_stamp() {
+    local stamp=""
+    stamp="$(locate_quarantine_stamp)"
+    mkdir -p -- "$(dirname -- "${stamp}")" 2>/dev/null || true
+    list_quarantine_files >"${stamp}" || true
+}
+
+read_quarantine_unchanged() {
+    if declare -F get_text >/dev/null 2>&1; then
+        get_text watchdog.quarantine-unchanged
+        return 0
+    fi
+    printf '%s\n' "inventaire de quarantaine inchangé"
+}
+
+finish_quarantine_alert() {
+    if [[ "${count}" -gt 0 ]] && ! grep -Eq ' FOUND$' "${LOG_FILE}"; then
+        if check_quarantine_fresh; then
+            log_alert "$(get_text watchdog.clamscan-infection-s-see "${LOG_FILE}")"
+        else
+            printf '%s\n' "$(read_quarantine_unchanged)" >>"${LOG_FILE}"
+        fi
+    fi
+    write_quarantine_stamp
+}
+
+# The chain raw log keeps the scanner text, not only the quiet stdout line.
+write_scan_stdout() {
+    [[ -f "${LOG_FILE}" ]] || return 0
+    cat -- "${LOG_FILE}"
+}
+
 get_clam_mode() {
     CLAM_MODE=scan
     if [[ -S /run/clamav/clamd.ctl || -S /var/run/clamav/clamd.ctl ]]; then
@@ -215,13 +272,25 @@ set_clamav_hits() {
     log_alert "$(get_text watchdog.clamscan-infection-s-see "${LOG_FILE}")"
 }
 
-report_walk_hits() {
+get_walk_kind() {
     local rc="$1"
     local kind=""
     kind="$(get_clamav_kind "${LOG_FILE}")"
-    if [[ "${kind}" == "ok" && "${rc}" -ne 0 ]]; then
-        kind="error"
+    if grep -Eqi 'no reply from clamd' "${LOG_FILE}"; then
+        printf '%s\n' "error"
+        return 0
     fi
+    if [[ "${kind}" == "ok" && "${rc}" -ne 0 ]]; then
+        printf '%s\n' "error"
+        return 0
+    fi
+    printf '%s\n' "${kind}"
+}
+
+report_walk_hits() {
+    local rc="$1"
+    local kind=""
+    kind="$(get_walk_kind "${rc}")"
     report_clamav || true
     if [[ "${kind}" == "infected" ]]; then
         set_clamav_hits
@@ -297,16 +366,14 @@ clamav_scan_run_02_get() {
     load_scan_roots
     load_scan_prunes
     if [[ "${#SCAN_ROOTS[@]}" -eq 0 ]]; then
-        if [[ "${count}" -gt 0 ]]; then
-            log_alert "$(get_text watchdog.clamscan-infection-s-see "${LOG_FILE}")"
-        fi
+        finish_quarantine_alert
+        write_scan_stdout
         exit 0
     fi
     run_clamav_walk
     remove_empty_quarantine_lock
-    if [[ "${count}" -gt 0 ]] && ! grep -q ' FOUND$' "${LOG_FILE}"; then
-        log_alert "$(get_text watchdog.clamscan-infection-s-see "${LOG_FILE}")"
-    fi
+    finish_quarantine_alert
+    write_scan_stdout
     exit 0
 }
 

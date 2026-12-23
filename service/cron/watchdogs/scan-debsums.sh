@@ -10,7 +10,8 @@
 # Purpose    : Record package checksum changes on this host.
 # Note       : A crashed tool still keeps the partial log.
 # Note       : The tool code is written into the pass journal.
-# Note       : After a repair, the journal keeps the code of a fresh check.
+# Note       : After a repair, the journal keeps the fresh code only when it is still non-zero.
+# Note       : A restored sum is announced only when that fresh code is zero.
 # -----------------------------------------------------------------------------
 
 
@@ -85,6 +86,12 @@ check_debsums_reset() {
     grep -Eq '(changed|missing) file /' "${LOG_FILE}"
 }
 
+check_debsums_restored() {
+    local summary="$1"
+    local code="$2"
+    [[ -n "${summary}" && "${code}" -eq 0 ]]
+}
+
 finish_debsums_scan() {
     local code="$1"
     local summary=""
@@ -96,7 +103,7 @@ finish_debsums_scan() {
         log_alert "$(get_text watchdog.debsums-error-rc "${code}")"
         return 0
     fi
-    if [[ -n "${summary}" ]]; then
+    if check_debsums_restored "${summary}" "${code}"; then
         log_alert "${summary}"
         return 0
     fi
@@ -106,6 +113,10 @@ finish_debsums_scan() {
             log_alert "$(grep -E '(changed|missing) file /' "${LOG_FILE}" | head -n 1)"
             return 0
         fi
+        log_alert "$(get_text watchdog.debsums-error-rc "${code}")"
+        return 0
+    fi
+    if [[ "${code}" -ne 0 ]]; then
         log_alert "$(get_text watchdog.debsums-error-rc "${code}")"
         return 0
     fi

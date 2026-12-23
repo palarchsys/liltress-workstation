@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/excerpt.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Build a short watchdog excerpt from one log.
 # Note       : Secrets are masked before line selection.
+# Note       : An on-access excerpt keeps ClamAV, quarantine, process, and isolate lines.
 # -----------------------------------------------------------------------------
 
 
@@ -206,10 +207,12 @@ def format_rkhunter(text):
 
 
 def clam_noise(line, stripped):
-    # The scanner footer and refused files are noise.
+    # The scanner footer, refused files, and unrelated journal lines are noise.
     if leading_clock(stripped):
         return True
     if re.search(CLAM_FOOTER, line):
+        return True
+    if re.search(r"w-vpn-drop|\bUFW\b|nm-dispatcher|gnome-shell|\bresources\b", line, re.I):
         return True
     return re.search(CLAM_REFUSED, line, re.I) is not None
 
@@ -219,10 +222,13 @@ def clam_hit(line, stripped):
     if "planté signal" in line or "contrôle arrêté" in line:
         return True
     if stripped.endswith(" FOUND") or re.search(
-        r"Signature|Fichier|Emplacement|Quarantaine",
+        r"Signature|Fichier|Emplacement|Quarantaine|Actions|processus|isolation|"
+        r"holder pid=|^virus=|^file=|^quarantine=",
         line,
     ):
         return True
+    if re.search(r"Can't unlink|Failed to restat", line) and re.search(r"No such file", line):
+        return False
     return re.search(r"ERROR:|LibClamAV", line) is not None
 
 
@@ -250,7 +256,7 @@ def format_named(name, text):
         return clip_lines(nonempty_lines(text))
     if "rkhunter" in low:
         return format_rkhunter(text)
-    if "clam" in low:
+    if "clam" in low or ("virus=" in text and "quarantine=" in text):
         return format_clam(text)
     return clip_lines(nonempty_lines(text))
 

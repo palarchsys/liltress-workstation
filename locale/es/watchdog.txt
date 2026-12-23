@@ -185,6 +185,9 @@ ausearch error rc={1}
 [watchdog.audit-temporary-absent]
 archivo temporal de Auditd ausente
 
+[watchdog.audit-classify-absent]
+clasificación Auditd no disponible
+
 [watchdog.chain-lock-held]
 pase omitido: el cerrojo de cadena está tomado
 
@@ -271,6 +274,12 @@ IPs bloqueadas:
 
 [watchdog.quarantine]
 # Cuarentena
+
+[watchdog.quarantine-unchanged]
+inventario de cuarentena sin cambios
+
+[watchdog.process-scanner-left]
+proceso no detenido: escáner
 
 [watchdog.status-ufw]
 # Estado UFW

@@ -19,6 +19,16 @@ get_millisecond() {
     python3 "$(locate_python_directory)/host/boot-duration.py" "$1"
 }
 
+# Ten milliseconds of CPUQuotaPerSecUSec are one percent of one CPU.
+get_boot_quota_percent() {
+    local ms="$1"
+    if [[ "${ms}" =~ ^[0-9]+$ ]]; then
+        printf '%s' "$((ms / 10))"
+        return 0
+    fi
+    printf '%s' "0"
+}
+
 read_boot_mail_alerts() {
     local value=""
     [[ -f "${BASE}/config/global.conf" ]] || return 1
@@ -224,12 +234,13 @@ workstation_boot_check_run_02_show() {
     file_io="$(grep -E '^IOSchedulingClass=' "${unit_file}" 2>/dev/null | cut -d= -f2-)"
     show_quota="$(systemctl show -p CPUQuotaPerSecUSec --value "${unit}.service")"
     got_ms="$(get_millisecond "${show_quota}")"
+    got_pct="$(get_boot_quota_percent "${got_ms}")"
     show_io="$(systemctl show -p IOSchedulingClass --value "${unit}.service")"
     if [[ "${file_quota}" == "${want_pct}%" && "${file_nice}" == "${nice_want}" && "${file_io}" == "idle" &&
         "${got_ms}" == "${want_ms}" && ("${show_io}" == "idle" || "${show_io}" == "3") ]]; then
-        record_boot_mark OK "${unit} CPUQuota=${file_quota} effectif=${show_quota}"
+        record_boot_mark OK "${unit} CPUQuota=${file_quota} effectif=${got_pct}%"
     else
-        record_boot_mark ECART "${unit} fichier=${file_quota:-absent} effectif=${show_quota:-absent} attendu=${want_pct}%"
+        record_boot_mark ECART "${unit} fichier=${file_quota:-absent} effectif=${got_pct}% attendu=${want_pct}%"
     fi
 }
 

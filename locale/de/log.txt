@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/log.txt
-# Updated at : 2026-12-21
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1546,3 +1546,12 @@ Die bereits eingerichtete Firewall bleibt.
 
 [log.hosts-kept]
 Bereits vorhandene Host-Einträge bleiben.
+
+[log.scan-skip-absent]
+scan-skip.sh fehlt
+
+[log.scan-skip-not-executable]
+scan-skip.sh vorhanden, aber nicht ausführbar
+
+[log.scan-skip-list-absent]
+scan-skip.paths fehlt

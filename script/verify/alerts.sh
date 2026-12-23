@@ -147,12 +147,19 @@ check_alert_boot_script() {
 }
 
 check_alert_skip() {
+    local skip_cmd="${BASE}/script/maintain/scan-skip.sh"
     local skip_list="${BASE}/config/service/clamav/scan-skip.paths"
     [[ -f "${skip_list}" ]] || skip_list="${BASE}/cron/scan-skip.paths"
-    if [[ -x "${BASE}/script/maintain/scan-skip.sh" && -f "${skip_list}" ]]; then
+    if [[ ! -f "${skip_cmd}" ]]; then
+        record_fail "$(get_text log.scan-skip-absent)"
+    elif [[ ! -x "${skip_cmd}" ]]; then
+        record_fail "$(get_text log.scan-skip-not-executable)"
+    fi
+    if [[ ! -f "${skip_list}" ]]; then
+        record_fail "$(get_text log.scan-skip-list-absent)"
+    fi
+    if [[ -x "${skip_cmd}" && -f "${skip_list}" ]]; then
         record_pass "commande scan-skip.sh et liste des chemins"
-    else
-        record_fail "scan-skip.sh ou scan-skip.paths absent"
     fi
 }
 
@@ -242,18 +249,22 @@ check_alert_boot_result() {
 }
 
 check_alert_journals() {
-    local name file when
+    local name file when label
     printf '%-16s %-12s %s\n' "Module" "Journal" "Modifié"
-    for name in aide integrity rkhunter behavior chkrootkit clamav debsums egress; do
+    for name in aide integrity rkhunter auditd chkrootkit clamav debsums egress; do
         file="$(find "${LOG_DIR}" -name "????????-??????-${name}.log" -type f 2>/dev/null | sort | tail -1 || true)"
         if [[ -z "${file}" ]]; then
             file="$(find "${BASE}/cron/security_logs" -name "${name}-*.log" -type f 2>/dev/null | sort | tail -1 || true)"
         fi
+        label="${name}"
+        if [[ "${name}" == "auditd" ]]; then
+            label="Auditd"
+        fi
         if [[ -n "${file}" ]]; then
             when="$(date -d "@$(stat -c %Y "${file}")" '+%Y-%m-%d %H:%M' 2>/dev/null || stat -c %y "${file}")"
-            printf "$(get_text log.16s-12s "${name}")" "présent" "${when}"
+            printf "$(get_text log.16s-12s "${label}")" "présent" "${when}"
         else
-            printf "$(get_text log.16s-12s "${name}")" "absent" "pas encore de passage"
+            printf "$(get_text log.16s-12s "${label}")" "absent" "pas encore de passage"
         fi
     done
 }

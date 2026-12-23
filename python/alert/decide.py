@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/decide.py
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -13,6 +13,11 @@
 # Note       : A successful debsums repair is not a finding.
 # Note       : A log term is read by a regular expression, not by a bare substring.
 # Note       : An audit finding names the file from the PATH record of the same event.
+# Note       : An indented rkhunter path under /dev is a finding distinct from the /dev header.
+# Note       : A BPFDoor WARNING without a path stays a review finding.
+# Note       : A quarantine inventory path is clamav.found. A mute clamd is an error.
+# Note       : An unchanged residual quarantine inventory is not a new finding.
+# Note       : A vanished path after quarantine is not a failed detection.
 # -----------------------------------------------------------------------------
 
 
@@ -335,8 +340,63 @@ def path_rows(tool, text, records, want):
     return rows
 
 
+def line_rkhunter_indent(raw):
+    return re.search(r"^[ \t]+(/dev/\S+)", raw) is not None
+
+
+def keep_rkhunter_path(path, seen):
+    if path in {"/dev/shm/sem.haveged_sem", "/dev/log"} or path in seen or path == "/dev":
+        return False
+    return path.startswith("/dev/")
+
+
+def rkhunter_rows(text, records):
+    rows = path_rows("rkhunter", text, records, line_interesting)
+    seen = {row[0] for row in rows}
+    for raw in text.splitlines():
+        if not line_rkhunter_indent(raw):
+            continue
+        for path in paths_in(raw):
+            if not keep_rkhunter_path(path, seen):
+                continue
+            class_id, hold = classify_text("rkhunter", raw, records)
+            rows.append((path, class_id, hold, "rkhunter"))
+            seen.add(path)
+    return rows
+
+
 def line_clam_limit(line):
     return line.endswith("FOUND") and "Heuristics.Limits.Exceeded" in line
+
+
+def line_quarantine_file(line):
+    if re.search(r"(?:^|/)\.clamav-quarantine-lock\.", line):
+        return False
+    return re.match(r"^/var/lib/clamav/quarantine/\S+$", line) is not None
+
+
+def list_quarantine_unchanged():
+    return (
+        "quarantine inventory unchanged",
+        "inventaire de quarantaine inchangé",
+        "Quarantänebestand unverändert",
+        "inventario de cuarentena sin cambios",
+    )
+
+
+def check_quarantine_residual(text):
+    return any(phrase in text for phrase in list_quarantine_unchanged())
+
+
+def collect_quarantine_rows(text):
+    rows = []
+    if check_quarantine_residual(text):
+        return rows
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line_quarantine_file(line):
+            rows.append((line, "clamav.found", "1", "clamav"))
+    return rows
 
 
 def clam_rows(text):
@@ -357,6 +417,9 @@ def clam_rows(text):
         rows.append((path, "clamav.found", "1", "clamav"))
     if virus:
         return rows
+    quarantine = collect_quarantine_rows(text)
+    if quarantine:
+        return quarantine
     return limits
 
 
@@ -605,6 +668,8 @@ def actions_for(tool, class_id, explained):
 
 def check_chkrootkit_title(line):
     stripped = line.strip()
+    if re.search(r"(?i)\bBPFDoor\b", stripped):
+        return False
     if "/" in stripped:
         return False
     if stripped.endswith("WARNING"):
@@ -661,6 +726,7 @@ def list_error_marks():
         "ausearch erreur rc=",
         "ausearch error rc=",
         "ausearch Fehler rc=",
+        "no reply from clamd",
         "a planté",
         "crashed",
         "abgestürzt",
@@ -673,7 +739,25 @@ def list_error_marks():
     )
 
 
+def line_clam_gone(line):
+    if re.search(r"Can't unlink|Failed to restat", line) is None:
+        return False
+    return re.search(r"No such file", line) is not None
+
+
+def check_clam_gone_only(text):
+    kept = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line_clam_gone(line):
+            continue
+        kept.append(line)
+    return bool(kept) and not any(re.search(r"(?i)no reply from clamd| FOUND$", line) for line in kept)
+
+
 def check_error_mark(text):
+    if check_clam_gone_only(text) and re.search(r"/var/lib/clamav/quarantine/", text):
+        return False
     return any(re.search(re.escape(mark), text) for mark in list_error_marks())
 
 
@@ -714,7 +798,9 @@ def more_rows(tool, text):
         return with_blank(audit_rows(text))
     if tool in {"crowdsec", "fail2ban"}:
         return ban_rows(tool, text, ips, scenarios)
-    if tool in {"chkrootkit", "rkhunter"}:
+    if tool == "rkhunter":
+        return with_blank(rkhunter_rows(text, records))
+    if tool == "chkrootkit":
         return with_blank(path_rows(tool, text, records, line_interesting))
     return []
 
