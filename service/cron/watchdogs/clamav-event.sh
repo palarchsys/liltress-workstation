@@ -22,6 +22,16 @@ read_logger_tag() {
     printf '%s\n' "${tag}"
 }
 
+# Access directories stay closed after the on-access mkdir.
+set_access_directory_modes() {
+    local directory=""
+    for directory in "$@"; do
+        [[ -d "${directory}" ]] || continue
+        chmod 750 "${directory}"
+        chown root:root "${directory}" 2>/dev/null || true
+    done
+}
+
 clamav_event_watchdog_run_01_run() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -95,6 +105,7 @@ clamav_event_watchdog_run_02_lock() {
     fi
     report_dir="${BASE}/log/access/${STAMP}"
     mkdir -p -- "${report_dir}/raw"
+    set_access_directory_modes "${BASE}/log/access" "${report_dir}"
     printf 'virus=%s\nfile=%s\nquarantine=%s\n' "${virus}" "${file}" "${CLAMAV_QUARANTINE:-}" \
         >"${report_dir}/raw/clamav-access.log"
     if [[ -f "${LOG_FILE}" ]]; then

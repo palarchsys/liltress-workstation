@@ -11,6 +11,8 @@
 # Note       : An unprivileged start stops before the chain.
 # Note       : The hourly scan is not an écart before its first OnBootSec.
 # Note       : A restored debsums journal stays OK even if a leftover rc line remains.
+# Note       : A debsums journal whose last line is erreur rc=2 stays OK when no changed or missing file remains.
+# Note       : A leftover changed or missing file in a debsums journal stays an écart.
 # Note       : A ClamAV journal with an inaccessible file is an écart.
 # -----------------------------------------------------------------------------
 
@@ -100,10 +102,38 @@ check_debsums_restored_log() {
     return 0
 }
 
+# Code 2 with no remaining changed or missing file is a clean pass.
+check_debsums_clean_rc2() {
+    local log_file="$1"
+    local last_line="$2"
+    printf '%s' "${last_line}" | grep -Eq 'erreur rc=2([^0-9]|$)' || return 1
+    grep -Eq '(changed|missing) file /' "${log_file}" && return 1
+    return 0
+}
+
+# A restored sum or a filtered code 2 with no remaining file stays OK.
+check_debsums_clean_log() {
+    local log_file="$1"
+    local last_line="$2"
+    check_debsums_restored_log "${log_file}" && return 0
+    check_debsums_clean_rc2 "${log_file}" "${last_line}"
+}
+
 # ClamAV access errors are an écart even when the last line is not planté.
 check_clamav_access_log() {
     local log_file="$1"
     grep -Eq "Can't access file" "${log_file}"
+}
+
+# A leftover changed or missing file stays an écart, as does a crash line.
+check_boot_journal_fail() {
+    local name="$1"
+    local log_file="$2"
+    local last_line="$3"
+    if [[ "${name}" == "debsums" ]] && grep -Eq '(changed|missing) file /' "${log_file}"; then
+        return 0
+    fi
+    printf '%s' "${last_line}" | grep -Eq 'planté|erreur rc='
 }
 
 record_boot_journal() {
@@ -115,7 +145,7 @@ record_boot_journal() {
         record_boot_mark ECART "${name} $(basename "${log_file}") vide"
         return 0
     fi
-    if [[ "${name}" == "debsums" ]] && check_debsums_restored_log "${log_file}"; then
+    if [[ "${name}" == "debsums" ]] && check_debsums_clean_log "${log_file}" "${last_line}"; then
         record_boot_mark OK "${name} $(basename "${log_file}") | ${last_line}"
         return 0
     fi
@@ -123,7 +153,7 @@ record_boot_journal() {
         record_boot_mark ECART "${name} $(basename "${log_file}") | ${last_line}"
         return 0
     fi
-    if printf '%s' "${last_line}" | grep -Eq 'planté|erreur rc='; then
+    if check_boot_journal_fail "${name}" "${log_file}" "${last_line}"; then
         record_boot_mark ECART "${name} $(basename "${log_file}") | ${last_line}"
         return 0
     fi

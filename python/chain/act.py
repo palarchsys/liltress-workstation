@@ -11,7 +11,7 @@
 # Note       : Quarantine and the egress hold already ran inside the service scan.
 # Note       : A propose command is filled from the finding before it is mailed.
 # Note       : An immediate drift refresh still mails the rebuild command a person can retype.
-# Note       : An exclude command is not mailed for a sensitive identity, SSH, UFW, or product config path.
+# Note       : An exclude command is not mailed for a sensitive identity, SSH, UFW, product root, or product config path.
 # -----------------------------------------------------------------------------
 
 
@@ -38,6 +38,10 @@ IDENTITY_FILES = frozenset(
     }
 )
 IDENTITY_DIRS = ("/etc/sudoers.d", "/etc/ssh", "/etc/ufw")
+PRODUCT_ROOTS = (
+    "/opt/liltress-workstation",
+    "/opt/liltress-server",
+)
 PRODUCT_CONFIG_DIRS = (
     "/opt/liltress-workstation/config",
     "/opt/liltress-server/config",
@@ -151,7 +155,8 @@ def read_finding_path(item):
     path = item.get("target") or ""
     if path == "-":
         return ""
-    return path
+    # A trailing slash names the same directory.
+    return path.rstrip("/") or path
 
 
 def read_root_name(name):
@@ -177,16 +182,31 @@ def list_config_directories():
     return directories
 
 
-def check_identity_path(path):
-    if path in IDENTITY_FILES:
-        return True
-    for directory in IDENTITY_DIRS:
-        if check_under_directory(path, directory):
-            return True
-    for directory in list_config_directories():
+def list_product_roots():
+    roots = list(PRODUCT_ROOTS)
+    for name in ("BASE", "CONFIG_BASE_DIRECTORY", "INSTALL_DIRECTORY"):
+        root = read_root_name(name)
+        if root and root not in roots:
+            roots.append(root)
+    return roots
+
+
+def check_listed_directory(path, directories):
+    for directory in directories:
         if check_under_directory(path, directory):
             return True
     return False
+
+
+def check_identity_path(path):
+    path = (path or "").rstrip("/")
+    if not path or path in IDENTITY_FILES:
+        return path in IDENTITY_FILES
+    if check_listed_directory(path, IDENTITY_DIRS):
+        return True
+    if check_listed_directory(path, list_config_directories()):
+        return True
+    return check_listed_directory(path, list_product_roots())
 
 
 def check_exclude_command(command):

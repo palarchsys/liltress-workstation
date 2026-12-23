@@ -11,6 +11,7 @@
 # Note       : A held lock writes one journal line and returns.
 # Note       : The scans record raw logs and do not send mail.
 # Note       : A failed finish leaves the chain stamp unchanged.
+# Note       : Every in-window rkhunter watch log is copied. The newest stays raw/rkhunter.log.
 # -----------------------------------------------------------------------------
 
 
@@ -60,6 +61,24 @@ copy_service_log() {
     cp -- "${found}" "${CHAIN_DIR}/raw/${name}.log"
 }
 
+# The newest in-window log stays raw/rkhunter.log. Older window logs stay readable.
+copy_rkhunter_logs() {
+    local base="$1" found="" kept="" extra=0 dest=""
+    while IFS= read -r found; do
+        [[ -n "${found}" && -f "${found}" ]] || continue
+        [[ "${found}" -ot "${CHAIN_DIR}" ]] && continue
+        if [[ -z "${kept}" ]]; then
+            kept="${found}"
+            dest="${CHAIN_DIR}/raw/rkhunter.log"
+        else
+            extra=$((extra + 1))
+            dest="${CHAIN_DIR}/raw/rkhunter-window.log"
+            [[ "${extra}" -eq 1 ]] || dest="${CHAIN_DIR}/raw/rkhunter-window-${extra}.log"
+        fi
+        cp -- "${found}" "${dest}"
+    done < <(ls -1t "${base}/log/watch/"????????-??????-rkhunter.log 2>/dev/null || true)
+}
+
 # USBGuard writes a watch log on every enabled pass. An older alert log stays out.
 copy_usbguard_log() {
     local base="$1" found=""
@@ -106,7 +125,7 @@ run_periodic_chain() {
     run_periodic_link scan-usbguard.sh
     copy_service_log "${base}" clamav
     copy_service_log "${base}" aide
-    copy_service_log "${base}" rkhunter
+    copy_rkhunter_logs "${base}"
     copy_service_log "${base}" chkrootkit
     copy_service_log "${base}" debsums
     copy_service_log "${base}" auditd

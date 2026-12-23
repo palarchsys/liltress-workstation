@@ -13,6 +13,7 @@
 # Note       : After a repair, the journal keeps the fresh code only when it is still non-zero.
 # Note       : A restored sum is announced only when that fresh code is zero.
 # Note       : Code 2 with no remaining finding after the filter is recorded as a clean recheck.
+# Note       : The first pass records that clean code before the journal keeps a return line.
 # Note       : The refresh temporary file stays under the scan run directory.
 # -----------------------------------------------------------------------------
 
@@ -189,6 +190,8 @@ if [[ "${rc}" -ge 128 ]]; then
     crashed=1
 fi
 apply_debsums_filter "${LOG_FILE}"
+extra="$(cat "${LOG_FILE}" || true)"
+rc="$(set_debsums_fresh_code "${rc}" "${extra}")"
 write_debsums_code "${rc}"
 if [[ "${crashed}" -eq 0 ]]; then
     finish_debsums_scan "${rc}"

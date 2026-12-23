@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-chkrootkit.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Record confirmed rootkit rows on this host.
 # Note       : NetworkManager, wpa_supplicant, and systemd-networkd stay excluded.
+# Note       : A journal that holds only a pathless BPFDoor title stays silent.
 # -----------------------------------------------------------------------------
 
 
@@ -134,6 +135,20 @@ apply_chkrootkit_ignore() {
     fi
 }
 
+# A pathless BPFDoor title is not a finding after the filter.
+check_chkrootkit_silent() {
+    local line=""
+    if [[ ! -s "${LOG_FILE}" ]]; then
+        return 0
+    fi
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        [[ -z "${line}" ]] && continue
+        [[ "${line}" == "WARNING: Possible Linux BPFDoor Malware installed:" ]] && continue
+        return 1
+    done <"${LOG_FILE}"
+    return 0
+}
+
 chkrootkit_scan_run_01_locate() {
     set -euo pipefail
     # shellcheck disable=SC1091
@@ -201,7 +216,7 @@ chkrootkit_scan_run_03_get() {
 }
 
 chkrootkit_scan_run_04_get() {
-    if [[ -s "${LOG_FILE}" ]]; then
+    if ! check_chkrootkit_silent; then
         if [[ "${CONFIRMED_COUNT:-0}" -eq 0 ]]; then
             CHKROOTKIT_IGNORE=1 \
                 log_alert "$(get_text watchdog.chkrootkit-a-produced-a-output-see "${LOG_FILE}")"

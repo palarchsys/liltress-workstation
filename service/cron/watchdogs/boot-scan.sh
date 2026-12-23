@@ -63,6 +63,33 @@ run_boot_scan() {
     return "${chain_status}"
 }
 
+# Directories created after install must return to the log modes.
+set_boot_log_modes() {
+    chmod 750 -- "${LOG_DIR}" "${ALERT_DIR}"
+    chown root:root "${LOG_DIR}" "${ALERT_DIR}" 2>/dev/null || true
+}
+
+# The product tree helper closes every log directory a later mkdir opened.
+load_boot_fs() {
+    local candidate=""
+    for candidate in \
+        "${BASE}/core/host/fs.sh" \
+        "${HERE}/../../../core/host/fs.sh"; do
+        if [[ -f "${candidate}" ]]; then
+            # shellcheck disable=SC1090
+            source "${candidate}"
+            return 0
+        fi
+    done
+}
+
+apply_boot_log_tree() {
+    load_boot_fs
+    if declare -F apply_tree_log_modes >/dev/null 2>&1; then
+        apply_tree_log_modes "${BASE}" || true
+    fi
+}
+
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -r "${HERE}/watchdog.conf" ]]; then
@@ -78,9 +105,11 @@ STAMP="${STAMP:-$(date +%Y%m%d-%H%M%S)}"
 LOG_DIR="${LOG_DIR:-${BASE}/log/watch}"
 ALERT_DIR="${ALERT_DIR:-${BASE}/log/alert}"
 mkdir -p -- "${LOG_DIR}" "${ALERT_DIR}"
+set_boot_log_modes
 LOG_FILE="${LOG_DIR}/${STAMP}-boot-scan.log"
 ALERT_FILE="${ALERT_DIR}/${STAMP}-boot-scan.txt"
 : >"${LOG_FILE}"
+chmod 640 "${LOG_FILE}"
 if [[ -f "${BASE}/cron/mail.conf" ]]; then
     set -a
     # shellcheck disable=SC1091
@@ -91,4 +120,7 @@ export BASE
 if [[ -n "${CONFIG_BASE_DIRECTORY:-}" ]]; then
     export CONFIG_BASE_DIRECTORY
 fi
-run_boot_scan
+boot_status=0
+run_boot_scan || boot_status=$?
+apply_boot_log_tree
+exit "${boot_status}"

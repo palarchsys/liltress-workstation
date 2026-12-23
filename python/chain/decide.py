@@ -20,6 +20,7 @@
 # Note       : A pathless BPFDoor WARNING stays silent. A BPFDoor line that names a path stays a finding.
 # Note       : A chkrootkit line that names a path stays a finding.
 # Note       : A USBGuard IPC path under /dev/shm/qb- is not an rkhunter finding. The audit marker stays a finding.
+# Note       : Every in-window rkhunter journal is classified. A kept /dev path stays a real finding.
 # Note       : A USBGuard quiet line stays silent. A mute clamd stays a review error.
 # Note       : An unchanged residual quarantine inventory stays silent. A first presence stays a finding.
 # Note       : A log term is read by a regular expression, not by a bare substring.
@@ -186,7 +187,10 @@ def get_section_path(service, body):
 
 def service_name(title):
     if title.startswith("service "):
-        return title.split(None, 1)[1].removeprefix("scan-").removeprefix("chain-")
+        name = title.split(None, 1)[1].removeprefix("scan-").removeprefix("chain-")
+        if name.startswith("rkhunter"):
+            return "rkhunter"
+        return name
     return ""
 
 
@@ -986,6 +990,13 @@ def write_pair(chain_dir, decisions, actions):
     (folder / "mail-alerts.txt").write_text(text, encoding="utf-8")
 
 
+def add_rkhunter_window(raw, chosen):
+    # Extra window journals stay beside the newest raw/rkhunter.log.
+    for path in sorted(raw.glob("rkhunter-*.log")):
+        chosen[path.name] = path
+    return chosen
+
+
 def take_raw(raw):
     chosen = {}
     for path in sorted(raw.glob("*.log")):
@@ -998,7 +1009,7 @@ def take_raw(raw):
         if path.stem != service and (raw / f"{service}.log").is_file():
             continue
         chosen[service] = path
-    return chosen
+    return add_rkhunter_window(raw, chosen)
 
 
 def copy_stage(chosen, folder):
@@ -1158,6 +1169,35 @@ def chain_temp_parent(chain_dir):
     return Path(chain_dir)
 
 
+def check_rkhunter_window_path(path):
+    if path in {"", "-", "/dev", "/dev/log", "/dev/shm/sem.haveged_sem"}:
+        return False
+    if check_usbguard_ipc(path):
+        return False
+    return path.startswith("/dev/")
+
+
+def check_rkhunter_window_finding(rows):
+    for row in rows:
+        if row.get("service") != "rkhunter" or row.get("explained") == "1":
+            continue
+        if check_rkhunter_window_path(row.get("path") or ""):
+            return True
+    return False
+
+
+def drop_rkhunter_window_false(rows):
+    # A later IPC-only journal must not turn an earlier kept /dev path into drift.
+    if not check_rkhunter_window_finding(rows):
+        return rows
+    kept = []
+    for row in rows:
+        if row.get("service") == "rkhunter" and row.get("explained") == "1":
+            continue
+        kept.append(row)
+    return kept
+
+
 def collect_rows(chain_dir):
     raw = Path(chain_dir) / "raw"
     found = []
@@ -1178,7 +1218,7 @@ def collect_rows(chain_dir):
             ran = True
             add_rows(found, seen, parse_rows(state))
         set_quarantine_rows(found, folder)
-    return found, ran
+    return drop_rkhunter_window_false(found), ran
 
 
 def open_sections(sections, engine_ran, rows):

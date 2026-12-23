@@ -9,6 +9,8 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Run rkhunter --check and alert when warnings remain.
 # Note       : The mirror update is a separate refresh.
+# Note       : A second scan waits on the common rkhunter lock.
+# Note       : USBGuard IPC paths alone stay silent. The audit marker still alerts.
 # -----------------------------------------------------------------------------
 
 
@@ -40,6 +42,19 @@ ensure_rkhunter_allows() {
     done
 }
 
+# The timer and the chain scan share this lock. The second scan waits.
+lock_rkhunter_scan() {
+    local lock_path=""
+    if declare -F get_watchdog_runtime_file >/dev/null 2>&1; then
+        lock_path="$(get_watchdog_runtime_file "${BASE}" rkhunter.lock)"
+    else
+        mkdir -p -- "${BASE}/cron"
+        lock_path="${BASE}/cron/rkhunter.lock"
+    fi
+    exec 8>>"${lock_path}"
+    flock 8
+}
+
 rkhunter_scan_run_01_get() {
     set -euo pipefail
     HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,6 +66,7 @@ rkhunter_scan_run_01_get() {
         log_pass "$(get_text watchdog.rkhunter-absent-skip)"
         exit 0
     fi
+    lock_rkhunter_scan
     ensure_rkhunter_allows
     read_spare_names
     set +e
@@ -80,19 +96,73 @@ check_rkhunter_error() {
     return 0
 }
 
+check_rkhunter_ipc_path() {
+    local path="$1"
+    [[ "${path}" == /dev/shm/qb-*/qb-*-usbguard-* ]]
+}
+
+# USBGuard IPC files are not remaining warning paths.
+read_rkhunter_line_paths() {
+    local line="$1"
+    local path=""
+    RKHUNTER_LINE_IPC=0
+    RKHUNTER_LINE_KEPT=0
+    while IFS= read -r path; do
+        [[ -z "${path}" || "${path}" == "/dev" ]] && continue
+        if check_rkhunter_ipc_path "${path}"; then
+            RKHUNTER_LINE_IPC=1
+        elif [[ "${path}" != "/dev/log" && "${path}" != "/dev/shm/sem.haveged_sem" ]]; then
+            RKHUNTER_LINE_KEPT=1
+        fi
+    done < <(printf '%s\n' "${line}" | grep -oE '/dev/[^[:space:]:]+' || true)
+}
+
+check_rkhunter_other_warning() {
+    local line="$1"
+    [[ "${line}" =~ (^|[[:space:]])Warning: ]] || return 1
+    [[ "${line}" =~ [Ss]uspicious\ file\ types\ found\ in\ /dev ]] && return 1
+    [[ "${line}" =~ /dev/ ]] && return 1
+    return 0
+}
+
+check_rkhunter_hard_finding() {
+    local line="$1"
+    grep -Eq '(^|[^[:alnum:]])INFECTED([^[:alnum:]]|$)|Rootkit [^H]|moved in quarantine|déplacé en quarantaine' <<<"${line}"
+}
+
+# After the log is written, IPC-only /dev warnings stay silent.
+check_rkhunter_ipc_only() {
+    local line="" ipc_count=0 kept_count=0
+    [[ -f "${LOG_FILE}" ]] || return 1
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        check_rkhunter_hard_finding "${line}" && return 1
+        read_rkhunter_line_paths "${line}"
+        ipc_count=$((ipc_count + RKHUNTER_LINE_IPC))
+        kept_count=$((kept_count + RKHUNTER_LINE_KEPT))
+        check_rkhunter_other_warning "${line}" && kept_count=$((kept_count + 1))
+    done <"${LOG_FILE}"
+    [[ "${ipc_count}" -gt 0 && "${kept_count}" -eq 0 ]]
+}
+
+alert_rkhunter_warnings() {
+    if [[ "${check_rc}" -eq 1 && "${CONFIRMED_COUNT:-0}" -eq 0 ]]; then
+        set_rkhunter_note || true
+        RKHUNTER_REFRESH=1 \
+            log_alert "$(get_text watchdog.rkhunter-warnings-see "${LOG_FILE}")"
+        return 0
+    fi
+    log_alert "$(get_text watchdog.rkhunter-warnings-see "${LOG_FILE}")"
+}
+
 rkhunter_scan_run_02_check() {
     if [[ "${check_rc}" -ge 128 ]]; then
         log_alert "$(get_crash_sentence "rkhunter" "${check_rc}")"
     elif check_rkhunter_error; then
         log_alert "$(get_text watchdog.rkhunter-error-rc "${check_rc}")"
+    elif check_rkhunter_ipc_only && [[ "${CONFIRMED_COUNT:-0}" -eq 0 ]]; then
+        log_pass "rkhunter OK"
     elif [[ "${check_rc}" -ne 0 || "${CONFIRMED_COUNT:-0}" -gt 0 ]]; then
-        if [[ "${check_rc}" -eq 1 && "${CONFIRMED_COUNT:-0}" -eq 0 ]]; then
-            set_rkhunter_note || true
-            RKHUNTER_REFRESH=1 \
-                log_alert "$(get_text watchdog.rkhunter-warnings-see "${LOG_FILE}")"
-        else
-            log_alert "$(get_text watchdog.rkhunter-warnings-see "${LOG_FILE}")"
-        fi
+        alert_rkhunter_warnings
     else
         log_pass "rkhunter OK"
     fi

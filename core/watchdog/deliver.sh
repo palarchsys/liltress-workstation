@@ -37,6 +37,8 @@ write_alert_file() {
     [[ -n "${alert}" ]] || return 0
     directory="$(dirname -- "${alert}")"
     mkdir -p "${directory}" 2>/dev/null || true
+    chmod 750 "${directory}" 2>/dev/null || true
+    chown root:root "${directory}" 2>/dev/null || true
     write_alert_sections "${summary}" "${excerpt}" "${advice}" "${note}" "${note_cmd}" >"${alert}" || true
     chmod 640 "${alert}" 2>/dev/null || true
 }

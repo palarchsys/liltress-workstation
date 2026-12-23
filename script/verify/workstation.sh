@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/workstation.sh
-# Updated at : 2026-12-21
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -53,6 +53,37 @@ report_fail() {
     FAIL=$((FAIL + 1))
     record_bash_note fault "$*"
     echo "- FAIL  $*" >>"${REPORT}"
+}
+
+# A missing account cannot prove a leak.
+check_verify_as_account() {
+    local account="$1"
+    shift
+    id -u "${account}" >/dev/null 2>&1 || return 1
+    if command -v runuser >/dev/null 2>&1; then
+        runuser -u "${account}" -- "$@" >/dev/null 2>&1
+        return $?
+    fi
+    sudo -n -u "${account}" -- "$@" >/dev/null 2>&1
+}
+
+# Service accounts must not read the VPN tree or list the alert directory.
+check_verify_closed_paths() {
+    local account=""
+    local vpn_home="${CONFIG_BASE_DIRECTORY}/vpn"
+    local vpn_conf="${vpn_home}/vpn.conf"
+    local alert_dir="${CONFIG_BASE_DIRECTORY}/log/alert"
+    for account in panelkeeper www-data clamav; do
+        if [[ -e "${vpn_home}" ]] && check_verify_as_account "${account}" test -r "${vpn_home}"; then
+            report_fail "${account} peut lire vpn"
+        fi
+        if [[ -f "${vpn_conf}" ]] && check_verify_as_account "${account}" test -r "${vpn_conf}"; then
+            report_fail "${account} peut lire vpn.conf"
+        fi
+        if [[ -d "${alert_dir}" ]] && check_verify_as_account "${account}" ls "${alert_dir}"; then
+            report_fail "${account} peut lister log/alert"
+        fi
+    done
 }
 
 # Mode 700 hides a compiler. Any other mode is recorded.
@@ -571,6 +602,7 @@ workstation_verify_check_22_report() {
             report_fail "$(get_text vpn.verify.stale "${vpn_name}" "${VPN_HANDSHAKE_TIMEOUT:-25}")"
             ;;
     esac
+    check_verify_closed_paths
 
 }
 

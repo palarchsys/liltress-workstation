@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/common.sh
-# Updated at : 2026-12-17
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -40,7 +40,21 @@ load_common_product() {
     load_common_global "${directory}"
 }
 
-log_pass() { printf '%s %s\n' "$(date -Iseconds)" "$*" | tee -a "${LOG_FILE}"; }
+# Watch journals stay readable by root and the log group only.
+log_pass() {
+    printf '%s %s\n' "$(date -Iseconds)" "$*" | tee -a "${LOG_FILE}"
+    chmod 640 "${LOG_FILE}"
+}
+
+# A later mkdir must not leave a log directory world-readable.
+set_watch_directory_modes() {
+    local directory=""
+    for directory in "$@"; do
+        [[ -d "${directory}" ]] || continue
+        chmod 750 "${directory}"
+        chown root:root "${directory}" 2>/dev/null || true
+    done
+}
 
 common_watchdog_run_01_run() {
     set -euo pipefail
@@ -59,6 +73,7 @@ common_watchdog_run_02_load() {
     LOG_DIR="${BASE}/log/watch"
     ALERT_DIR="${BASE}/log/alert"
     mkdir -p "${LOG_DIR}" "${ALERT_DIR}"
+    set_watch_directory_modes "${LOG_DIR}" "${ALERT_DIR}" "${BASE}/log/chain" "${BASE}/log/access"
     STAMP="$(date +%Y%m%d-%H%M%S)"
     if [[ -z "${MAIL_ALERTS:-}" && -f "${BASE}/config/global.conf" ]]; then
         INSTALL_DIRECTORY="${BASE}"

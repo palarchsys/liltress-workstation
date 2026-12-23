@@ -9,7 +9,9 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Keep the chkrootkit lines that still deserve a mail, or store one accepted detection.
 # Note       : A warning title with nothing under it is dropped, including a pathless BPFDoor WARNING.
+# Note       : A BPFDoor title stays only when a body line names a BPFDoor path.
 # Note       : A line that names a path stays, including a Linux.Xor.DDoS path and a BPFDoor path.
+# Note       : A vanished chkrootkit temporary under /tmp/tmp. is dropped. The same path stays a finding while it exists.
 # Note       : Official quiet lines stay out, including not infected, not tested, and not found.
 # Note       : A log term is read by a regular expression, not by a bare substring.
 # -----------------------------------------------------------------------------
@@ -59,6 +61,10 @@ CHK_DENIED = re.compile(r"(?i)\bnot promisc\b.*\bno packet sniffer sockets\b")
 CHK_SNIFFER = re.compile(r"(?i)(?<!\bno )packet sniffer")
 CHK_TOKEN = re.compile(r"(?i)\b(?:warning|rootkit|suspect|promisc|promiscuous|preload)\b")
 CHK_PATH = re.compile(r"(?:^|[\s:])/")
+CHK_TEMP = re.compile(r"/tmp/tmp\.[A-Za-z0-9]+")
+CHK_HEAD = re.compile(r"(?i)(?:^|[\s:])head:")
+CHK_MISSING = re.compile(r"(?i)no such file|cannot open|impossible d.ouvrir|aucun fichier")
+BPFDOOR_PATH = re.compile(r"(?i)bpfdoor|haldrund|/proc/[^/\s]+/stack")
 
 
 def check_chkrootkit_quiet(line):
@@ -123,6 +129,35 @@ def section_body(kept, start):
     return body, cursor
 
 
+def check_bpfdoor_title(line):
+    return line.strip() == "WARNING: Possible Linux BPFDoor Malware installed:"
+
+
+def check_bpfdoor_path(line):
+    if not check_chkrootkit_path(line):
+        return False
+    return BPFDOOR_PATH.search(line) is not None
+
+
+def check_vanished_chk_temp(line):
+    # A missing chkrootkit temporary is race noise once the path is gone.
+    match = CHK_TEMP.search(line)
+    if match is None or CHK_HEAD.search(line) is None or CHK_MISSING.search(line) is None:
+        return False
+    return not Path(match.group(0)).exists()
+
+
+def keep_section(line, body):
+    body = [item for item in body if not check_vanished_chk_temp(item)]
+    if check_bpfdoor_title(line):
+        if any(check_bpfdoor_path(item) for item in body):
+            return [line, *body]
+        return body
+    if body:
+        return [line, *body]
+    return []
+
+
 def drop_empty_sections(kept):
     # A title with nothing under it is left out. The next line is checked on its own.
     chosen = []
@@ -131,12 +166,10 @@ def drop_empty_sections(kept):
         line = kept[cursor]
         if check_section_title(line):
             body, cursor = section_body(kept, cursor)
-            # A title with no path under it stays out, including a BPFDoor WARNING.
-            if body:
-                chosen.append(line)
-                chosen.extend(body)
+            chosen.extend(keep_section(line, body))
             continue
-        chosen.append(line)
+        if not check_vanished_chk_temp(line):
+            chosen.append(line)
         cursor += 1
     return chosen
 

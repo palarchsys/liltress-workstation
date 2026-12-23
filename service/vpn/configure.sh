@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/configure.sh
-# Updated at : 2026-12-04
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -21,6 +21,21 @@ render_vpn_unit() {
     fi
     sed "s|@ROOT@|${INSTALL_DIRECTORY}|g" "${src}" >"${dest}"
     chmod 644 "${dest}"
+}
+
+# Existing profile directories stay closed after configure.
+set_vpn_profile_modes() {
+    local home="$1"
+    local proto=""
+    local directory=""
+    for proto in wireguard openvpn; do
+        [[ -d "${home}/${proto}" ]] || continue
+        chmod 700 "${home}/${proto}"
+        for directory in "${home}/${proto}"/*; do
+            [[ -d "${directory}" ]] || continue
+            chmod 700 "${directory}"
+        done
+    done
 }
 
 vpn_configure_run_01_run() {
@@ -44,13 +59,18 @@ vpn_configure_run_01_run() {
 
 vpn_configure_run_02_get() {
     home="$(get_vpn_home)"
-    install -d -m 755 "${home}"
+    install -d -m 700 "${home}"
     install -d -m 700 "${home}/wireguard" "${home}/openvpn"
     write_vpn_state
-    install -m 644 "$(locate_config_file service/vpn/vpn.conf)" "${home}/vpn.conf"
+    install -m 600 "$(locate_config_file service/vpn/vpn.conf)" "${home}/vpn.conf"
     if [[ ! -f "${home}/bypass.cidrs" ]]; then
-        install -m 644 "$(locate_config_file service/vpn/bypass.cidrs)" "${home}/bypass.cidrs"
+        install -m 600 "$(locate_config_file service/vpn/bypass.cidrs)" "${home}/bypass.cidrs"
     fi
+    chmod 600 "${home}/vpn.conf"
+    if [[ -f "${home}/bypass.cidrs" ]]; then
+        chmod 600 "${home}/bypass.cidrs"
+    fi
+    set_vpn_profile_modes "${home}"
     install -d -m 755 /etc/iproute2/rt_tables.d
     rt_file="/etc/iproute2/rt_tables.d/liltress-vpn.conf"
     if [[ -f "${rt_file}" ]]; then
