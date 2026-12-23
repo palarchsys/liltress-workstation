@@ -13,6 +13,7 @@
 # Note       : A timer alert is a regular file log/alert/YYYYMMDD-HHMMSS-<service>.txt.
 # Note       : The clamav-onaccess note stays with the matching on-access row.
 # Note       : The shown alert leaves the journal in the archive.
+# Note       : A chain list title is the first real mail-alerts line, or the first line when none is real.
 # -----------------------------------------------------------------------------
 
 
@@ -98,11 +99,17 @@ def access_title(folder):
     return "ClamAV accès"
 
 
+# A leading false line must not hide a later real finding in the list title.
 def alert_label(folder):
     text = read_text(folder / "mail-alerts.txt")
     if not text:
         return ""
-    return plain_title(text.splitlines()[0])
+    lines = text.splitlines()
+    for line in lines:
+        parts = line.split()
+        if len(parts) > 1 and parts[1] == "real":
+            return plain_title(line)
+    return plain_title(lines[0])
 
 
 def get_note_title(path):

@@ -11,6 +11,7 @@
 # Note       : An unprivileged start stops before the chain.
 # Note       : The hourly scan is not an écart before its first OnBootSec.
 # Note       : A restored debsums journal stays OK even if a leftover rc line remains.
+# Note       : A ClamAV journal with an inaccessible file is an écart.
 # -----------------------------------------------------------------------------
 
 
@@ -99,6 +100,12 @@ check_debsums_restored_log() {
     return 0
 }
 
+# ClamAV access errors are an écart even when the last line is not planté.
+check_clamav_access_log() {
+    local log_file="$1"
+    grep -Eq "Can't access file" "${log_file}"
+}
+
 record_boot_journal() {
     local name="$1"
     local log_file="$2"
@@ -110,6 +117,10 @@ record_boot_journal() {
     fi
     if [[ "${name}" == "debsums" ]] && check_debsums_restored_log "${log_file}"; then
         record_boot_mark OK "${name} $(basename "${log_file}") | ${last_line}"
+        return 0
+    fi
+    if [[ "${name}" == "clamav" ]] && check_clamav_access_log "${log_file}"; then
+        record_boot_mark ECART "${name} $(basename "${log_file}") | ${last_line}"
         return 0
     fi
     if printf '%s' "${last_line}" | grep -Eq 'planté|erreur rc='; then

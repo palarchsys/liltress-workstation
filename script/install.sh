@@ -11,6 +11,7 @@
 # Note       : Prepared configuration returns after the archive is fetched.
 # Note       : The configuration check runs before the runner starts.
 # Note       : A reinstall stops the boot pass and the chain before the tree is replaced.
+# Note       : A reinstall drops log/chain, log/alert, and log/access, and keeps log/install.
 # Note       : Databases already present are rebuilt once after a successful runner.
 # -----------------------------------------------------------------------------
 
@@ -316,6 +317,11 @@ stop_install_chain() {
     wait_install_lock "$(locate_install_lock)"
 }
 
+# git clean leaves ignored alert folders. The install journal stays.
+remove_install_alerts() {
+    rm -rf "${INSTALL_ROOT:?}/log/chain" "${INSTALL_ROOT:?}/log/alert" "${INSTALL_ROOT:?}/log/access"
+}
+
 # The caller stops the chain before this checkout or clone.
 replace_install_tree() {
     if [[ -d "${INSTALL_ROOT}/.git" ]]; then
@@ -330,6 +336,7 @@ replace_install_tree() {
         find "${INSTALL_ROOT}" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
         git clone -q --depth 1 --branch "${BRANCH}" "${REPO_URL}" "${INSTALL_ROOT}"
     fi
+    remove_install_alerts
 }
 
 # The child already closed the frame. The parent must not redraw that close.

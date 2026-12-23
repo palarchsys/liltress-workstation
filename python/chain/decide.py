@@ -19,6 +19,7 @@
 # Note       : A chkrootkit title without a path, and a denied capture, stay silent.
 # Note       : A pathless BPFDoor WARNING stays silent. A BPFDoor line that names a path stays a finding.
 # Note       : A chkrootkit line that names a path stays a finding.
+# Note       : A USBGuard IPC path under /dev/shm/qb- is not an rkhunter finding. The audit marker stays a finding.
 # Note       : A USBGuard quiet line stays silent. A mute clamd stays a review error.
 # Note       : An unchanged residual quarantine inventory stays silent. A first presence stays a finding.
 # Note       : A log term is read by a regular expression, not by a bare substring.
@@ -683,8 +684,56 @@ def check_line_alert(service, line):
     return False
 
 
+def read_rkhunter_paths(line):
+    found = []
+    for path in re.findall(r"/dev/\S+", line):
+        found.append(path.rstrip(":"))
+    return found
+
+
+def check_usbguard_ipc(path):
+    return re.fullmatch(r"/dev/shm/qb-[^/]+/qb-[^/]*-usbguard-[^/]+", path) is not None
+
+
+def check_rkhunter_kept_dev(line):
+    for path in read_rkhunter_paths(line):
+        if path == "/dev" or path in {"/dev/shm/sem.haveged_sem", "/dev/log"}:
+            continue
+        if check_usbguard_ipc(path):
+            continue
+        if path.startswith("/dev/"):
+            return True
+    return False
+
+
+def check_rkhunter_skip_line(line):
+    paths = [path for path in read_rkhunter_paths(line) if path != "/dev"]
+    if not paths:
+        return False
+    return all(check_usbguard_ipc(path) for path in paths)
+
+
+def check_rkhunter_header(line):
+    return re.search(r"(?i)suspicious file types found in /dev", line) is not None
+
+
+def check_rkhunter_body(body):
+    kept_dev = False
+    other = False
+    for line in body.splitlines():
+        if check_rkhunter_kept_dev(line):
+            kept_dev = True
+        if check_rkhunter_skip_line(line) or check_rkhunter_header(line):
+            continue
+        if check_line_alert("rkhunter", line):
+            other = True
+    return other or kept_dev
+
+
 def body_hit(service, body):
     residual = service == "clamav" and check_quarantine_residual(body)
+    if service == "rkhunter":
+        return check_rkhunter_body(body)
     for line in body.splitlines():
         if residual and re.match(r"^/var/lib/clamav/quarantine/\S+$", line.strip()):
             continue

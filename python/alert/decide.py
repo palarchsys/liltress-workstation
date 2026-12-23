@@ -14,6 +14,8 @@
 # Note       : A log term is read by a regular expression, not by a bare substring.
 # Note       : An audit finding names the file from the PATH record of the same event.
 # Note       : An indented rkhunter path under /dev is a finding distinct from the /dev header.
+# Note       : A USBGuard IPC path under /dev/shm/qb- is not an rkhunter finding. The audit marker stays a finding.
+# Note       : A chkrootkit line that names a path stays a finding. A pathless WARNING title stays silent.
 # Note       : A pathless BPFDoor WARNING stays silent. A BPFDoor line that names a path stays a finding.
 # Note       : An inode-only AIDE change is explained when its package changed in the same window.
 # Note       : A content change stays a finding. A reinstall in apt history counts as a package change.
@@ -426,10 +428,31 @@ def line_rkhunter_indent(raw):
     return re.search(r"^[ \t]+(/dev/\S+)", raw) is not None
 
 
+def check_usbguard_ipc(path):
+    return re.fullmatch(r"/dev/shm/qb-[^/]+/qb-[^/]*-usbguard-[^/]+", path) is not None
+
+
 def keep_rkhunter_path(path, seen):
+    if check_usbguard_ipc(path):
+        return False
     if path in {"/dev/shm/sem.haveged_sem", "/dev/log"} or path in seen or path == "/dev":
         return False
     return path.startswith("/dev/")
+
+
+def keep_rkhunter_row(row):
+    path = row[0]
+    if path in {"/dev/shm/sem.haveged_sem", "/dev/log"}:
+        return False
+    return not check_usbguard_ipc(path)
+
+
+def drop_rkhunter_ipc(rows):
+    # The /dev header stays only when a remaining /dev file is still a finding.
+    kept = [row for row in rows if keep_rkhunter_row(row)]
+    if any(row[0].startswith("/dev/") for row in kept):
+        return kept
+    return [row for row in kept if row[0] != "/dev"]
 
 
 def rkhunter_rows(text, records):
@@ -444,7 +467,7 @@ def rkhunter_rows(text, records):
             class_id, hold = classify_text("rkhunter", raw, records)
             rows.append((path, class_id, hold, "rkhunter"))
             seen.add(path)
-    return rows
+    return drop_rkhunter_ipc(rows)
 
 
 def line_clam_limit(line):
@@ -776,6 +799,10 @@ def check_chkrootkit_disabled(line):
     return CHK_DISABLED.search(line) is not None
 
 
+def check_chkrootkit_path(line):
+    return re.search(r"(?:^|[\s:])/", line.strip()) is not None
+
+
 def line_interesting(line):
     if check_chkrootkit_quiet(line):
         return False
@@ -785,8 +812,8 @@ def line_interesting(line):
     # A capture line names the sniffer even when no other token is present.
     if CHK_SNIFFER.search(low):
         return True
-    # A BPFDoor path stays a finding even when the line has no warning token.
-    if re.search(r"(?i)\b(?:bpfdoor|haldrund)\b", line) and "/" in line:
+    # A named path is the finding, including a path with no warning token.
+    if check_chkrootkit_path(line):
         return True
     # The tool name chkrootkit contains the token rootkit. A whole word avoids that hit.
     return any(re.search(rf"\b{re.escape(token)}\b", low) for token in INTERESTING)
