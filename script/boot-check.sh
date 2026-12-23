@@ -9,6 +9,8 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Record the boot chain and the service quotas.
 # Note       : An unprivileged start stops before the chain.
+# Note       : The hourly scan is not an écart before its first OnBootSec.
+# Note       : A restored debsums journal stays OK even if a leftover rc line remains.
 # -----------------------------------------------------------------------------
 
 
@@ -60,6 +62,63 @@ record_boot_mark() {
     printf "$(get_text log.10s "$1")"$'\n' "$2"
 }
 
+get_periodic_onboot() {
+    local spec="" hours=""
+    spec="$(sed -n 's/^OnBootSec=//p' /etc/systemd/system/w-periodic-scan.timer 2>/dev/null | tail -1 || true)"
+    hours="${spec%h}"
+    if [[ "${spec}" == *h && "${hours}" =~ ^[0-9]+$ ]]; then
+        printf '%s' "$((hours * 3600))"
+        return 0
+    fi
+    printf '%s' '3600'
+}
+
+check_periodic_timer() {
+    local enabled="" active=""
+    enabled="$(systemctl is-enabled w-periodic-scan.timer 2>/dev/null || echo absent)"
+    active="$(systemctl is-active w-periodic-scan.timer 2>/dev/null || echo absent)"
+    [[ "${enabled}" == "enabled" && "${active}" == "active" ]]
+}
+
+# The first hourly pass is not due until OnBootSec has elapsed.
+check_periodic_pending() {
+    local unit="$1"
+    local age=0
+    [[ "${unit}" == "w-periodic-scan.service" ]] || return 1
+    check_periodic_timer || return 1
+    [[ "${boot_epoch}" -gt 0 ]] || return 1
+    age="$(($(date +%s) - boot_epoch))"
+    [[ "${age}" -lt "$(get_periodic_onboot)" ]]
+}
+
+# A restored sum stays OK even when a leftover rc line remains from this boot.
+check_debsums_restored_log() {
+    local log_file="$1"
+    grep -Eq 'somme rétablie|sommes rétablies|La somme correspond' "${log_file}" || return 1
+    grep -Eq '(changed|missing) file /' "${log_file}" && return 1
+    return 0
+}
+
+record_boot_journal() {
+    local name="$1"
+    local log_file="$2"
+    local last_line=""
+    last_line="$(grep -E '.' "${log_file}" | tail -1 || true)"
+    if [[ -z "${last_line}" ]]; then
+        record_boot_mark ECART "${name} $(basename "${log_file}") vide"
+        return 0
+    fi
+    if [[ "${name}" == "debsums" ]] && check_debsums_restored_log "${log_file}"; then
+        record_boot_mark OK "${name} $(basename "${log_file}") | ${last_line}"
+        return 0
+    fi
+    if printf '%s' "${last_line}" | grep -Eq 'planté|erreur rc='; then
+        record_boot_mark ECART "${name} $(basename "${log_file}") | ${last_line}"
+        return 0
+    fi
+    record_boot_mark OK "${name} $(basename "${log_file}") | ${last_line}"
+}
+
 get_journal_mark() {
     local unit="$1"
     local rows last started when
@@ -85,6 +144,10 @@ get_journal_mark() {
     fi
     if [[ "${chain_state}" == "active" || "${chain_state}" == "activating" ]]; then
         record_boot_mark EN_COURS "${unit} pas encore lancé par la chaîne"
+        return 0
+    fi
+    if check_periodic_pending "${unit}"; then
+        record_boot_mark OK "${unit} pas encore dû"
         return 0
     fi
     record_boot_mark ECART "${unit} pas lancé depuis ce démarrage"
@@ -321,14 +384,7 @@ workstation_boot_check_run_11_get() {
             fi
             continue
         fi
-        last_line="$(grep -E '.' "${log_file}" | tail -1 || true)"
-        if [[ -z "${last_line}" ]]; then
-            record_boot_mark ECART "${name} $(basename "${log_file}") vide"
-        elif printf '%s' "${last_line}" | grep -Eq 'planté|erreur rc='; then
-            record_boot_mark ECART "${name} $(basename "${log_file}") | ${last_line}"
-        else
-            record_boot_mark OK "${name} $(basename "${log_file}") | ${last_line}"
-        fi
+        record_boot_journal "${name}" "${log_file}"
     done
     printf "$(get_text log.n)"
 }

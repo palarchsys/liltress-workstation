@@ -11,11 +11,12 @@
 # Note       : Quarantine and the egress hold already ran inside the service scan.
 # Note       : A propose command is filled from the finding before it is mailed.
 # Note       : An immediate drift refresh still mails the rebuild command a person can retype.
-# Note       : An exclude command is not mailed when the path is an identity file.
+# Note       : An exclude command is not mailed for a sensitive identity, SSH, UFW, or product config path.
 # -----------------------------------------------------------------------------
 
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -23,6 +24,24 @@ from pathlib import Path
 
 # A name inside braces is one argument. Other braces stay in the command.
 TOKEN = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+# These files stay findings. Mailing an exclude would hide a later change.
+IDENTITY_FILES = frozenset(
+    {
+        "/etc/passwd",
+        "/etc/shadow",
+        "/etc/group",
+        "/etc/gshadow",
+        "/etc/sudoers",
+        "/usr/bin/sudo",
+        "/usr/bin/passwd",
+        "/usr/sbin/sshd",
+    }
+)
+IDENTITY_DIRS = ("/etc/sudoers.d", "/etc/ssh", "/etc/ufw")
+PRODUCT_CONFIG_DIRS = (
+    "/opt/liltress-workstation/config",
+    "/opt/liltress-server/config",
+)
 
 
 def load_items(chain_dir):
@@ -135,10 +154,39 @@ def read_finding_path(item):
     return path
 
 
+def read_root_name(name):
+    return (os.environ.get(name) or "").rstrip("/")
+
+
+def check_under_directory(path, directory):
+    # A sibling such as /etc/ssh-backup is not under /etc/ssh.
+    if not directory:
+        return False
+    return path == directory or path.startswith(directory + "/")
+
+
+def list_config_directories():
+    directories = list(PRODUCT_CONFIG_DIRS)
+    for name in ("BASE", "CONFIG_BASE_DIRECTORY", "INSTALL_DIRECTORY"):
+        root = read_root_name(name)
+        if not root:
+            continue
+        config = root + "/config"
+        if config not in directories:
+            directories.append(config)
+    return directories
+
+
 def check_identity_path(path):
-    if path in {"/etc/passwd", "/etc/shadow", "/etc/group", "/etc/gshadow", "/etc/sudoers"}:
+    if path in IDENTITY_FILES:
         return True
-    return path.startswith("/etc/sudoers.d/")
+    for directory in IDENTITY_DIRS:
+        if check_under_directory(path, directory):
+            return True
+    for directory in list_config_directories():
+        if check_under_directory(path, directory):
+            return True
+    return False
 
 
 def check_exclude_command(command):

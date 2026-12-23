@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/inbox.py
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : List, show, pack, and remove stored chain and on-access alerts.
+# Purpose    : List, show, pack, and remove stored chain, on-access, and timer alerts.
 # Note       : A chain alert is a dated directory that already holds mail.html.
 # Note       : An on-access alert is a dated directory under log/access.
+# Note       : A timer alert is a regular file log/alert/YYYYMMDD-HHMMSS-<service>.txt.
+# Note       : The clamav-onaccess note stays with the matching on-access row.
 # Note       : The shown alert leaves the journal in the archive.
 # -----------------------------------------------------------------------------
 
 
+import io
 import os
 import re
 import sys
@@ -22,6 +25,8 @@ from pathlib import Path
 
 
 IDENT = re.compile(r"^(chain|clamonacc)-([0-9]{8}-[0-9]{6})$")
+TIMER = re.compile(r"^([a-z0-9]+(?:-[a-z0-9]+)*)-([0-9]{8}-[0-9]{6})$")
+NOTE = re.compile(r"^([0-9]{8}-[0-9]{6})-([a-z0-9]+(?:-[a-z0-9]+)*)\.txt$")
 STAMP = re.compile(r"^[0-9]{8}-[0-9]{6}$")
 
 
@@ -36,6 +41,10 @@ def chain_root(base):
 
 def get_access_root(base):
     return Path(base) / "log" / "access"
+
+
+def get_note_root(base):
+    return Path(base) / "log" / "alert"
 
 
 def within(root, path):
@@ -72,6 +81,12 @@ def read_text(path):
     return path.read_text(encoding="utf-8", errors="replace").strip()
 
 
+def read_note(path):
+    if path.is_symlink() or not path.is_file():
+        return ""
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
 def access_title(folder):
     raw = read_text(folder / "raw" / "clamav-access.log")
     for line in raw.splitlines():
@@ -90,6 +105,14 @@ def alert_label(folder):
     return plain_title(text.splitlines()[0])
 
 
+def get_note_title(path):
+    for line in read_note(path).splitlines():
+        title = plain_title(line)
+        if title:
+            return title
+    return ""
+
+
 def chain_row(path):
     name = path.name
     if not STAMP.fullmatch(name) or not (path / "mail.html").is_file():
@@ -105,6 +128,16 @@ def access_row(path):
     return (f"clamonacc-{name}", clock_of(name), "clamonacc", access_title(path))
 
 
+def get_note_row(path):
+    match = NOTE.fullmatch(path.name)
+    if not match:
+        return None
+    stamp, service = match.group(1), match.group(2)
+    if service == "clamav-onaccess":
+        return None
+    return (f"{service}-{stamp}", clock_of(stamp), service, get_note_title(path))
+
+
 def collect_alert_rows(root, reader):
     rows = []
     if not root.is_dir():
@@ -118,9 +151,23 @@ def collect_alert_rows(root, reader):
     return rows
 
 
+def collect_note_rows(root):
+    rows = []
+    if not root.is_dir():
+        return rows
+    for path in root.iterdir():
+        if path.is_symlink() or not path.is_file() or not within(root, path):
+            continue
+        row = get_note_row(path)
+        if row:
+            rows.append(row)
+    return rows
+
+
 def collect(base):
     rows = collect_alert_rows(chain_root(base), chain_row)
     rows.extend(collect_alert_rows(get_access_root(base), access_row))
+    rows.extend(collect_note_rows(get_note_root(base)))
     rows.sort(key=lambda item: item[1], reverse=True)
     return rows
 
@@ -130,10 +177,24 @@ def print_rows(rows):
         print("\t".join(row))
 
 
+def locate_note(base, ident):
+    match = TIMER.fullmatch(ident or "")
+    if not match:
+        return None
+    service, stamp = match.group(1), match.group(2)
+    if service == "clamav-onaccess":
+        return None
+    root = get_note_root(base)
+    path = root / f"{stamp}-{service}.txt"
+    if path.is_symlink() or not path.is_file() or not within(root, path):
+        return None
+    return path
+
+
 def locate(base, ident):
     match = IDENT.fullmatch(ident or "")
     if not match:
-        return None
+        return locate_note(base, ident)
     kind, stamp = match.group(1), match.group(2)
     root = chain_root(base) if kind == "chain" else get_access_root(base)
     path = root / stamp
@@ -180,18 +241,55 @@ def access_fields(folder, ident):
     }
 
 
+def get_note_fields(path, ident):
+    match = TIMER.fullmatch(ident)
+    stamp = match.group(2) if match else ""
+    project = os.environ.get("PROJECT_NAME", "").strip() or "Liltress"
+    clock = clock_of(stamp) if stamp else ""
+    return {
+        "TITLE": get_note_title(path) or ident,
+        "MAIL_SUBTITLE": f"{project} • {clock}",
+        "MAIL_FOOTER": project,
+        "MAIL_LANG": os.environ.get("LANGUAGE", "fr"),
+        "ALERTS": read_note(path),
+        "DONE": "",
+        "PROPOSED": "",
+    }
+
+
+def render_note_html(path, ident):
+    title = html_text(get_note_title(path) or ident)
+    body = html_text(read_note(path))
+    return (
+        "<!doctype html>\n<html><head><meta charset=\"UTF-8\">"
+        f"<title>{title}</title></head><body><pre>{body}</pre></body></html>\n"
+    )
+
+
+def show_note(path, ident, template):
+    if template and Path(template).is_file():
+        sys.stdout.write(fill_template(template, get_note_fields(path, ident)))
+        return
+    if template:
+        fail("template")
+    sys.stdout.write(render_note_html(path, ident))
+
+
 def show_mail(base, ident, template):
-    folder = locate(base, ident)
-    if folder is None:
+    found = locate(base, ident)
+    if found is None:
         fail("absent")
-    mail = folder / "mail.html"
+    if found.is_file():
+        show_note(found, ident, template)
+        return
+    mail = found / "mail.html"
     if mail.is_file() and not mail.is_symlink():
         text = mail.read_text(encoding="utf-8", errors="replace")
         sys.stdout.write(drop_block(text, "REPORT"))
         return
     if not template or not Path(template).is_file():
         fail("template")
-    sys.stdout.write(fill_template(template, access_fields(folder, ident)))
+    sys.stdout.write(fill_template(template, access_fields(found, ident)))
 
 
 def pack_zip(folder, name):
@@ -206,16 +304,26 @@ def pack_zip(folder, name):
     return archive
 
 
+def emit_note_archive(path):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as handle:
+        handle.write(path, path.name)
+    sys.stdout.buffer.write(buffer.getvalue())
+
+
 def emit_archive(base, ident):
-    folder = locate(base, ident)
-    if folder is None:
+    found = locate(base, ident)
+    if found is None:
         fail("absent")
+    if found.is_file():
+        emit_note_archive(found)
+        return
     if ident.startswith("chain-"):
-        archive = folder / "chain.zip"
+        archive = found / "chain.zip"
         if archive.is_symlink() or not archive.is_file():
             fail("absent")
     else:
-        archive = pack_zip(folder, "onaccess.zip")
+        archive = pack_zip(found, "onaccess.zip")
     sys.stdout.buffer.write(archive.read_bytes())
 
 
@@ -240,10 +348,13 @@ def remove_note(base, ident):
 
 
 def delete_one(base, ident):
-    folder = locate(base, ident)
-    if folder is None:
+    found = locate(base, ident)
+    if found is None:
         fail("absent")
-    remove_tree(folder)
+    if found.is_file():
+        found.unlink()
+        return
+    remove_tree(found)
     remove_note(base, ident)
 
 

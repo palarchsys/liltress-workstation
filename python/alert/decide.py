@@ -14,7 +14,9 @@
 # Note       : A log term is read by a regular expression, not by a bare substring.
 # Note       : An audit finding names the file from the PATH record of the same event.
 # Note       : An indented rkhunter path under /dev is a finding distinct from the /dev header.
-# Note       : A BPFDoor WARNING without a path stays a review finding.
+# Note       : A pathless BPFDoor WARNING stays silent. A BPFDoor line that names a path stays a finding.
+# Note       : An inode-only AIDE change is explained when its package changed in the same window.
+# Note       : A content change stays a finding. A reinstall in apt history counts as a package change.
 # Note       : A quarantine inventory path is clamav.found. A mute clamd is an error.
 # Note       : An unchanged residual quarantine inventory is not a new finding.
 # Note       : A vanished path after quarantine is not a failed detection.
@@ -259,7 +261,7 @@ def apt_changed(name, apt_text, not_before):
             block_time = stamp_of(raw.split(":", 1)[1])
             continue
         if block_time and block_time >= not_before and name.search(raw):
-            if raw.startswith(("Install:", "Upgrade:", "Remove:")):
+            if raw.startswith(("Install:", "Upgrade:", "Remove:", "Reinstall:")):
                 return True
     return False
 
@@ -328,6 +330,29 @@ def classify_text(tool, text, records):
     return chosen["id"], chosen.get("hold", "0")
 
 
+def read_aide_attrs(line):
+    match = re.match(r"^[fdlcbpsDP!?]\s+(.+?)\s+:\s+", line.strip())
+    if match:
+        return match.group(1)
+    return ""
+
+
+def check_aide_inode_only(line):
+    # Compact AIDE marks an unchanged attribute with a dot. Only i may remain.
+    attrs = read_aide_attrs(line)
+    if not attrs:
+        return False
+    letters = re.findall(r"[A-Za-z]", attrs)
+    return bool(letters) and set(letters) == {"i"}
+
+
+def read_aide_hold(line, hold):
+    # An inode-only line can be explained by a package change in the same window.
+    if check_aide_inode_only(line):
+        return "0"
+    return hold
+
+
 def aide_added(line):
     stripped = line.strip()
     low = stripped.lower()
@@ -341,20 +366,38 @@ def aide_added(line):
     return set(head[1:]) == {"+"}
 
 
+def aide_path(line):
+    match = AIDE_PATH.match(line.strip())
+    if match:
+        return match.group(1).strip()
+    return ""
+
+
+def check_aide_line(line):
+    if not line or line[:1] in (" ", "\t"):
+        return False
+    return AIDE_ENTRY.match(line) is not None
+
+
+def add_aide_timer(path, line):
+    if path in TIMER_LINKS and aide_added(line):
+        added_timers.add(path)
+
+
+def aide_row(line, records):
+    path = aide_path(line)
+    add_aide_timer(path, line)
+    class_id, hold = classify_text("aide", line, records)
+    return (path, class_id, read_aide_hold(line, hold), "aide")
+
+
 def aide_rows(text, records):
     rows = []
     for raw in text.splitlines():
         line = raw.rstrip()
-        if not line or line[:1] in (" ", "\t"):
+        if not check_aide_line(line):
             continue
-        if not AIDE_ENTRY.match(line):
-            continue
-        match = AIDE_PATH.match(line.strip())
-        path = match.group(1).strip() if match else ""
-        if path in TIMER_LINKS and aide_added(line):
-            added_timers.add(path)
-        class_id, hold = classify_text("aide", line, records)
-        rows.append((path, class_id, hold, "aide"))
+        rows.append(aide_row(line, records))
     return rows
 
 
@@ -707,8 +750,6 @@ def actions_for(tool, class_id, explained):
 
 def check_chkrootkit_title(line):
     stripped = line.strip()
-    if re.search(r"(?i)\bBPFDoor\b", stripped):
-        return False
     if "/" in stripped:
         return False
     if stripped.endswith("WARNING"):
@@ -743,6 +784,9 @@ def line_interesting(line):
     low = line.lower()
     # A capture line names the sniffer even when no other token is present.
     if CHK_SNIFFER.search(low):
+        return True
+    # A BPFDoor path stays a finding even when the line has no warning token.
+    if re.search(r"(?i)\b(?:bpfdoor|haldrund)\b", line) and "/" in line:
         return True
     # The tool name chkrootkit contains the token rootkit. A whole word avoids that hit.
     return any(re.search(rf"\b{re.escape(token)}\b", low) for token in INTERESTING)

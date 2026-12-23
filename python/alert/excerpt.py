@@ -10,6 +10,7 @@
 # Purpose    : Build a short watchdog excerpt from one log.
 # Note       : Secrets are masked before line selection.
 # Note       : An on-access excerpt keeps ClamAV, quarantine, process, and isolate lines.
+# Note       : An auditd excerpt keeps watched PATH names even after a long identity prefix.
 # -----------------------------------------------------------------------------
 
 
@@ -245,6 +246,166 @@ def format_clam(text):
     return clip_lines(picked)
 
 
+def load_audit_excerpt():
+    # These patterns stay off the module body so the excerpt caps stay readable.
+    global AUDIT_CAP, AUDIT_KEYS, AUDIT_SERIAL, AUDIT_PATH, AUDIT_SYSCALL
+    global AUDIT_USER, AUDIT_LOGIN, AUDIT_AUTH, AUDIT_FAILED, AUDIT_NAME, AUDIT_RECORD
+    AUDIT_CAP = 120
+    AUDIT_KEYS = ("ssh-config", "identity", "sudoers", "ufw-config", "w-config", "exec-tmp")
+    AUDIT_SERIAL = re.compile(r"msg=audit\([^)]*:(\d+)\)")
+    AUDIT_PATH = re.compile(r"(?:^|\s)type=PATH(?:\s|$)")
+    AUDIT_SYSCALL = re.compile(r"(?:^|\s)type=SYSCALL(?:\s|$)")
+    AUDIT_USER = re.compile(r"(?:^|\s)type=USER_")
+    AUDIT_LOGIN = re.compile(r"(?:^|\s)type=USER_LOGIN(?:\s|$)")
+    AUDIT_AUTH = re.compile(r"(?:^|\s)type=USER_AUTH(?:\s|$)")
+    AUDIT_FAILED = re.compile(r"(?:^|\s)res=failed(?:\s|$)")
+    AUDIT_NAME = re.compile(r'(?:^|\s)name="([^"]+)"|(?:^|\s)name=(/\S+)')
+    AUDIT_RECORD = re.compile(r"(?:^|\s)type=")
+
+
+def read_audit_serial(line):
+    match = AUDIT_SERIAL.search(line)
+    if match:
+        return match.group(1)
+    return ""
+
+
+def read_audit_path_name(line):
+    if AUDIT_PATH.search(line) is None:
+        return ""
+    match = AUDIT_NAME.search(line)
+    if not match:
+        return ""
+    name = match.group(1) or match.group(2) or ""
+    if name.startswith("/"):
+        return name
+    return ""
+
+
+def check_audit_named_key(line, key):
+    pattern = r'(?:^|\s)key="?' + re.escape(key) + r'"?(?:\s|$)'
+    return re.search(pattern, line) is not None
+
+
+def check_audit_key(line):
+    for key in AUDIT_KEYS:
+        if check_audit_named_key(line, key):
+            return True
+    return False
+
+
+def check_audit_rare_key(line):
+    # Identity floods must not crowd out the other watched keys.
+    for key in AUDIT_KEYS:
+        if key == "identity":
+            continue
+        if check_audit_named_key(line, key):
+            return True
+    return False
+
+
+def check_audit_watch_line(line):
+    # A watched key stays on the SYSCALL or USER_* record of that event.
+    if not check_audit_key(line):
+        return False
+    if AUDIT_SYSCALL.search(line):
+        return True
+    return AUDIT_USER.search(line) is not None
+
+
+def check_audit_failed(line):
+    if AUDIT_FAILED.search(line) is None:
+        return False
+    if AUDIT_LOGIN.search(line):
+        return True
+    return AUDIT_AUTH.search(line) is not None
+
+
+def check_audit_record(line):
+    return AUDIT_RECORD.search(line) is not None
+
+
+def collect_audit_serials(lines):
+    serials = set()
+    for line in lines:
+        if not read_audit_path_name(line):
+            continue
+        serial = read_audit_serial(line)
+        if serial:
+            serials.add(serial)
+    return serials
+
+
+def check_audit_serial_watch(line, serials):
+    serial = read_audit_serial(line)
+    if not serial or serial not in serials:
+        return False
+    return check_audit_watch_line(line)
+
+
+def read_audit_rank(line, serials):
+    # Absolute PATH names stay even when the cap later drops other lines.
+    if read_audit_path_name(line):
+        return 0
+    if check_audit_failed(line):
+        return 1
+    if check_audit_watch_line(line) and check_audit_rare_key(line):
+        return 1
+    if check_audit_serial_watch(line, serials) or check_audit_watch_line(line):
+        return 2
+    return 3
+
+
+def collect_audit_ranks(lines):
+    serials = collect_audit_serials(lines)
+    return [read_audit_rank(line, serials) for line in lines]
+
+
+def add_audit_room(keep, ranks, rank, room):
+    for index, value in enumerate(ranks):
+        if index in keep:
+            continue
+        if value != rank:
+            continue
+        if room <= 0:
+            break
+        keep.add(index)
+        room -= 1
+    return room
+
+
+def collect_audit_keep(lines):
+    ranks = collect_audit_ranks(lines)
+    keep = {index for index, rank in enumerate(ranks) if rank == 0}
+    room = AUDIT_CAP - len(keep)
+    if room < 0:
+        room = 0
+    room = add_audit_room(keep, ranks, 1, room)
+    room = add_audit_room(keep, ranks, 2, room)
+    add_audit_room(keep, ranks, 3, room)
+    return keep
+
+
+def shorten_audit_lines(lines):
+    keep = collect_audit_keep(lines)
+    picked = []
+    for index, line in enumerate(lines):
+        if index in keep:
+            picked.append(line)
+    hidden = len(lines) - len(picked)
+    if hidden:
+        picked.append(fill_count(EXCERPT_MORE, hidden))
+    return picked
+
+
+def format_audit(text):
+    load_audit_excerpt()
+    lines = nonempty_lines(text)
+    if not any(check_audit_record(line) for line in lines):
+        return clip_lines(lines)
+    return shorten_audit_lines(lines)
+
+
 def format_named(name, text):
     # The file name is a substring. aide comes first, then rkhunter, then clam.
     # An empty aide selection falls back to the generic line cap.
@@ -258,6 +419,8 @@ def format_named(name, text):
         return format_rkhunter(text)
     if "clam" in low or ("virus=" in text and "quarantine=" in text):
         return format_clam(text)
+    if "auditd" in low:
+        return format_audit(text)
     return clip_lines(nonempty_lines(text))
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/quarantine.sh
-# Updated at : 2026-12-03
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -212,12 +212,21 @@ read_quarantine_base() {
     printf '%s\n' "${base}"
 }
 
+# USBGuard keeps its IPC files under /dev/shm/qb-*.
+check_usbguard_ipc() {
+    local path="$1"
+    [[ "${path}" == /dev/shm/qb-*/qb-*-usbguard-* ]]
+}
+
 take_quarantine_file() {
     local origin="$1"
     local quarantine="" base=""
     quarantine="${CLAMAV_QUARANTINE_DIR:-/var/lib/clamav/quarantine}"
     MOVE_ACTION="déplacement refusé"
     MOVE_STORED="${origin}"
+    if check_usbguard_ipc "${origin}"; then
+        return 0
+    fi
     base="$(basename -- "${origin}")"
     base="$(read_quarantine_base "${base}")"
     ensure_quarantine_directory "${quarantine}" || return 0
@@ -290,6 +299,7 @@ pass_quarantine_hit() {
     local path="$1"
     local quarantine="$2"
     [[ -n "${path}" ]] || return 1
+    check_usbguard_ipc "${path}" && return 1
     case "${path}" in
         "${quarantine}" | "${quarantine}"/*) return 1 ;;
     esac

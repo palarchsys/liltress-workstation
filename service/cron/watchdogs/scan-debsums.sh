@@ -12,6 +12,8 @@
 # Note       : The tool code is written into the pass journal.
 # Note       : After a repair, the journal keeps the fresh code only when it is still non-zero.
 # Note       : A restored sum is announced only when that fresh code is zero.
+# Note       : Code 2 with no remaining finding after the filter is recorded as a clean recheck.
+# Note       : The refresh temporary file stays under the scan run directory.
 # -----------------------------------------------------------------------------
 
 
@@ -30,6 +32,35 @@ read_host_mode() {
         [[ -n "${line}" ]] && HOST_MODE="${line}"
         return 0
     done
+}
+
+read_scan_run_directory() {
+    local candidate="" line=""
+    for candidate in \
+        "${BASE:-}/config/service/clamav/scan.conf" \
+        "${CONFIG_BASE_DIRECTORY:-}/config/service/clamav/scan.conf" \
+        "${INSTALL_DIRECTORY:-}/config/service/clamav/scan.conf"; do
+        [[ -n "${candidate}" && -f "${candidate}" ]] || continue
+        while IFS= read -r line || [[ -n "${line}" ]]; do
+            case "${line}" in
+                run-directory=*)
+                    printf '%s\n' "${line#run-directory=}"
+                    return 0
+                    ;;
+            esac
+        done <"${candidate}"
+    done
+    printf '%s\n' "/run/liltress-workstation"
+}
+
+get_debsums_temp() {
+    local run_directory=""
+    run_directory="$(read_scan_run_directory)"
+    if ! install -d -m 755 "${run_directory}" 2>/dev/null; then
+        run_directory="${BASE}/cron"
+        mkdir -p -- "${run_directory}"
+    fi
+    mktemp -p "${run_directory}"
 }
 
 apply_debsums_filter() {
@@ -55,10 +86,23 @@ clear_debsums_code() {
     printf '%s\n' "${kept}" >"${log}"
 }
 
+# Code 2 means a changed or missing file. After the filter, none left is a clean recheck.
+set_debsums_fresh_code() {
+    local code="$1"
+    local extra="$2"
+    if [[ "${code}" -eq 2 ]] && ! printf '%s\n' "${extra}" | grep -Eq '(changed|missing) file /'; then
+        if ! printf '%s\n' "${extra}" | grep -Eq '(^|[^[:alnum:]])REPLACED([^[:alnum:]]|$)'; then
+            printf '0'
+            return 0
+        fi
+    fi
+    printf '%s' "${code}"
+}
+
 refresh_debsums_log() {
     local fresh_log="" extra="" code=0
     clear_debsums_code "${LOG_FILE}"
-    fresh_log="$(mktemp)"
+    fresh_log="$(get_debsums_temp)"
     set +e
     debsums -s >"${fresh_log}" 2>&1
     code=$?
@@ -69,6 +113,7 @@ refresh_debsums_log() {
     if [[ -n "${extra}" ]]; then
         printf '%s\n' "${extra}" >>"${LOG_FILE}"
     fi
+    code="$(set_debsums_fresh_code "${code}" "${extra}")"
     write_debsums_code "${code}"
     printf '%s' "${code}"
 }

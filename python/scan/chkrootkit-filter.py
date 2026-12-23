@@ -8,8 +8,8 @@
 
 # -----------------------------------------------------------------------------
 # Purpose    : Keep the chkrootkit lines that still deserve a mail, or store one accepted detection.
-# Note       : A warning title with nothing under it is dropped, except a BPFDoor WARNING.
-# Note       : A line that names a path stays, including a Linux.Xor.DDoS path.
+# Note       : A warning title with nothing under it is dropped, including a pathless BPFDoor WARNING.
+# Note       : A line that names a path stays, including a Linux.Xor.DDoS path and a BPFDoor path.
 # Note       : Official quiet lines stay out, including not infected, not tested, and not found.
 # Note       : A log term is read by a regular expression, not by a bare substring.
 # -----------------------------------------------------------------------------
@@ -86,10 +86,6 @@ def check_chkrootkit_path(line):
     return CHK_PATH.search(line) is not None
 
 
-def check_bpfdoor_line(line):
-    return re.search(r"(?i)\bBPFDoor\b", line) is not None
-
-
 def check_section_title(line):
     if line in HEADERS:
         return True
@@ -135,8 +131,8 @@ def drop_empty_sections(kept):
         line = kept[cursor]
         if check_section_title(line):
             body, cursor = section_body(kept, cursor)
-            # A BPFDoor WARNING stays a review finding even when no path follows.
-            if body or check_bpfdoor_line(line):
+            # A title with no path under it stays out, including a BPFDoor WARNING.
+            if body:
                 chosen.append(line)
                 chosen.extend(body)
             continue

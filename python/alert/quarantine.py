@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/quarantine.py
-# Updated at : 2026-12-03
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -16,6 +16,11 @@ import sys
 from pathlib import Path
 
 PATH_RE = re.compile(r"(/[^\s<>|,;]+)")
+USBGUARD_IPC_RE = re.compile(r"^/dev/shm/qb-[^/]+/qb-[^/]*-usbguard-[^/]+$")
+
+
+def check_usbguard_ipc(path):
+    return USBGUARD_IPC_RE.fullmatch(path) is not None
 
 
 def line_is_hit(source, line):
@@ -36,7 +41,7 @@ def infected_paths(source, log_path):
             continue
         for match in PATH_RE.findall(line):
             path = match.rstrip(".,:)")
-            if path not in seen:
+            if path not in seen and not check_usbguard_ipc(path):
                 seen.append(path)
     return seen
 

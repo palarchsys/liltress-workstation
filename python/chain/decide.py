@@ -17,7 +17,7 @@
 # Note       : A tool error chooses the review row. Heuristics.Limits.Exceeded is not infected.
 # Note       : A successful debsums repair stays silent when no file is still changed.
 # Note       : A chkrootkit title without a path, and a denied capture, stay silent.
-# Note       : A BPFDoor WARNING without a path stays a review finding.
+# Note       : A pathless BPFDoor WARNING stays silent. A BPFDoor line that names a path stays a finding.
 # Note       : A chkrootkit line that names a path stays a finding.
 # Note       : A USBGuard quiet line stays silent. A mute clamd stays a review error.
 # Note       : An unchanged residual quarantine inventory stays silent. A first presence stays a finding.
@@ -619,8 +619,6 @@ def line_quiet(line):
 def check_chkrootkit_quiet(line):
     text = line.strip()
     low = text.lower()
-    if re.search(r"(?i)\bBPFDoor\b", text):
-        return False
     if re.search(r"(?i)\bnot promisc\b|\bno packet sniffer sockets\b", low):
         return True
     if re.search(r"^Checking `(basename|date|dirname|echo|env)'\.\.\. +INFECTED$", text):

@@ -1,6 +1,6 @@
 import { runMaintainAlert, runMaintainAlertFile } from "./common.js";
 
-const IDENT = /^(?:chain|clamonacc)-[0-9]{8}-[0-9]{6}$/;
+const IDENT = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*)-[0-9]{8}-[0-9]{6}$/;
 
 export function alertId(value) {
   return IDENT.test(value || "") ? value : "";
