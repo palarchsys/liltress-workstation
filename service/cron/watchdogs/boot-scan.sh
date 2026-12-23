@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/boot-scan.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,7 @@
 # Purpose    : Run the periodic chain, then arm access and the next pass.
 # Note       : The reboot notice is last. It is not a scan.
 # Note       : The timer measures OnUnitActiveSec from the service start.
+# Note       : A failed chain still arms the later units, then returns that failure.
 # -----------------------------------------------------------------------------
 
 
@@ -17,26 +18,36 @@ run_boot_link() {
     local script="$1"
     local label="$2"
     local status=0
+    local errexit=0
+    # Returning a failure must keep the caller errexit state.
+    [[ $- == *e* ]] && errexit=1
     if [[ ! -x "${HERE}/${script}" ]]; then
         return 0
     fi
     set +e
     bash "${HERE}/${script}"
     status=$?
-    set -e
     if [[ "${status}" -ne 0 ]]; then
         log_alert "$(get_crash_sentence "${label}" "${status}")" || true
     fi
+    if [[ "${errexit}" -eq 1 ]]; then
+        set -e
+    fi
+    return "${status}"
 }
 
 run_boot_scan() {
     local unit=""
     local status=0
+    local chain_status=0
+    set +e
     run_boot_link chain-periodic.sh "chaîne"
+    chain_status=$?
     run_boot_link arm-onaccess.sh "accès"
     run_boot_link arm-periodic-scan.sh "période"
+    set -e
     # The timer measures OnUnitActiveSec from this start.
-    command -v systemctl >/dev/null 2>&1 || return 0
+    command -v systemctl >/dev/null 2>&1 || return "${chain_status}"
     for unit in w-reboot-notice.service s-reboot-notice.service; do
         if systemctl cat "${unit}" >/dev/null 2>&1; then
             set +e
@@ -46,9 +57,10 @@ run_boot_scan() {
             if [[ "${status}" -ne 0 ]]; then
                 log_alert "$(get_crash_sentence "avis de redémarrage" "${status}")" || true
             fi
-            return 0
+            return "${chain_status}"
         fi
     done
+    return "${chain_status}"
 }
 
 set -euo pipefail
@@ -80,4 +92,3 @@ if [[ -n "${CONFIG_BASE_DIRECTORY:-}" ]]; then
     export CONFIG_BASE_DIRECTORY
 fi
 run_boot_scan
-exit 0

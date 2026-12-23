@@ -238,13 +238,91 @@ check_alert_units() {
     printf "$(get_text log.fail2ban-auditd-and-crowdsec-n-have-no-mail-clea)"
 }
 
+get_alert_boot_value() {
+    systemctl show w-boot-scan.service -p "${1}" --value --no-pager 2>/dev/null
+}
+
+get_alert_start_epoch() {
+    local when="$1"
+    local epoch=0
+    if [[ -n "${when}" && "${when}" != "n/a" ]]; then
+        epoch="$(date -d "${when}" +%s 2>/dev/null || echo 0)"
+    fi
+    printf '%s\n' "${epoch}"
+}
+
+# systemd job ids stay in this boot's journal after a oneshot unloads.
+get_alert_journal_mark() {
+    local rows last
+    rows="$(journalctl -b -u w-boot-scan.service --no-pager -o cat --output-fields=MESSAGE_ID \
+        MESSAGE_ID=39f53479d3a045ac8e11786248231fbf \
+        + -u w-boot-scan.service MESSAGE_ID=be02cf6855d2428ba40df7e9d022f03d \
+        + -u w-boot-scan.service MESSAGE_ID=d9b373ed55a64feb8242e02dbe79a49c \
+        2>/dev/null || true)"
+    last="$(printf '%s\n' "${rows}" | grep -E '^[0-9a-f]{32}$' | tail -1 || true)"
+    if [[ "${last}" == "39f53479d3a045ac8e11786248231fbf" ]]; then
+        printf '%s\n' "success"
+        return 0
+    fi
+    if [[ "${last}" == "be02cf6855d2428ba40df7e9d022f03d" || "${last}" == "d9b373ed55a64feb8242e02dbe79a49c" ]]; then
+        printf '%s\n' "failed"
+        return 0
+    fi
+    printf '\n'
+}
+
+read_alert_journal_when() {
+    local started when
+    started="$(journalctl -b -u w-boot-scan.service --no-pager -o short-iso -n 1 \
+        MESSAGE_ID=7d4958e842da4a758f6c1cdc7b36dcc5 2>/dev/null | head -1 || true)"
+    when="journal"
+    if [[ "${started}" =~ ^[0-9]{4}- ]]; then
+        when="${started%% *}"
+    fi
+    printf '%s\n' "${when}"
+}
+
+show_alert_boot_lines() {
+    printf "$(get_text log.last-start-of-the-password-s-n)" "${1}"
+    printf "$(get_text log.result-systemd-s-n)" "${2}"
+}
+
+check_alert_boot_journal() {
+    local mark when
+    mark="$(get_alert_journal_mark)"
+    if [[ "${mark}" == "success" ]]; then
+        when="$(read_alert_journal_when)"
+        show_alert_boot_lines "${when}" "success"
+        return 0
+    fi
+    if [[ "${mark}" == "failed" ]]; then
+        record_fail "w-boot-scan.service échec dans le journal de ce démarrage"
+        return 0
+    fi
+    record_warn "la passe de démarrage n'a pas encore de résultat systemd"
+}
+
 check_alert_boot_result() {
+    local state exit_when start_when result epoch boot_epoch
     report_section "DERNIER PASSAGE"
-    if systemctl show w-boot-scan.service -p ExecMainExitTimestamp --value --no-pager 2>/dev/null | grep -q .; then
-        printf "$(get_text log.last-start-of-the-password-s-n)" "$(systemctl show w-boot-scan.service -p ExecMainExitTimestamp --value --no-pager 2>/dev/null)"
-        printf "$(get_text log.result-systemd-s-n)" "$(systemctl show w-boot-scan.service -p Result --value --no-pager 2>/dev/null)"
-    else
-        record_warn "la passe de démarrage n'a pas encore de résultat systemd"
+    state="$(get_alert_boot_value ActiveState)"
+    if [[ "${state}" == "active" || "${state}" == "activating" ]]; then
+        record_warn "w-boot-scan.service état=${state}"
+        return 0
+    fi
+    exit_when="$(get_alert_boot_value ExecMainExitTimestamp)"
+    start_when="$(get_alert_boot_value ExecMainStartTimestamp)"
+    epoch="$(get_alert_start_epoch "${start_when}")"
+    boot_epoch="$(date -d "$(uptime -s)" +%s 2>/dev/null || echo 0)"
+    # An unloaded oneshot clears ExecMainExitTimestamp and reports Result=success.
+    if [[ -z "${exit_when}" || "${epoch}" -lt "${boot_epoch}" ]]; then
+        check_alert_boot_journal
+        return 0
+    fi
+    result="$(get_alert_boot_value Result)"
+    show_alert_boot_lines "${exit_when}" "${result}"
+    if [[ "${result}" != "success" ]]; then
+        record_fail "w-boot-scan.service result=${result:-?} début=${start_when}"
     fi
 }
 

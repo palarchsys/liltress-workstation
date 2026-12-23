@@ -11,6 +11,7 @@
 # Note       : The workshop tree keeps its links. This script refuses to update there.
 # Note       : A successful update rebuilds the AIDE, rkhunter, and fingerprint baselines.
 # Note       : The audit stamp stays, so the next pass still reads events from before the update.
+# Note       : The boot pass and the chain stop before the checkout.
 # -----------------------------------------------------------------------------
 
 
@@ -199,12 +200,79 @@ clear_update_keep() {
     fi
 }
 
+get_update_prefix() {
+    case "${root##*/}" in
+        liltress-workstation) printf 'w\n' ;;
+        liltress-server | liltress) printf 's\n' ;;
+    esac
+}
+
+locate_update_lock() {
+    local runtime=""
+    case "${root##*/}" in
+        liltress-workstation) runtime="/var/lib/liltress-workstation/watchdog/watchdog-chain.lock" ;;
+        liltress-server | liltress) runtime="/var/lib/liltress-server/watchdog/watchdog-chain.lock" ;;
+    esac
+    if [[ -n "${runtime}" && -e "${runtime}" ]]; then
+        printf '%s\n' "${runtime}"
+        return 0
+    fi
+    if [[ -e "${root}/cron/watchdog-chain.lock" ]]; then
+        printf '%s\n' "${root}/cron/watchdog-chain.lock"
+    fi
+}
+
+# A missing unit belongs to a machine that has not installed the chain yet.
+# A present unit that stays active keeps the tree in place.
+stop_update_unit() {
+    local unit="$1"
+    local state=""
+    command -v systemctl >/dev/null 2>&1 || return 0
+    systemctl cat "${unit}" >/dev/null 2>&1 || return 0
+    systemctl stop "${unit}" >/dev/null 2>&1 || return 1
+    state="$(systemctl show -p ActiveState --value "${unit}" 2>/dev/null || true)"
+    case "${state}" in
+        active | activating | reloading) return 1 ;;
+    esac
+}
+
+# The bound stops the wait when the chain lock stays held.
+wait_update_lock() {
+    local lock="$1"
+    [[ -n "${lock}" && -e "${lock}" ]] || return 0
+    command -v flock >/dev/null 2>&1 || return 0
+    exec 9>>"${lock}"
+    if ! flock -w 90 9; then
+        exec 9>&-
+        return 1
+    fi
+    flock -u 9
+    exec 9>&-
+}
+
+stop_update_chain() {
+    local prefix=""
+    prefix="$(get_update_prefix)"
+    [[ -n "${prefix}" ]] || return 0
+    stop_update_unit "${prefix}-boot-chain.timer" || return 1
+    stop_update_unit "${prefix}-periodic-scan.timer" || return 1
+    stop_update_unit "${prefix}-boot-scan.service" || return 1
+    stop_update_unit "${prefix}-boot-chain.service" || return 1
+    stop_update_unit "${prefix}-periodic-scan.service" || return 1
+    wait_update_lock "$(locate_update_lock)"
+}
+
 fetch_update_tree() {
     previous="$(git -C "${root}" rev-parse HEAD)"
     git -C "${root}" update-ref refs/liltress/previous "${previous}"
     if ! git -C "${root}" fetch -q --depth 1 origin main; then
         reset_update_keep
         printf '%s\n' "récupération de origin main refusée" >&2
+        exit 1
+    fi
+    if ! stop_update_chain; then
+        reset_update_keep
+        printf '%s\n' "arrêt de chaîne refusé" >&2
         exit 1
     fi
     git -C "${root}" clean -fdq

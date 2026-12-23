@@ -10,6 +10,7 @@
 # Purpose    : Run the periodic scans, then one report, one decision and one mail.
 # Note       : A held lock writes one journal line and returns.
 # Note       : The scans record raw logs and do not send mail.
+# Note       : A failed finish leaves the chain stamp unchanged.
 # -----------------------------------------------------------------------------
 
 
@@ -79,7 +80,9 @@ finish_periodic_chain() {
     python3 "${python}/chain/hold.py" "${CHAIN_DIR}"
     template="${HERE}/../../../template/mail-chain.html"
     [[ -f "${template}" ]] || template="${HERE}/../../../../share/template/mail-chain.html"
-    bash "${HERE}/chain-finish.sh" "${CHAIN_DIR}" "${template}"
+    if ! bash "${HERE}/chain-finish.sh" "${CHAIN_DIR}" "${template}"; then
+        return 1
+    fi
     date +%s >"${previous}"
     chmod 600 "${previous}" 2>/dev/null || true
 }
@@ -129,4 +132,3 @@ if [[ -n "${CONFIG_BASE_DIRECTORY:-}" ]]; then
     export CONFIG_BASE_DIRECTORY
 fi
 run_periodic_chain
-exit 0

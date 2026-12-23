@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/killswitch.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -260,6 +260,9 @@ apply_vpn_nft() {
     tmp="$(mktemp "${home}/.nft.XXXXXX")"
     chmod 600 "${tmp}"
     {
+        # Declare then drop the table so this load replaces it, even when it was missing.
+        printf 'table inet w_vpn\n'
+        printf 'delete table inet w_vpn\n'
         printf 'table inet w_vpn {\n'
         render_vpn_nft_set bypass4 ipv4_addr "${b4[@]}"
         render_vpn_nft_set bypass6 ipv6_addr "${b6[@]}"

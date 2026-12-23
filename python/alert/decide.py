@@ -18,6 +18,8 @@
 # Note       : A quarantine inventory path is clamav.found. A mute clamd is an error.
 # Note       : An unchanged residual quarantine inventory is not a new finding.
 # Note       : A vanished path after quarantine is not a failed detection.
+# Note       : A path already looked up in this pass does not ask dpkg again.
+# Note       : A path under the product root is not a Debian package.
 # -----------------------------------------------------------------------------
 
 
@@ -176,9 +178,33 @@ def excluded_path(path, prefixes):
     return False
 
 
-def package_of(path):
-    if not path or path == "-":
-        return ""
+def read_root_name(name):
+    return (os.environ.get(name) or "").rstrip("/")
+
+
+def list_product_roots():
+    roots = []
+    for item in (
+        "/opt/liltress-workstation",
+        "/opt/liltress-server",
+        read_root_name("BASE"),
+        read_root_name("CONFIG_BASE_DIRECTORY"),
+        read_root_name("INSTALL_DIRECTORY"),
+        read_root_name("PRODUCT_ROOT"),
+    ):
+        if item and item not in roots:
+            roots.append(item)
+    return roots
+
+
+def check_product_path(path):
+    for root in list_product_roots():
+        if path == root or path.startswith(root + "/"):
+            return True
+    return False
+
+
+def read_package_token(path):
     try:
         out = subprocess.check_output(["dpkg", "-S", path], text=True, stderr=subprocess.DEVNULL)
     except (subprocess.CalledProcessError, OSError, FileNotFoundError):  # fmt: skip
@@ -187,6 +213,19 @@ def package_of(path):
     if re.match(r"^[A-Za-z0-9][A-Za-z0-9.+-]*(?::[A-Za-z0-9]+)?$", token):
         return token
     return ""
+
+
+def package_of(path):
+    # A later lookup of the same path reuses the first result of this pass.
+    if not path or path == "-":
+        return ""
+    cache = package_of.__dict__.setdefault("seen", {})
+    if path in cache:
+        return cache[path]
+    # Product files are outside the Debian package database.
+    found = "" if check_product_path(path) else read_package_token(path)
+    cache[path] = found
+    return found
 
 
 def history_text(path):

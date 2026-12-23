@@ -10,6 +10,7 @@
 # Purpose    : Run the integrity tools, then one mail when a case is real.
 # Note       : One failure leaves the next tool free to run.
 # Note       : A clean pass sends no mail.
+# Note       : The state directory stays under the scan run directory.
 # -----------------------------------------------------------------------------
 
 
@@ -81,6 +82,36 @@ finish_integrity_phase() {
     esac
 }
 
+read_scan_run_directory() {
+    local candidate="" line=""
+    for candidate in \
+        "${BASE:-}/config/service/clamav/scan.conf" \
+        "${CONFIG_BASE_DIRECTORY:-}/config/service/clamav/scan.conf" \
+        "${INSTALL_DIRECTORY:-}/config/service/clamav/scan.conf"; do
+        [[ -n "${candidate}" && -f "${candidate}" ]] || continue
+        while IFS= read -r line || [[ -n "${line}" ]]; do
+            case "${line}" in
+                run-directory=*)
+                    printf '%s\n' "${line#run-directory=}"
+                    return 0
+                    ;;
+            esac
+        done <"${candidate}"
+    done
+    printf '%s\n' "/run/liltress-workstation"
+}
+
+# The scan run directory is preferred. The product cron directory is the fallback.
+init_state_directory() {
+    local run_directory=""
+    run_directory="$(read_scan_run_directory)"
+    if ! install -d -m 755 "${run_directory}" 2>/dev/null; then
+        run_directory="${BASE}/cron"
+        mkdir -p -- "${run_directory}"
+    fi
+    mktemp -d -p "${run_directory}"
+}
+
 run_integrity_chain() {
     local base="" since="" previous="" state_directory="" log_source="" log_copy="" phase_start=""
     base="$(get_product_base)"
@@ -90,7 +121,7 @@ run_integrity_chain() {
     else
         since="$(($(date +%s) - 86400))"
     fi
-    state_directory="$(mktemp -d)"
+    state_directory="$(init_state_directory)"
     log_source="${base}/log/watch"
     log_copy="${state_directory}/logs"
     mkdir -p -- "${log_copy}" "${log_source}"

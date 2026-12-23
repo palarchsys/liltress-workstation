@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/install.sh
-# Updated at : 2026-12-21
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,8 @@
 # Purpose    : Install the product tree from the GitHub archive.
 # Note       : Prepared configuration returns after the archive is fetched.
 # Note       : The configuration check runs before the runner starts.
+# Note       : A reinstall stops the boot pass and the chain before the tree is replaced.
+# Note       : Databases already present are rebuilt once after a successful runner.
 # -----------------------------------------------------------------------------
 
 
@@ -244,14 +246,125 @@ ask_config_gate() {
     return 1
 }
 
+# A database already on disk is rebuilt after the runner, on the replaced tree.
+record_install_bases() {
+    INSTALL_BASE_HELD=0
+    if [[ -f /var/lib/aide/aide.db || -f /var/lib/aide/aide.db.gz || -f /var/lib/rkhunter/db/rkhunter.dat ]]; then
+        INSTALL_BASE_HELD=1
+    fi
+}
+
+get_install_prefix() {
+    case "${INSTALL_ROOT##*/}" in
+        liltress-workstation) printf 'w\n' ;;
+        liltress-server | liltress) printf 's\n' ;;
+    esac
+}
+
+locate_install_lock() {
+    local runtime=""
+    case "${INSTALL_ROOT##*/}" in
+        liltress-workstation) runtime="/var/lib/liltress-workstation/watchdog/watchdog-chain.lock" ;;
+        liltress-server | liltress) runtime="/var/lib/liltress-server/watchdog/watchdog-chain.lock" ;;
+    esac
+    if [[ -n "${runtime}" && -e "${runtime}" ]]; then
+        printf '%s\n' "${runtime}"
+        return 0
+    fi
+    if [[ -e "${INSTALL_ROOT}/cron/watchdog-chain.lock" ]]; then
+        printf '%s\n' "${INSTALL_ROOT}/cron/watchdog-chain.lock"
+    fi
+}
+
+# A missing unit belongs to a machine that has not installed the chain yet.
+# A present unit that stays active keeps the tree in place.
+stop_install_unit() {
+    local unit="$1"
+    local state=""
+    command -v systemctl >/dev/null 2>&1 || return 0
+    systemctl cat "${unit}" >/dev/null 2>&1 || return 0
+    systemctl stop "${unit}" >/dev/null 2>&1 || return 1
+    state="$(systemctl show -p ActiveState --value "${unit}" 2>/dev/null || true)"
+    case "${state}" in
+        active | activating | reloading) return 1 ;;
+    esac
+}
+
+# The bound stops the wait when the chain lock stays held.
+wait_install_lock() {
+    local lock="$1"
+    [[ -n "${lock}" && -e "${lock}" ]] || return 0
+    command -v flock >/dev/null 2>&1 || return 0
+    exec 9>>"${lock}"
+    if ! flock -w 90 9; then
+        exec 9>&-
+        return 1
+    fi
+    flock -u 9
+    exec 9>&-
+}
+
+stop_install_chain() {
+    local prefix=""
+    prefix="$(get_install_prefix)"
+    [[ -n "${prefix}" ]] || return 0
+    stop_install_unit "${prefix}-boot-chain.timer" || return 1
+    stop_install_unit "${prefix}-periodic-scan.timer" || return 1
+    stop_install_unit "${prefix}-boot-scan.service" || return 1
+    stop_install_unit "${prefix}-boot-chain.service" || return 1
+    stop_install_unit "${prefix}-periodic-scan.service" || return 1
+    wait_install_lock "$(locate_install_lock)"
+}
+
+# The caller stops the chain before this checkout or clone.
+replace_install_tree() {
+    if [[ -d "${INSTALL_ROOT}/.git" ]]; then
+        git -C "${INSTALL_ROOT}" fetch -q --depth 1 origin "${BRANCH}"
+        trap - EXIT
+        write_runtime_files "${INSTALL_ROOT}"
+        git -C "${INSTALL_ROOT}" clean -fdq
+        git -C "${INSTALL_ROOT}" checkout -q -f -B "${BRANCH}" FETCH_HEAD
+    else
+        trap - EXIT
+        write_runtime_files "${INSTALL_ROOT}"
+        find "${INSTALL_ROOT}" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+        git clone -q --depth 1 --branch "${BRANCH}" "${REPO_URL}" "${INSTALL_ROOT}"
+    fi
+}
+
+# The child already closed the frame. The parent must not redraw that close.
+reset_install_frame() {
+    STEP_TREE=0
+    STEP_PENDING=""
+    SECTION_OPEN=0
+    SECTION_HAD_STEP=0
+}
+
+refresh_install_bases() {
+    reset_install_frame
+    root="${INSTALL_ROOT}"
+    # shellcheck disable=SC1091
+    source "${INSTALL_ROOT}/script/maintain/version-update.sh"
+    refresh_update_bases
+}
+
 # The runner is a new process. It closes this line, then its own section.
+# A held database is rebuilt after that runner returns.
 run_launch_runner() {
     begin_step_tree "script/run.sh"
     record_section_step
     log_success "${INSTALL_WATCHER}" "install.run.started"
     export STEP_TREE STEP_PENDING SECTION_OPEN SECTION_HAD_STEP
     cd "${INSTALL_ROOT}"
-    exec bash "${INSTALL_ROOT}/script/run.sh"
+    if [[ "${INSTALL_BASE_HELD:-0}" == "1" ]]; then
+        UPDATE_REBUILD=1 bash "${INSTALL_ROOT}/script/run.sh"
+    else
+        bash "${INSTALL_ROOT}/script/run.sh"
+    fi
+    if [[ "${INSTALL_BASE_HELD:-0}" == "1" ]]; then
+        refresh_install_bases
+    fi
+    exit 0
 }
 
 # A failed check closes the section and names the configurator.
@@ -315,18 +428,12 @@ product_install_run_03_write() {
         write_runtime_files "${INSTALL_ROOT}/src"
     fi
 
-    if [[ -d "${INSTALL_ROOT}/.git" ]]; then
-        git -C "${INSTALL_ROOT}" fetch -q --depth 1 origin "${BRANCH}"
-        trap - EXIT
-        write_runtime_files "${INSTALL_ROOT}"
-        git -C "${INSTALL_ROOT}" clean -fdq
-        git -C "${INSTALL_ROOT}" checkout -q -f -B "${BRANCH}" FETCH_HEAD
-    else
-        trap - EXIT
-        write_runtime_files "${INSTALL_ROOT}"
-        find "${INSTALL_ROOT}" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-        git clone -q --depth 1 --branch "${BRANCH}" "${REPO_URL}" "${INSTALL_ROOT}"
+    record_install_bases
+    if ! stop_install_chain; then
+        printf '%s\n' "Chain stop failed." >&2
+        exit 1
     fi
+    replace_install_tree
 
     if [[ ! -f "${INSTALL_ROOT}/config/global.conf" || ! -f "${INSTALL_ROOT}/liltress" ]]; then
         if declare -F log_error >/dev/null 2>&1; then

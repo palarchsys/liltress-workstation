@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-finish.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,6 +11,8 @@
 # Note       : A missing address or a missing mail program leaves the HTML on disk.
 # Note       : The address is loaded here because this file runs in a new shell.
 # Note       : The journal stays in chain.zip. The mail lists alerts and actions.
+# Note       : An oversized archive stays on disk. The HTML mail then names chain.zip.
+# Note       : A required send that fails returns a non-zero status.
 # -----------------------------------------------------------------------------
 
 
@@ -129,23 +131,129 @@ load_chain_address() {
     fi
 }
 
+load_chain_mail_flag() {
+    local base="${BASE:-}"
+    if [[ -n "${MAIL_ALERTS:-}" ]]; then
+        return 0
+    fi
+    if [[ -n "${base}" && -f "${base}/config/global.conf" ]]; then
+        INSTALL_DIRECTORY="${base}"
+        # shellcheck disable=SC1091
+        source "${base}/config/global.conf"
+    fi
+}
+
+get_file_size() {
+    local path="$1" size=""
+    size="$(wc -c <"${path}")"
+    size="${size//[[:space:]]/}"
+    printf '%s\n' "${size}"
+}
+
+get_encoded_attach_size() {
+    local raw="$1" encoded=0 lines=0
+    encoded=$(((raw + 2) / 3 * 4))
+    if [[ "${encoded}" -eq 0 ]]; then
+        printf '0\n'
+        return 0
+    fi
+    # MIME base64 uses 76-character lines and CRLF.
+    lines=$(((encoded + 75) / 76))
+    printf '%s\n' $((encoded + lines * 2))
+}
+
+get_mail_limit() {
+    local limit=""
+    if command -v postconf >/dev/null 2>&1; then
+        limit="$(postconf -h message_size_limit 2>/dev/null || true)"
+        limit="${limit//[[:space:]]/}"
+    fi
+    if [[ "${limit}" =~ ^[0-9]+$ ]]; then
+        printf '%s\n' "${limit}"
+        return 0
+    fi
+    printf '%s\n' "10240000"
+}
+
+get_chain_mail_fit() {
+    local directory="$1"
+    local limit="" html="" zip="" encoded=""
+    local overhead=8192
+    limit="$(get_mail_limit)"
+    html="$(get_file_size "${directory}/mail.html")"
+    if [[ "${limit}" -eq 0 ]]; then
+        printf '%s\n' "both"
+        return 0
+    fi
+    if ((html + overhead > limit)); then
+        printf '%s\n' "none"
+        return 0
+    fi
+    if [[ ! -f "${directory}/chain.zip" ]]; then
+        printf '%s\n' "html"
+        return 0
+    fi
+    zip="$(get_file_size "${directory}/chain.zip")"
+    encoded="$(get_encoded_attach_size "${zip}")"
+    if ((html + encoded + overhead > limit)); then
+        printf '%s\n' "html"
+        return 0
+    fi
+    printf '%s\n' "both"
+}
+
+write_chain_zip_note() {
+    local html="$1"
+    printf '%s\n' "<p>Le journal reste dans chain.zip du dossier de chaîne.</p>" >>"${html}"
+}
+
+check_chain_mail_tools() {
+    [[ -n "${WATCHDOG_MAIL:-}" ]] || return 1
+    command -v mail >/dev/null 2>&1 || return 1
+    return 0
+}
+
+fail_chain_mail() {
+    printf '%s\n' "Le courrier de la chaîne n'a pas été envoyé." >&2
+    return 1
+}
+
+prepare_chain_mail_fit() {
+    local directory="$1" fit=""
+    fit="$(get_chain_mail_fit "${directory}")"
+    if [[ "${fit}" == "html" ]]; then
+        write_chain_zip_note "${directory}/mail.html"
+        fit="$(get_chain_mail_fit "${directory}")"
+        if [[ "${fit}" == "both" ]]; then
+            fit="html"
+        fi
+    fi
+    printf '%s\n' "${fit}"
+}
+
 send_chain_mail() {
-    local directory="$1" help=""
+    local directory="$1" help="" fit=""
     local -a mail_type=()
+    local -a mail_attach=()
     load_chain_address
-    [[ -n "${WATCHDOG_MAIL:-}" ]] || return 0
-    command -v mail >/dev/null 2>&1 || return 0
+    load_chain_mail_flag
+    check_chain_mail_tools || return 0
+    fit="$(prepare_chain_mail_fit "${directory}")"
+    [[ "${fit}" != "none" ]] || fail_chain_mail
     help="$(mail --help 2>&1 || true)"
     if printf '%s\n' "${help}" | grep -q -- '--content-type'; then
         mail_type+=(--content-type="text/html; charset=UTF-8")
     else
         mail_type+=(-a "Content-Type: text/html; charset=UTF-8")
     fi
+    if [[ "${fit}" == "both" ]]; then
+        mail_attach+=(-A "${directory}/chain.zip")
+    fi
     if ! mail -s "${PROJECT_NAME:-Liltress} - ${HOSTNAME} - ${TITLE:-Alerte chaîne}" \
         "${mail_type[@]}" \
-        -A "${directory}/chain.zip" \
+        "${mail_attach[@]}" \
         "${WATCHDOG_MAIL}" <"${directory}/mail.html"; then
-        printf '%s\n' "Le courrier de la chaîne n'a pas été envoyé." >&2
+        fail_chain_mail
     fi
 }
 

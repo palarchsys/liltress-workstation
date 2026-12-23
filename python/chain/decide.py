@@ -22,6 +22,7 @@
 # Note       : A USBGuard quiet line stays silent. A mute clamd stays a review error.
 # Note       : An unchanged residual quarantine inventory stays silent. A first presence stays a finding.
 # Note       : A log term is read by a regular expression, not by a bare substring.
+# Note       : The staging directory stays under the scan run directory.
 # -----------------------------------------------------------------------------
 
 
@@ -1066,6 +1067,50 @@ def set_quarantine_rows(rows, folder):
             row["quarantine"] = "1"
 
 
+def read_run_directory(base):
+    roots = [base, os.environ.get("BASE"), os.environ.get("CONFIG_BASE_DIRECTORY")]
+    roots.append(os.environ.get("INSTALL_DIRECTORY"))
+    for root in roots:
+        if not root:
+            continue
+        path = Path(root) / "config/service/clamav/scan.conf"
+        if not path.is_file():
+            continue
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("run-directory="):
+                return line.split("=", 1)[1].strip()
+    return "/run/liltress-workstation"
+
+
+def prepare_directory(path):
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return False
+    return path.is_dir() and os.access(path, os.W_OK)
+
+
+def chain_temp_base(chain_dir):
+    for name in ("BASE", "CONFIG_BASE_DIRECTORY", "INSTALL_DIRECTORY"):
+        value = os.environ.get(name)
+        if value:
+            return Path(value)
+    path = Path(chain_dir).resolve()
+    if len(path.parts) >= 3 and path.parent.name == "chain" and path.parent.parent.name in {"log", "cron"}:
+        return path.parent.parent.parent
+    return None
+
+
+def chain_temp_parent(chain_dir):
+    base = chain_temp_base(chain_dir)
+    run_directory = Path(read_run_directory(base))
+    if prepare_directory(run_directory):
+        return run_directory
+    if base is not None and prepare_directory(base / "cron"):
+        return base / "cron"
+    return Path(chain_dir)
+
+
 def collect_rows(chain_dir):
     raw = Path(chain_dir) / "raw"
     found = []
@@ -1075,7 +1120,7 @@ def collect_rows(chain_dir):
         return found, ran
     since = read_stamp(chain_dir)
     excludes = alert_exclude_file(chain_dir)
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=str(chain_temp_parent(chain_dir))) as tmp:
         folder = Path(tmp)
         copy_stage(take_raw(raw), folder)
         state = folder / "state"

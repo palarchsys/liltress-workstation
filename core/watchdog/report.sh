@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/report.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Fill the mail blocks of one watchdog alert.
 # Note       : Crash sentences keep the existing mail template.
+# Note       : The state directory stays under the scan run directory.
 # -----------------------------------------------------------------------------
 
 
@@ -303,6 +304,36 @@ finish_watchdog_status() {
     esac
 }
 
+read_scan_run_directory() {
+    local candidate="" line=""
+    for candidate in \
+        "${BASE:-}/config/service/clamav/scan.conf" \
+        "${CONFIG_BASE_DIRECTORY:-}/config/service/clamav/scan.conf" \
+        "${INSTALL_DIRECTORY:-}/config/service/clamav/scan.conf"; do
+        [[ -n "${candidate}" && -f "${candidate}" ]] || continue
+        while IFS= read -r line || [[ -n "${line}" ]]; do
+            case "${line}" in
+                run-directory=*)
+                    printf '%s\n' "${line#run-directory=}"
+                    return 0
+                    ;;
+            esac
+        done <"${candidate}"
+    done
+    printf '%s\n' "/run/liltress-workstation"
+}
+
+# The scan run directory is preferred. The product cron directory is the fallback.
+init_state_directory() {
+    local run_directory=""
+    run_directory="$(read_scan_run_directory)"
+    if ! install -d -m 755 "${run_directory}" 2>/dev/null; then
+        run_directory="${BASE}/cron"
+        mkdir -p -- "${run_directory}"
+    fi
+    mktemp -d -p "${run_directory}"
+}
+
 report_watchdog_module() {
     local module="$1"
     local log="$2"
@@ -315,7 +346,7 @@ report_watchdog_module() {
         take_report_tool "${module}" || return 1
     fi
     phase="$(get_watchdog_phase "${tool}" "$(basename -- "${log:-}")")" || return 1
-    state_directory="$(mktemp -d)"
+    state_directory="$(init_state_directory)"
     status="$(check_watchdog_phase "${phase}" "${log}" "0" "" "${state_directory}")"
     finish_watchdog_status "${status}" "${phase}" "${state_directory}" "${log}"
 }

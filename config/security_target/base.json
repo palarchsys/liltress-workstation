@@ -395,6 +395,12 @@
       "added": "2026-12-23"
     },
     {
+      "id": "aide-exclude-41",
+      "path": "__HF_BASE__/\\.git($|/)",
+      "action": "exclude",
+      "added": "2026-12-23"
+    },
+    {
       "id": "aide-include-01",
       "path": "/bin",
       "action": "include",

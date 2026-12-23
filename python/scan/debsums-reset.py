@@ -11,6 +11,7 @@
 # Note       : The apt cache is cleared before that reinstall.
 # Note       : A leftover line is named. It does not make a restored package incomplete.
 # Note       : A journal line that is only the tool code is not leftover.
+# Note       : The private apt cache stays under the scan run directory.
 # -----------------------------------------------------------------------------
 
 
@@ -34,6 +35,7 @@ CODE_RE = re.compile(r"^debsums rc=[0-9]+$")
 ARCHIVE_ROOT = Path("/var/cache/apt/archives")
 
 cache_directory = None
+product_base_directory = None
 
 
 def run_command(cmd):
@@ -139,10 +141,43 @@ def purge_cache():
     unlink_debs(ARCHIVE_ROOT / "partial")
 
 
+def read_run_directory(base):
+    roots = [base, os.environ.get("BASE"), os.environ.get("CONFIG_BASE_DIRECTORY")]
+    roots.append(os.environ.get("INSTALL_DIRECTORY"))
+    for root in roots:
+        if not root:
+            continue
+        path = Path(root) / "config/service/clamav/scan.conf"
+        if not path.is_file():
+            continue
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("run-directory="):
+                return line.split("=", 1)[1].strip()
+    return "/run/liltress-workstation"
+
+
+def prepare_directory(path):
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return False
+    return path.is_dir() and os.access(path, os.W_OK)
+
+
+def cache_temp_parent():
+    base = product_base_directory
+    run_directory = Path(read_run_directory(base))
+    if prepare_directory(run_directory):
+        return run_directory
+    if base is not None and prepare_directory(Path(base) / "cron"):
+        return Path(base) / "cron"
+    raise OSError("run directory unavailable")
+
+
 def private_cache():
     global cache_directory
     if cache_directory is None:
-        cache_directory = Path(tempfile.mkdtemp(prefix="hf-apt-"))
+        cache_directory = Path(tempfile.mkdtemp(prefix="hf-apt-", dir=str(cache_temp_parent())))
         (cache_directory / "partial").mkdir()
     return cache_directory
 
@@ -362,7 +397,17 @@ def reset_packages(log_path, packages, leftover):
         remove_cache()
 
 
+def base_from_log(log_path):
+    path = Path(log_path).resolve()
+    if path.parent.name == "watch" and path.parent.parent.name == "log":
+        return path.parent.parent.parent
+    return None
+
+
 if __name__ == "__main__":
     log_path = Path(sys.argv[1])
+    product_base_directory = base_from_log(log_path)
+    if product_base_directory is None:
+        product_base_directory = os.environ.get("BASE") or os.environ.get("CONFIG_BASE_DIRECTORY")
     packages, leftover = collect_lines(log_path.read_text(errors="replace"))
     reset_packages(log_path, packages, leftover)

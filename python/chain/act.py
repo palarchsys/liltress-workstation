@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/act.py
-# Updated at : 2026-12-21
+# Updated at : 2026-12-23
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,6 +11,7 @@
 # Note       : Quarantine and the egress hold already ran inside the service scan.
 # Note       : A propose command is filled from the finding before it is mailed.
 # Note       : An immediate drift refresh still mails the rebuild command a person can retype.
+# Note       : An exclude command is not mailed when the path is an identity file.
 # -----------------------------------------------------------------------------
 
 
@@ -127,13 +128,44 @@ def fill_command(command, values):
     return filled
 
 
+def read_finding_path(item):
+    path = item.get("target") or ""
+    if path == "-":
+        return ""
+    return path
+
+
+def check_identity_path(path):
+    if path in {"/etc/passwd", "/etc/shadow", "/etc/group", "/etc/gshadow", "/etc/sudoers"}:
+        return True
+    return path.startswith("/etc/sudoers.d/")
+
+
+def check_exclude_command(command):
+    return "--action exclude" in (command or "")
+
+
+def check_identity_exclude(item, command):
+    if not check_exclude_command(command):
+        return False
+    return check_identity_path(read_finding_path(item))
+
+
+def read_propose_command(item, chain_dir):
+    raw = item.get("command") or ""
+    # The finding stays in the mail. Only the exclude command is dropped.
+    if check_identity_exclude(item, raw):
+        return ""
+    return fill_command(raw, token_values(item, chain_dir))
+
+
 def proposed_lines(items, chain_dir):
     # The same review command can come from several findings. One paste is enough.
     lines = []
     seen = set()
     for item in items:
         if item.get("when") == "propose":
-            command = fill_command(item.get("command") or "", token_values(item, chain_dir))
+            command = read_propose_command(item, chain_dir)
         elif item.get("action") == "refresh-db":
             # Immediate drift already ran. Mail the catalog command the person can retype.
             command = (item.get("command") or "").strip()
