@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/refresh-integrity.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -69,18 +69,14 @@ refresh_rkhunter_database() {
     fi
 }
 
-# The first existing list is the one the fingerprint scan hashes.
+# The fingerprint list is the one the stamp hashes.
 locate_vpn_fingerprint_list() {
     local base="$1"
-    local candidate=""
-    for candidate in \
-        "${base}/config/service/integrity/fingerprint.list" \
-        "${base}/config/service/integrity/paths.list"; do
-        if [[ -f "${candidate}" ]]; then
-            printf '%s\n' "${candidate}"
-            return 0
-        fi
-    done
+    local list="${base}/config/service/integrity/fingerprint.list"
+    if [[ -f "${list}" ]]; then
+        printf '%s\n' "${list}"
+        return 0
+    fi
     return 1
 }
 

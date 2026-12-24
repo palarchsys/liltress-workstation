@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/report.py
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
 # Purpose    : Join one chain's raw service logs and the system journal.
-# Note       : The stamp is the previous chain epoch. An empty stamp reads the boot journal.
+# Note       : The stamp is the previous chain epoch. The journal stays inside the last hour.
 # Note       : An on-access report keeps the journal in journal.log, not in the alert body.
 # -----------------------------------------------------------------------------
 
 
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 
@@ -30,11 +31,15 @@ def raw_sections(chain_dir):
     return lines
 
 
+def journal_since(stamp):
+    hour = int(time.time()) - 3600
+    if stamp and str(stamp).isdigit():
+        return max(int(stamp), hour)
+    return hour
+
+
 def journal_lines(stamp):
-    if stamp:
-        command = ["journalctl", "--since", f"@{stamp}", "-n", "200", "--no-pager"]
-    else:
-        command = ["journalctl", "--boot", "-n", "200", "--no-pager"]
+    command = ["journalctl", "--since", f"@{journal_since(stamp)}", "-n", "200", "--no-pager"]
     try:
         done = subprocess.run(command, capture_output=True, text=True, check=False)
     except FileNotFoundError:

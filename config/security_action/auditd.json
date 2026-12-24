@@ -3,13 +3,6 @@
     {
       "id": "auditd-changed-01",
       "category": "changed",
-      "action": "reinstall",
-      "when": "propose",
-      "command": "sudo apt-get install --reinstall -y -o Dpkg::Options::=--force-confold -- {package}"
-    },
-    {
-      "id": "auditd-changed-02",
-      "category": "changed",
       "action": "review",
       "when": "propose",
       "command": "sudo liltress maintain target add --path {path} --tool alert --action exclude --reason audit"
@@ -20,13 +13,6 @@
       "action": "review",
       "when": "propose",
       "command": "sudo systemctl restart auditd"
-    },
-    {
-      "id": "auditd-review-02",
-      "category": "review",
-      "action": "review",
-      "when": "propose",
-      "command": "sudo liltress maintain target add --path {path} --tool alert --action exclude --reason audit"
     }
   ]
 }

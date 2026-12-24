@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-fingerprint.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -34,19 +34,13 @@ read_scan_run_directory() {
     printf '%s\n' "/run/liltress-workstation"
 }
 
-# The first existing list is printed.
+# The fingerprint list is printed when it exists.
 locate_fingerprint_list() {
-    local candidate=""
-    for candidate in \
-        "${BASE}/config/service/integrity/fingerprint.list" \
-        "${BASE}/config/service/integrity/paths.list" \
-        "${CONFIG_BASE_DIRECTORY:-}/config/service/integrity/paths.list" \
-        "${INSTALL_DIRECTORY:-}/config/service/integrity/paths.list"; do
-        if [[ -f "${candidate}" ]]; then
-            printf '%s\n' "${candidate}"
-            return 0
-        fi
-    done
+    local list="${BASE}/config/service/integrity/fingerprint.list"
+    if [[ -f "${list}" ]]; then
+        printf '%s\n' "${list}"
+        return 0
+    fi
     return 1
 }
 

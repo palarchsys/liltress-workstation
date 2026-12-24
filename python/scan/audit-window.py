@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/audit-window.py
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -18,7 +18,16 @@ import sys
 from pathlib import Path
 
 
-WATCH_KEYS = ("identity", "sudoers", "ssh-config", "ufw-config", "w-config")
+WATCH_KEYS = (
+    "identity",
+    "sudoers",
+    "ssh-config",
+    "ufw-config",
+    "w-config",
+    "crowdsec-config",
+    "nginx-config",
+    "wireguard-config",
+)
 SERIAL = re.compile(r"msg=audit\([^)]*:(\d+)\)")
 TYPE_CHANGE = re.compile(r"(?:^|\s)type=CONFIG_CHANGE(?:\s|$)")
 OP_ADD = re.compile(r"(?:^|\s)op=add_rule(?:\s|$)")

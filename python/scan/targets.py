@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/targets.py
-# Updated at : 2026-12-15
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -192,6 +192,7 @@ def audit_spec(path):
         "/etc/wireguard": "WIREGUARD wireguard-config",
         "/root": "any root-activity",
         "__HF_BASE__": "any w-config",
+        "__HF_BASE__/config": "any w-config",
         "__HF_BASE__/docker": "MATRIX docker-data",
     }
     if path in known:

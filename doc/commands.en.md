@@ -164,8 +164,9 @@ sudo "./liltress" maintain scan-skip <action> <path>
 sudo "./liltress" maintain scan-skip add /home/user/.cache
 ```
 
-Lists, adds or removes a path excluded from the scan.<br/>
-The list file is /opt/liltress-workstation/config/service/clamav/scan-skip.paths.
+Lists the Clamonacc exclude paths.<br/>
+Adds or removes a user row in /opt/liltress-workstation/config/security_target/entries.json.<br/>
+The command sudo "./liltress" maintain target reads and writes the same file.
 
 <table>
 <tr><th>Argument</th><th>Values</th></tr>

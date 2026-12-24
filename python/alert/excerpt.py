@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/excerpt.py
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -251,7 +251,17 @@ def load_audit_excerpt():
     global AUDIT_CAP, AUDIT_KEYS, AUDIT_SERIAL, AUDIT_PATH, AUDIT_SYSCALL
     global AUDIT_USER, AUDIT_LOGIN, AUDIT_AUTH, AUDIT_FAILED, AUDIT_NAME, AUDIT_RECORD
     AUDIT_CAP = 120
-    AUDIT_KEYS = ("ssh-config", "identity", "sudoers", "ufw-config", "w-config", "exec-tmp")
+    AUDIT_KEYS = (
+        "ssh-config",
+        "identity",
+        "sudoers",
+        "ufw-config",
+        "w-config",
+        "exec-tmp",
+        "crowdsec-config",
+        "nginx-config",
+        "wireguard-config",
+    )
     AUDIT_SERIAL = re.compile(r"msg=audit\([^)]*:(\d+)\)")
     AUDIT_PATH = re.compile(r"(?:^|\s)type=PATH(?:\s|$)")
     AUDIT_SYSCALL = re.compile(r"(?:^|\s)type=SYSCALL(?:\s|$)")

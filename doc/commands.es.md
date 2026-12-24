@@ -164,8 +164,9 @@ sudo "./liltress" maintain scan-skip <action> <path>
 sudo "./liltress" maintain scan-skip add /home/user/.cache
 ```
 
-Lista, añade o quita una ruta excluida del análisis.<br/>
-El archivo de lista es /opt/liltress-workstation/config/service/clamav/scan-skip.paths.
+Lista las rutas excluidas de Clamonacc.<br/>
+Añade o quita una fila de usuario en /opt/liltress-workstation/config/security_target/entries.json.<br/>
+La orden sudo "./liltress" maintain target lee y escribe el mismo archivo.
 
 <table>
 <tr><th>Argumento</th><th>Valores</th></tr>

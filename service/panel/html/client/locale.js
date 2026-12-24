@@ -8,8 +8,14 @@ const LOCALES = [
 
 const PHRASES = {
   Alertes: { en: "Alerts", de: "Hinweise", es: "Alertas" },
+  Détections: { en: "Detections", de: "Erkennungen", es: "Detecciones" },
   "Alerte chaîne": { en: "Chain alert", de: "Kettenhinweis", es: "Alerta de cadena" },
   "Actions menées": { en: "Actions taken", de: "Ausgeführte Aktionen", es: "Acciones realizadas" },
+  "Actions automatiques exécutées": {
+    en: "Automatic actions executed",
+    de: "Automatisch ausgeführte Aktionen",
+    es: "Acciones automáticas ejecutadas",
+  },
   "Actions proposées": { en: "Proposed actions", de: "Vorgeschlagene Aktionen", es: "Acciones propuestas" },
   Journal: { en: "Log", de: "Protokoll", es: "Registro" },
   Empreinte: { en: "Fingerprint", de: "Fingerabdruck", es: "Huella" },

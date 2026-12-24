@@ -4,7 +4,8 @@
       "id": "egress-blocked-01",
       "category": "blocked",
       "action": "hold-ip",
-      "when": "immediate"
+      "when": "immediate",
+      "command": ""
     },
     {
       "id": "egress-review-01",

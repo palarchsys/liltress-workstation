@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/decide.py
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -12,6 +12,7 @@
 # Note       : A reinstall with no package offers the rebuild command the person can retype.
 # Note       : A real rk id is review unless the scan moved a file into quarantine.
 # Note       : The shared classifier reads the staged service logs.
+# Note       : A known service is not read again after that classifier read its staged raw log.
 # Note       : Catalog phrases in en, fr, de, and es decide a silent pass or a real alert.
 # Note       : A USBGuard hash in the section becomes the finding path.
 # Note       : A tool error chooses the review row. Heuristics.Limits.Exceeded is not infected.
@@ -36,9 +37,21 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import render as alert_render
+
 KNOWN = {"aide", "debsums", "auditd", "chkrootkit", "rkhunter", "clamav"}
 REFRESH = {"aide", "rkhunter"}
-AUDIT_CHANGED = {"identity", "sudoers", "ssh-config", "ufw-config", "w-config"}
+AUDIT_CHANGED = {
+    "identity",
+    "sudoers",
+    "ssh-config",
+    "ufw-config",
+    "w-config",
+    "crowdsec-config",
+    "nginx-config",
+    "wireguard-config",
+}
 LOCALES = ("en", "fr", "de", "es")
 FALLBACK_TOKENS = (
     "FOUND",
@@ -1004,18 +1017,11 @@ def decide_sections(sections, action_dir):
     return decisions, actions
 
 
-def alert_lines(decisions):
-    lines = []
-    for item in decisions:
-        lines.append(f"{item['service']} {item['status']} {item['category']} {item['path']}".rstrip())
-    return lines
-
-
 def write_pair(chain_dir, decisions, actions):
     folder = Path(chain_dir)
     (folder / "decisions.json").write_text(json.dumps({"items": decisions}, indent=2) + "\n", encoding="utf-8")
     (folder / "actions.json").write_text(json.dumps({"items": actions}, indent=2) + "\n", encoding="utf-8")
-    text = "\n".join(alert_lines(decisions))
+    text = alert_render.render_detections(decisions)
     if text:
         text += "\n"
     (folder / "mail-alerts.txt").write_text(text, encoding="utf-8")
@@ -1234,13 +1240,16 @@ def collect_rows(chain_dir):
     found = []
     seen = set()
     ran = False
+    staged = set()
     if not raw.is_dir():
-        return found, ran
+        return found, ran, staged
     since = read_stamp(chain_dir)
     excludes = alert_exclude_file(chain_dir)
     with tempfile.TemporaryDirectory(dir=str(chain_temp_parent(chain_dir))) as tmp:
         folder = Path(tmp)
-        copy_stage(take_raw(raw), folder)
+        chosen = take_raw(raw)
+        staged = set(chosen)
+        copy_stage(chosen, folder)
         state = folder / "state"
         state.mkdir()
         for phase in ("integrity", "malware"):
@@ -1249,17 +1258,39 @@ def collect_rows(chain_dir):
             ran = True
             add_rows(found, seen, parse_rows(state))
         set_quarantine_rows(found, folder)
-    return drop_rkhunter_window_false(found), ran
+    return drop_rkhunter_window_false(found), ran, staged
 
 
-def open_sections(sections, engine_ran, rows):
+def read_staged_service(name):
+    stem = name.removesuffix(".log")
+    if stem.startswith("crash-"):
+        return stem
+    stem = stem.removeprefix("scan-")
+    if stem.startswith("rkhunter"):
+        return "rkhunter"
+    return stem
+
+
+def check_staged_known(service, staged):
+    return any(read_staged_service(name) == service for name in staged)
+
+
+# A known tool stays with the engine only when that engine read its staged raw log.
+def check_engine_classified(service, engine_ran, staged):
+    if not engine_ran:
+        return False
+    if service.startswith("crash-"):
+        return True
+    if service not in KNOWN:
+        return False
+    return check_staged_known(service, staged)
+
+
+def open_sections(sections, engine_ran, staged):
     chosen = []
-    seen = {row["service"] for row in rows}
     for title, body in sections:
         service = service_name(title)
-        if engine_ran and service.startswith("crash-"):
-            continue
-        if engine_ran and service in KNOWN and service in seen:
+        if check_engine_classified(service, engine_ran, staged):
             continue
         chosen.append((title, body))
     return chosen
@@ -1270,9 +1301,9 @@ def run_chain_decide():
     action_dir = sys.argv[2]
     report = Path(chain_dir, "report.log").read_text(encoding="utf-8", errors="replace")
     sections = kept_sections(split_report(report))
-    rows, engine_ran = collect_rows(chain_dir)
+    rows, engine_ran, staged = collect_rows(chain_dir)
     decisions, actions = items_from_rows(rows, action_dir)
-    extra_decisions, extra_actions = decide_sections(open_sections(sections, engine_ran, rows), action_dir)
+    extra_decisions, extra_actions = decide_sections(open_sections(sections, engine_ran, staged), action_dir)
     actions = add_rebuild_propose(actions + extra_actions, action_dir)
     actions = add_fallback_command(actions, action_dir)
     write_pair(chain_dir, decisions + extra_decisions, actions)

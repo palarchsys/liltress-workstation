@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-auditd.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -195,7 +195,8 @@ collect_audit_keys() {
     local start="$2"
     local key=""
     local status=0
-    for key in exec-tmp identity sudoers ssh-config ufw-config w-config; do
+    for key in exec-tmp identity sudoers ssh-config ufw-config w-config \
+        crowdsec-config nginx-config wireguard-config; do
         set +e
         invoke_audit_search "${extra}" "${bin}" "${start}" -k "${key}"
         status=$?

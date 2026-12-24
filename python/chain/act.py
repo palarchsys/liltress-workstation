@@ -22,6 +22,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import render as alert_render
+
 # A name inside braces is one argument. Other braces stay in the command.
 TOKEN = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 # These files stay findings. Mailing an exclude would hide a later change.
@@ -266,7 +269,16 @@ def proposed_lines(items, chain_dir):
             continue
         seen.add(command)
         lines.append(command)
-    return lines
+    return alert_render.order_commands(lines)
+
+
+def done_commands(items, chain_dir):
+    commands = []
+    for item in items:
+        raw = (item.get("command") or "").strip()
+        filled = fill_command(raw, token_values(item, chain_dir)) if raw else ""
+        commands.append(filled or raw)
+    return commands
 
 
 def write_text(path, lines):
@@ -277,8 +289,7 @@ def write_text(path, lines):
 
 
 def write_proposed(path, lines):
-    # One command: a later step runs only when the earlier one succeeded.
-    text = " && ".join(lines)
+    text = alert_render.render_proposed(lines)
     if text:
         text += "\n"
     path.write_text(text, encoding="utf-8")
@@ -292,7 +303,10 @@ def write_actions(chain_dir):
     proposed = proposed_lines(items, chain_dir)
     folder = Path(chain_dir)
     write_text(folder / "actions.log", done + proposed)
-    write_text(folder / "mail-done.txt", done)
+    write_text(
+        folder / "mail-done.txt",
+        alert_render.render_done(done_items, done_commands(done_items, chain_dir)).splitlines(),
+    )
     write_proposed(folder / "mail-proposed.txt", proposed)
 
 

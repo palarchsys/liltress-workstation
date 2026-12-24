@@ -74,10 +74,13 @@ clamav_event_watchdog_run_02_locate() {
 }
 
 clamav_event_watchdog_run_02_report() {
-    local python_dir=""
+    local python_dir="" template=""
     python_dir="$(clamav_event_watchdog_run_02_locate)" || return 0
     python3 "${python_dir}/chain/report.py" "${report_dir}" "" || return 0
-    [[ -f "${report_dir}/report.log" ]] || return 0
+    template="${HERE}/../../../template/mail-chain.html"
+    [[ -f "${template}" ]] || template="${HERE}/../../../../share/template/mail-chain.html"
+    [[ -f "${template}" ]] || return 0
+    python3 "${python_dir}/alert/access.py" "${report_dir}" "${template}" || return 0
 }
 
 clamav_event_watchdog_run_02_lock() {

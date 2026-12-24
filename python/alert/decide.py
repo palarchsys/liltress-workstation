@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/decide.py
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -637,7 +637,16 @@ def check_audit_event(line):
 
 
 def read_changed_audit_key(line):
-    for key in ("identity", "sudoers", "ssh-config", "ufw-config", "w-config"):
+    for key in (
+        "identity",
+        "sudoers",
+        "ssh-config",
+        "ufw-config",
+        "w-config",
+        "crowdsec-config",
+        "nginx-config",
+        "wireguard-config",
+    ):
         if re.search(rf'(?:^|\s)key="?{re.escape(key)}"?(?:\s|$)', line):
             return key
     return ""

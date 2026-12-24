@@ -4,7 +4,8 @@
       "id": "chkrootkit-infected-01",
       "category": "infected",
       "action": "quarantine",
-      "when": "immediate"
+      "when": "immediate",
+      "command": ""
     },
     {
       "id": "chkrootkit-changed-01",
@@ -19,13 +20,6 @@
       "action": "review",
       "when": "propose",
       "command": "sudo apt-get install --reinstall -y chkrootkit"
-    },
-    {
-      "id": "chkrootkit-review-02",
-      "category": "review",
-      "action": "review",
-      "when": "propose",
-      "command": "sudo liltress maintain target add --path {path} --tool alert --action exclude --reason review"
     }
   ]
 }

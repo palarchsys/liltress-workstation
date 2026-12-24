@@ -507,6 +507,12 @@
       "path": "/run/systemd/journal/",
       "action": "exclude",
       "added": "2026-12-23"
+    },
+    {
+      "id": "aide-exclude-44",
+      "path": "/etc/ld.so.cache",
+      "action": "exclude",
+      "added": "2026-12-24"
     }
   ],
   "auditd": [
@@ -553,50 +559,14 @@
       "added": "2026-11-29"
     },
     {
-      "id": "auditd-include-08",
-      "path": "/etc/apparmor.d",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
       "id": "auditd-include-09",
-      "path": "__HF_BASE__",
+      "path": "__HF_BASE__/config",
       "action": "include",
-      "added": "2026-11-29"
+      "added": "2026-12-24"
     },
     {
       "id": "auditd-include-10",
       "path": "/etc/ufw",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "auditd-include-11",
-      "path": "/root",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "auditd-include-12",
-      "path": "/etc/localtime",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "auditd-include-13",
-      "path": "/etc/libvirt",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "auditd-include-14",
-      "path": "/etc/cron.d",
-      "action": "include",
-      "added": "2026-11-29"
-    },
-    {
-      "id": "auditd-include-15",
-      "path": "/etc/systemd/system",
       "action": "include",
       "added": "2026-11-29"
     },

@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/watchdog/deliver.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : Place one alert on disk and hand the HTML mail to the local mail program.
+# Purpose    : Journal one alert summary and mail the reboot notice.
 # Note       : An empty body or a missing address leaves the process with status 0.
 # Note       : Help text picks the HTML header. A zip is attached when that file is present.
+# Note       : A chain scan journals the summary and does not write log/alert.
+# Note       : The reboot notice still writes its file and sends its own mail.
 # -----------------------------------------------------------------------------
 
 
@@ -187,16 +189,21 @@ send_alert_mail() {
     invoke_alert_sudo "${send}" "${module}" "${summary}" "${excerpt}"
 }
 
-log_alert() {
-    local summary="$*"
-    local excerpt="" module="" log="" alert="" line="" base="" note="" note_cmd=""
+# Scan mail stays with the chain. Only the reboot notice still sends from log_alert.
+check_alert_mail() {
+    [[ "${WATCHDOG_HOLD_MAIL:-0}" == "1" ]] && return 1
+    [[ "${MODULE_NAME:-}" == "reboot" ]]
+}
+
+# The reboot notice still writes the verbose file and sends its own mail.
+write_reboot_alert() {
+    local module="$1"
+    local log="$2"
+    local summary="$3"
+    local excerpt="" alert="" base="" note="" note_cmd=""
     local hold_note="$(get_text alert.hold.note)"
-    log="${LOG_FILE:-${LOG:-}}"
     alert="${ALERT_FILE:-}"
     excerpt="$(get_alert_excerpt "${log}")"
-    line="$(printf '%s %s' "$(date -Iseconds)" "${summary}")"
-    record_alert_line "${line}" "${log}"
-    module="$(take_alert_module "${MODULE_NAME:-}" "${log}")"
     base="$(get_product_base)"
     ADVICE=""
     ADVICE_HOLD=0
@@ -217,15 +224,26 @@ log_alert() {
         PROJECT_NAME="Liltress"
     fi
     write_alert_file "${alert}" "${summary}" "${excerpt}" "${ADVICE:-}" "${NOTE:-}" "${NOTE_CMD:-}"
-    if [[ "${WATCHDOG_HOLD_MAIL:-0}" == "1" ]]; then
-        return 0
-    fi
     if declare -F report_watchdog_module >/dev/null 2>&1; then
         if report_watchdog_module "${module}" "${log}" "${summary}"; then
             return 0
         fi
     fi
     send_alert_mail "${module}" "${summary}" "${excerpt}"
+}
+
+# The summary stays in the journal. Only the reboot notice writes and mails.
+log_alert() {
+    local summary="$*"
+    local log=""
+    local line=""
+    local module=""
+    log="${LOG_FILE:-${LOG:-}}"
+    line="$(printf '%s %s' "$(date -Iseconds)" "${summary}")"
+    record_alert_line "${line}" "${log}"
+    check_alert_mail || return 0
+    module="$(take_alert_module "${MODULE_NAME:-}" "${log}")"
+    write_reboot_alert "${module}" "${log}" "${summary}"
 }
 
 render_mail_about() {

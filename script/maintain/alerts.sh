@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/maintain/alerts.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
 
 # -----------------------------------------------------------------------------
-# Purpose    : List, show, pack, and remove stored chain, on-access, and timer alerts.
+# Purpose    : List, show, pack, and remove stored chain and on-access alerts.
 # Note       : stdout is the protocol. list is tab-separated. show is HTML.
-# Note       : archive writes the zip bytes. del and clear remove folders and timer files.
+# Note       : archive writes the zip bytes. del and clear remove chain and access folders.
 # -----------------------------------------------------------------------------
 
 

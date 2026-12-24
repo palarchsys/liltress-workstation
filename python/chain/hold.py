@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/chain/hold.py
-# Updated at : 2026-12-22
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,7 +9,8 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Drop chain findings already covered by an open chain alert.
 # Note       : The current pass folder is ignored. A folder without mail.html is ignored.
-# Note       : decisions.json stays as the pass trace.
+# Note       : A folder without decisions.json is ignored.
+# Note       : Open findings come from decisions.json, which stays as the pass trace.
 # -----------------------------------------------------------------------------
 
 
@@ -17,7 +18,9 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import act
+import render as alert_render
 
 
 def load_json(path):
@@ -30,13 +33,6 @@ def load_json(path):
         return {}
 
 
-def read_text(path):
-    target = Path(path)
-    if not target.is_file():
-        return ""
-    return target.read_text(encoding="utf-8", errors="replace")
-
-
 def identity_of(item):
     return (
         str(item.get("service") or ""),
@@ -46,34 +42,9 @@ def identity_of(item):
     )
 
 
-def parse_alert_line(line):
-    parts = line.split(None, 3)
-    if len(parts) < 3:
-        return None
-    path = parts[3] if len(parts) > 3 else ""
-    return {
-        "service": parts[0],
-        "status": parts[1],
-        "category": parts[2],
-        "path": path,
-    }
-
-
-def list_alert_decisions(path):
-    found = []
-    for line in read_text(path).splitlines():
-        item = parse_alert_line(line.strip())
-        if item:
-            found.append(item)
-    return found
-
-
 def list_folder_decisions(folder):
-    decisions = Path(folder) / "decisions.json"
-    if decisions.is_file():
-        items = load_json(decisions).get("items") or []
-        return [item for item in items if isinstance(item, dict)]
-    return list_alert_decisions(Path(folder) / "mail-alerts.txt")
+    items = load_json(Path(folder) / "decisions.json").get("items") or []
+    return [item for item in items if isinstance(item, dict)]
 
 
 def collect_open_identities(chain_dir):
@@ -86,6 +57,8 @@ def collect_open_identities(chain_dir):
         if not folder.is_dir() or folder.resolve() == current:
             continue
         if not (folder / "mail.html").is_file():
+            continue
+        if not (folder / "decisions.json").is_file():
             continue
         for item in list_folder_decisions(folder):
             found.add(identity_of(item))
@@ -119,34 +92,17 @@ def check_action_kept(item, kept):
     return False
 
 
-def alert_lines(decisions):
-    lines = []
-    for item in decisions:
-        service = item.get("service", "")
-        status = item.get("status", "")
-        category = item.get("category", "")
-        path = item.get("path", "")
-        lines.append(f"{service} {status} {category} {path}".rstrip())
-    return lines
-
-
-def line_from_done(item, previous):
-    ident = item.get("id") or ""
-    target = item.get("target") or ""
-    for line in previous:
-        if line.startswith(ident + " ") and (not target or target in line):
-            return line
-    return f"{ident} immediate {item.get('action', '')} recorded {target}".rstrip()
-
-
 def write_held_mail(chain_dir, kept, kept_actions):
     folder = Path(chain_dir)
-    previous = read_text(folder / "mail-done.txt").splitlines()
     done_items = act.split_items(kept_actions)[0]
-    done = [line_from_done(item, previous) for item in done_items]
+    done = [act.line_for(item, act.product_base(chain_dir)) for item in done_items]
     proposed = act.proposed_lines(kept_actions, chain_dir)
-    act.write_text(folder / "mail-alerts.txt", alert_lines(kept))
-    act.write_text(folder / "mail-done.txt", done)
+    text = alert_render.render_detections(kept)
+    folder.joinpath("mail-alerts.txt").write_text((text + "\n") if text else "", encoding="utf-8")
+    act.write_text(
+        folder / "mail-done.txt",
+        alert_render.render_done(done_items, act.done_commands(done_items, chain_dir)).splitlines(),
+    )
     act.write_proposed(folder / "mail-proposed.txt", proposed)
     act.write_text(folder / "actions.log", done + proposed)
 

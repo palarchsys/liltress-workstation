@@ -11,7 +11,8 @@
       "id": "rkhunter-infected-01",
       "category": "infected",
       "action": "quarantine",
-      "when": "immediate"
+      "when": "immediate",
+      "command": ""
     },
     {
       "id": "rkhunter-changed-01",

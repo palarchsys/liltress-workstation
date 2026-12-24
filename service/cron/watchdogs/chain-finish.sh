@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/chain-finish.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-24
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,7 +11,7 @@
 # Note       : A missing address or a missing mail program leaves the HTML on disk.
 # Note       : The address is loaded here because this file runs in a new shell.
 # Note       : The journal stays in chain.zip. The mail lists alerts and actions.
-# Note       : An oversized archive stays on disk. The HTML mail then names chain.zip.
+# Note       : An oversized archive stays on disk. The mail is not sent.
 # Note       : A required send that fails returns a non-zero status.
 # -----------------------------------------------------------------------------
 
@@ -32,14 +32,18 @@ write_chain_zip() {
     local directory="$1"
     python3 - "${directory}" <<'PY'
 import sys
+import time
 import zipfile
 from pathlib import Path
 
 folder = Path(sys.argv[1])
 archive = folder / "chain.zip"
+cutoff = time.time() - 3600
 with zipfile.ZipFile(archive, "w") as handle:
     for path in sorted(folder.rglob("*")):
         if not path.is_file() or path.name == "chain.zip":
+            continue
+        if path.stat().st_mtime < cutoff:
             continue
         handle.write(path, path.relative_to(folder).as_posix())
 PY
@@ -100,7 +104,7 @@ fill_chain_mail() {
     load_chain_project
     mail_host="$(hostname -s 2>/dev/null || hostname)"
     mail_date="$(date '+%Y-%m-%d %H:%M:%S')"
-    TITLE="Alerte chaîne"
+    TITLE="Chain : ${mail_host} - ${mail_date}"
     HOSTNAME="${mail_host}"
     DATE="${mail_date}"
     if [[ -n "${PROJECT_NAME:-}" ]]; then
@@ -202,11 +206,6 @@ get_chain_mail_fit() {
     printf '%s\n' "both"
 }
 
-write_chain_zip_note() {
-    local html="$1"
-    printf '%s\n' "<p>Le journal reste dans chain.zip du dossier de chaîne.</p>" >>"${html}"
-}
-
 check_chain_mail_tools() {
     [[ -n "${WATCHDOG_MAIL:-}" ]] || return 1
     command -v mail >/dev/null 2>&1 || return 1
@@ -222,11 +221,7 @@ prepare_chain_mail_fit() {
     local directory="$1" fit=""
     fit="$(get_chain_mail_fit "${directory}")"
     if [[ "${fit}" == "html" ]]; then
-        write_chain_zip_note "${directory}/mail.html"
-        fit="$(get_chain_mail_fit "${directory}")"
-        if [[ "${fit}" == "both" ]]; then
-            fit="html"
-        fi
+        fit="none"
     fi
     printf '%s\n' "${fit}"
 }
@@ -249,7 +244,7 @@ send_chain_mail() {
     if [[ "${fit}" == "both" ]]; then
         mail_attach+=(-A "${directory}/chain.zip")
     fi
-    if ! mail -s "${PROJECT_NAME:-Liltress} - ${HOSTNAME} - ${TITLE:-Alerte chaîne}" \
+    if ! mail -s "${PROJECT_NAME:-Liltress} - ${HOSTNAME} - ${TITLE:-Chain}" \
         "${mail_type[@]}" \
         "${mail_attach[@]}" \
         "${WATCHDOG_MAIL}" <"${directory}/mail.html"; then
