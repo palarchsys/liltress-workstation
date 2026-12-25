@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/auditd/configure.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -107,6 +107,18 @@ write_audit_retention() {
     set_audit_conf max_log_file_action ROTATE
 }
 
+# auditd restart starts audit-rules.service, which loads the same rules.
+wait_audit_rules() {
+    local state=""
+    local n=0
+    while ((n < 100)); do
+        state="$(systemctl show -p ActiveState --value audit-rules.service 2>/dev/null || true)"
+        [[ "${state}" == "activating" || "${state}" == "reloading" || "${state}" == "deactivating" ]] || return 0
+        n=$((n + 1))
+        sleep 0.1
+    done
+}
+
 auditd_configure_install "$@"
 require_root
 get_current_user
@@ -143,5 +155,6 @@ else
     run_silent "${INSTALL_WATCHER}" "configure.auditd.error" systemctl start auditd
 fi
 
+wait_audit_rules
 run_silent "${INSTALL_WATCHER}" "configure.auditd.error" augenrules --load
 log_success "${INSTALL_WATCHER}" "configure.auditd-enabled-2"
