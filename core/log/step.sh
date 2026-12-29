@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/step.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -118,6 +118,7 @@ begin_step_tree() {
     label="$(shorten_text "$1" 74)"
     STEP_TREE=1
     STEP_PENDING=""
+    export STEP_TREE
     printf '%s┌ \e[33m%s\e[0m\n' "$(render_step_bar)" "${label}" >&2
 }
 
@@ -127,13 +128,29 @@ record_section_step() {
     export SECTION_HAD_STEP
 }
 
+# A child leaves its last note here. The owner prints it.
+take_step_last() {
+    [[ -z "${STEP_PENDING:-}" ]] || return 0
+    [[ -n "${STEP_TREE_LAST:-}" && -s "${STEP_TREE_LAST}" ]] || return 0
+    STEP_PENDING="$(<"${STEP_TREE_LAST}")"
+    : >"${STEP_TREE_LAST}"
+}
+
+record_step_last() {
+    [[ -n "${STEP_PENDING:-}" && -n "${STEP_TREE_LAST:-}" ]] || return 0
+    printf '%s' "${STEP_PENDING}" >"${STEP_TREE_LAST}"
+    STEP_PENDING=""
+}
+
 finish_step_tree() {
     [[ "${STEP_TREE:-0}" == "1" ]] || return 0
+    take_step_last
     if [[ -n "${STEP_PENDING:-}" ]]; then
         printf '%s└── %s\n' "$(render_step_bar)" "${STEP_PENDING}" >&2
     fi
     STEP_TREE=0
     STEP_PENDING=""
+    export STEP_TREE
 }
 
 show_closing_note() {

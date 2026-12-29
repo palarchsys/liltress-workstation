@@ -4,3 +4,6 @@
 __HF_BASE__/log/
 __HF_BASE__/cron/security_logs/
 __HF_BASE__/cron/cron_logs/
+/var/snap/
+/root/snap/
+/snap/

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/launch.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -430,11 +430,13 @@ set_launch_frame() {
     local arg="${4:-}"
     LILTRESS_FRAME=0
     LILTRESS_COMMAND="${cmd}"
-    LILTRESS_LABEL="${cmd}"
+    LILTRESS_LABEL="${sub:-${cmd}}"
     if check_launch_protocol "${cmd}" "${sub}" "${arg}"; then
         export LILTRESS_FRAME LILTRESS_COMMAND LILTRESS_LABEL
         return 0
     fi
+    LILTRESS_COMMAND="$(get_command_word "${cmd}")"
+    LILTRESS_LABEL="$(get_command_label "${cmd}" "${sub}")"
     case "${cmd}" in
         configure | run) ;;
         maintain)
@@ -493,8 +495,8 @@ run_launch() {
     local launch_known=0
     shift || true
     require_launch_root "${root}" "${cmd}" "$@"
-    set_launch_frame "${root}" "${cmd}" "${1:-}" "${2:-}"
     load_launch_text "${root}" "${cmd}" "${1:-}"
+    set_launch_frame "${root}" "${cmd}" "${1:-}" "${2:-}"
     run_launch_script "${root}" "${cmd}" "$@"
     if [[ "${launch_known}" -eq 1 ]]; then
         return 0

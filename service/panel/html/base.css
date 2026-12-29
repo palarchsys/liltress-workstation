@@ -1642,14 +1642,15 @@ body[data-panel]:not([data-ready]) .response-block {
   flex: 1 1 auto;
   min-block-size: 0;
   inline-size: 100%;
+  min-inline-size: 0;
   margin: 0;
   padding-block: 0.55rem;
   padding-inline: 0.7rem 1.4rem;
   overflow: auto;
   overscroll-behavior: contain;
   resize: none;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  white-space: pre;
+  overflow-wrap: normal;
   font: inherit;
   line-height: 1.5;
   color: var(--ink);

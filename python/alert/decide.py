@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/alert/decide.py
-# Updated at : 2026-12-24
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -175,7 +175,17 @@ def excludes_of(spec):
     return paths, ips, scenarios
 
 
+def check_snap_zone(path):
+    if re.search(r"^/(snap|var/snap|var/lib/snapd|root/snap)(/|$)", path):
+        return True
+    if re.search(r"^/home/[^/]+/snap(/|$)", path):
+        return True
+    return bool(re.search(r"^/etc/systemd/(system|user)/(?:[^/]+\.wants/)?snap[.-]", path))
+
+
 def excluded_path(path, prefixes):
+    if check_snap_zone(path):
+        return True
     for prefix in prefixes:
         if path == prefix.rstrip("/") or path.startswith(prefix):
             return True

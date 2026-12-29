@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/cron/watchdogs/scan-rkhunter.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -192,7 +192,19 @@ check_rkhunter_log_path() {
     return 1
 }
 
-# The line leaves only when it names paths and every path is a log zone.
+# A snap zone is a snap tree or a snap unit written by snapd.
+check_rkhunter_snap_path() {
+    local path="$1"
+    case "${path}" in
+        /snap | /snap/* | /var/snap | /var/snap/* | /var/lib/snapd | /var/lib/snapd/* | /root/snap | /root/snap/*) return 0 ;;
+        /home/*/snap | /home/*/snap/*) return 0 ;;
+        /etc/systemd/system/snap.* | /etc/systemd/system/snap-* | /etc/systemd/user/snap.* | /etc/systemd/user/snap-*) return 0 ;;
+        /etc/systemd/system/*.wants/snap.* | /etc/systemd/system/*.wants/snap-* | /etc/systemd/user/*.wants/snap.* | /etc/systemd/user/*.wants/snap-*) return 0 ;;
+    esac
+    return 1
+}
+
+# The line leaves only when it names paths and every path is a log zone or a snap zone.
 check_rkhunter_log_line() {
     local line="$1"
     local path=""
@@ -200,7 +212,7 @@ check_rkhunter_log_line() {
     while IFS= read -r path; do
         [[ -z "${path}" ]] && continue
         seen=1
-        check_rkhunter_log_path "${path}" || return 1
+        check_rkhunter_log_path "${path}" || check_rkhunter_snap_path "${path}" || return 1
     done < <(printf '%s\n' "${line}" | grep -oE '/[^[:space:]]+' || true)
     [[ "${seen}" -eq 1 ]]
 }

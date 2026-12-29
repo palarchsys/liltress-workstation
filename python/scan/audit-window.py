@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/scan/audit-window.py
-# Updated at : 2026-12-24
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -91,6 +91,15 @@ def check_audit_anom(line):
     return check_audit_failed(line, TYPE_AUTH)
 
 
+def check_snap_zone(line):
+    return bool(
+        re.search(
+            r"/(snap|var/snap|var/lib/snapd|root/snap)(/|$|\s)|/home/[^/\s]+/snap(/|$|\s)|/etc/systemd/(system|user)/(?:[^/\s]+\.wants/)?snap[.-]",
+            line,
+        )
+    )
+
+
 def check_audit_moving(line, base):
     marks = (
         base + "/log/",
@@ -103,6 +112,8 @@ def check_audit_moving(line, base):
         "/etc/NetworkManager/",
         "/etc/resolv.conf",
     )
+    if check_snap_zone(line):
+        return True
     return any(mark in line for mark in marks)
 
 

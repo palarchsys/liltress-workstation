@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/lib.sh
-# Updated at : 2026-12-18
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -31,7 +31,13 @@ refresh_vpn_integrity() {
     fi
     script="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/refresh-integrity.sh"
     [[ -f "${script}" ]] || return 0
+    if declare -F render_step_branch >/dev/null 2>&1; then
+        render_step_branch
+    fi
     bash "${script}"
+    if declare -F take_step_last >/dev/null 2>&1; then
+        take_step_last
+    fi
 }
 
 # A watch row stays out. A private marker becomes the word secret.

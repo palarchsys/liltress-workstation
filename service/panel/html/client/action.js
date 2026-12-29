@@ -64,8 +64,18 @@ function showSpin(done) {
 }
 
 function paintLog() {
-  log.value = sources.map((row) => `${phraseLine(row.label)} : ${phraseLine(row.text)}`).join("\n");
+  log.value = sources
+    .map((row) => {
+      const label = phraseLine(row.label);
+      const text = phraseLine(row.text);
+      if (row.label === "Journal") {
+        return `${label} :\n${text.replace(/^\n+/, "\n")}`;
+      }
+      return `${label} : ${text}`;
+    })
+    .join("\n");
   log.scrollTop = log.scrollHeight;
+  log.scrollLeft = 0;
 }
 
 function pushLine(label, text) {
@@ -94,7 +104,7 @@ function ensureDialog() {
   log = doc.createElement("textarea");
   log.className = "action-log";
   log.readOnly = true;
-  log.wrap = "soft";
+  log.wrap = "off";
   log.spellcheck = false;
   log.setAttribute("aria-label", "Journal");
   frame.append(log);

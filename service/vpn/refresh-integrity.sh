@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/refresh-integrity.sh
-# Updated at : 2026-12-24
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -38,12 +38,18 @@ run_vpn_loud() {
     shift 2
     local pid pulse rc=0
     log_info "${INSTALL_WATCHER:-BASH}" "${label}"
+    if declare -F render_step_branch >/dev/null 2>&1; then
+        render_step_branch
+    fi
     start_vpn_loud "$@"
     pid=$!
     announce_vpn_wait "${pid}" "${name}" &
     pulse=$!
     wait "${pid}" || rc=$?
     wait "${pulse}" 2>/dev/null || true
+    if declare -F take_step_last >/dev/null 2>&1; then
+        take_step_last
+    fi
     return "${rc}"
 }
 

@@ -113,6 +113,24 @@
       "path": "/run/systemd/journal",
       "action": "exclude",
       "added": "2026-12-23"
+    },
+    {
+      "id": "clamav-exclude-18",
+      "path": "/var/snap",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "clamav-exclude-19",
+      "path": "/root/snap",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "clamav-exclude-20",
+      "path": "/home/*/snap",
+      "action": "exclude",
+      "added": "2026-12-26"
     }
   ],
   "clamonacc": [
@@ -241,6 +259,18 @@
       "path": "/run/systemd/journal",
       "action": "exclude",
       "added": "2026-12-23"
+    },
+    {
+      "id": "clamonacc-exclude-28",
+      "path": "/var/snap",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "clamonacc-exclude-29",
+      "path": "/root/snap",
+      "action": "exclude",
+      "added": "2026-12-26"
     }
   ],
   "aide": [
@@ -513,6 +543,48 @@
       "path": "/etc/ld.so.cache",
       "action": "exclude",
       "added": "2026-12-24"
+    },
+    {
+      "id": "aide-exclude-45",
+      "path": "/etc/systemd/system/snap\\..*",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "aide-exclude-46",
+      "path": "/etc/systemd/system/[^/]+\\.wants/snap\\..*",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "aide-exclude-47",
+      "path": "/etc/systemd/user/snap\\..*",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "aide-exclude-48",
+      "path": "/etc/systemd/user/[^/]+\\.wants/snap\\..*",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "aide-exclude-49",
+      "path": "/var/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "aide-exclude-50",
+      "path": "/root/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "aide-exclude-51",
+      "path": "/home/[^/]+/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
     }
   ],
   "auditd": [
@@ -821,6 +893,60 @@
       "path": "^/run/systemd/journal(/|$)",
       "action": "exclude",
       "added": "2026-12-23"
+    },
+    {
+      "id": "chkrootkit-exclude-22",
+      "path": "^/etc/systemd/system/snap[.-]",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "chkrootkit-exclude-23",
+      "path": "^/etc/systemd/system/[^/]+\\.wants/snap[.-]",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "chkrootkit-exclude-24",
+      "path": "^/etc/systemd/user/snap[.-]",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "chkrootkit-exclude-25",
+      "path": "^/etc/systemd/user/[^/]+\\.wants/snap[.-]",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "chkrootkit-exclude-26",
+      "path": "^/snap(/|$)",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "chkrootkit-exclude-27",
+      "path": "^/var/snap(/|$)",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "chkrootkit-exclude-28",
+      "path": "^/var/lib/snapd(/|$)",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "chkrootkit-exclude-29",
+      "path": "^/root/snap(/|$)",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "chkrootkit-exclude-30",
+      "path": "^/home/[^/]+/snap(/|$)",
+      "action": "exclude",
+      "added": "2026-12-26"
     }
   ],
   "debsums": [
@@ -859,6 +985,24 @@
       "path": "__HF_BASE__/cron/cron_logs/",
       "action": "exclude",
       "added": "2026-12-23"
+    },
+    {
+      "id": "debsums-exclude-07",
+      "path": "/var/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "debsums-exclude-08",
+      "path": "/root/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "debsums-exclude-09",
+      "path": "/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
     }
   ],
   "alert": [
@@ -945,6 +1089,36 @@
       "path": "/run/systemd/journal/",
       "action": "exclude",
       "added": "2026-12-23"
+    },
+    {
+      "id": "alert-exclude-15",
+      "path": "/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "alert-exclude-16",
+      "path": "/var/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "alert-exclude-17",
+      "path": "/var/lib/snapd/",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "alert-exclude-18",
+      "path": "/root/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
+    },
+    {
+      "id": "alert-exclude-19",
+      "path": "/home/*/snap/",
+      "action": "exclude",
+      "added": "2026-12-26"
     }
   ]
 }

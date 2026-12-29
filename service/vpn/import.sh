@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : service/vpn/import.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -1375,7 +1375,15 @@ run_vpn_bundle_install() {
     local rc=0 stage_file
     stage_file="$(get_vpn_home)/.stage-path"
     rm -f "${stage_file}"
+    # The subshell keeps a failed install from leaving the caller. Its last note must close here.
+    if declare -F render_step_branch >/dev/null 2>&1; then
+        render_step_branch
+        STEP_PENDING=""
+    fi
     (
+        if declare -F finish_step_tree >/dev/null 2>&1; then
+            trap 'finish_step_tree' EXIT
+        fi
         case "${proto}" in
             wireguard) install_vpn_wireguard "${name}" "${src}" "${brand}" ;;
             openvpn) install_vpn_openvpn "${name}" "${src}" "${brand}" ;;

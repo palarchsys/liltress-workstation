@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/log.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-26
 # Creator    : palarchsys
 # =============================================================================
 
@@ -48,6 +48,14 @@ load_log_bootstrap() {
     source "${bootstrap_file}"
 }
 
+# A child keeps the open tree and leaves its last note for the owner.
+arm_command_child() {
+    [[ "${COMMAND_FRAME:-0}" == "1" ]] || return 0
+    [[ "${STEP_TREE:-0}" == "1" ]] || return 0
+    [[ "${LILTRESS_FRAME:-}" != "1" ]] || return 0
+    trap 'record_step_last' EXIT
+}
+
 if ! declare -F source_core >/dev/null 2>&1; then
     load_log_bootstrap
 fi
@@ -56,6 +64,8 @@ source_core log/display.sh
 source_core log/journal.sh
 
 load_product_text
+
+arm_command_child
 
 if [[ -n "${STEP_LABEL:-}" && "${STEP_TREE:-0}" != "1" && "${INSTALL_WATCHER:-BASH}" != "GO" ]]; then
     begin_step_tree "${STEP_LABEL}"
