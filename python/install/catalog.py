@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # File       : python/install/catalog.py
-# Updated at : 2026-12-17
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -9,6 +9,7 @@
 # -----------------------------------------------------------------------------
 # Purpose    : Build the configuration schema from the product files.
 # Note       : Check mode compares the documents and writes nothing.
+# Note       : A secret file is not read. Its census column is secret.
 # -----------------------------------------------------------------------------
 
 
@@ -2183,11 +2184,36 @@ def require_labels():
     return listed
 
 
+def secret_item(name):
+    return {"name": name, "file": "secrets.conf", "computed": False, "value": None}
+
+
+def schema_secret_names(product, seen):
+    path = root / product / "config" / "installer" / "configuration.json"
+    ordered = []
+    if path.is_file():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for item in data.get("variables", []):
+            name = item.get("name")
+            if name in rules[product] and name not in seen and name not in ordered:
+                ordered.append(name)
+    return ordered
+
+
+def secret_names(product, seen):
+    ordered = schema_secret_names(product, seen)
+    for name in rules[product]:
+        if name not in seen and name not in ordered:
+            ordered.append(name)
+    return ordered
+
+
 def read_product(product):
-    parsed = []
-    for filename in conf_names:
-        path = root / product / "config" / filename
-        parsed.extend(parse_conf(path, filename))
+    path = root / product / "config" / "global.conf"
+    parsed = parse_conf(path, "global.conf")
+    seen = {item["name"] for item in parsed}
+    for name in secret_names(product, seen):
+        parsed.append(secret_item(name))
     return parsed
 
 
@@ -2221,6 +2247,12 @@ def schema_text(product, variables):
     return json.dumps(document, indent=2, ensure_ascii=False) + "\n"
 
 
+def census_file(filename):
+    if filename == "secrets.conf":
+        return "secret"
+    return filename
+
+
 def list_rows(product, variables, list_mode):
     by_name = {item["name"]: item for item in variables}
     rows = []
@@ -2229,7 +2261,7 @@ def list_rows(product, variables, list_mode):
             item = by_name[name]
             if list_mode == "basic" and item["file"] == "global.conf":
                 continue
-            rows.append((lot, item["file"], name))
+            rows.append((lot, census_file(item["file"]), name))
     return rows
 
 
