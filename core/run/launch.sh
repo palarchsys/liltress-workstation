@@ -474,6 +474,10 @@ set_launch_frame() {
         export LILTRESS_FRAME LILTRESS_COMMAND LILTRESS_LABEL
         return 0
     fi
+    # A raw listing skips the phrase catalog. The frame still needs its word functions.
+    if ! declare -F get_command_word >/dev/null 2>&1; then
+        source_launch_log "${root}"
+    fi
     LILTRESS_COMMAND="$(get_command_word "${cmd}")"
     LILTRESS_LABEL="$(get_command_label "${cmd}" "${sub}")"
     case "${cmd}" in
