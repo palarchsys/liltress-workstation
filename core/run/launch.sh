@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/launch.sh
-# Updated at : 2026-12-26
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -10,6 +10,9 @@
 # Purpose    : Dispatch a product command to the matching script.
 # -----------------------------------------------------------------------------
 
+
+# shellcheck disable=SC1091
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/help.sh"
 
 # Sources the first log engine that exists.
 source_launch_log() {
@@ -53,20 +56,10 @@ load_launch_text() {
     fi
 }
 
+# An unknown command shows the help screen. Exit 2 keeps it distinct from help.
 run_launch_unknown() {
     local root="$1"
-    local name="$2"
-    if declare -F begin_command_frame >/dev/null 2>&1; then
-        begin_command_frame "help" "liltress"
-    fi
-    if [[ "${COMMAND_FRAME:-0}" == "1" ]]; then
-        record_bash_note fault "$(get_text launch.unknown-command "${name}")"
-        show_command_line "$(get_text launch.usage-liltress-help "${root}")"
-        finish_command_frame
-        exit 2
-    fi
-    printf '%s\n' "$(get_text launch.unknown-command "${name}")" >&2
-    printf '%s\n' "$(get_text launch.usage-liltress-help "${root}")" >&2
+    show_launch_help "${root}"
     exit 2
 }
 
@@ -298,76 +291,122 @@ run_launch_watchdog() {
     run_launch_exec "${root}" "${root}/service/cron/watchdogs/${script}" "$@"
 }
 
-# Root stays. Another account is sent through sudo, except help and a repository clone.
+# A verify name outside this list only shows help.
+check_launch_verify() {
+    case "${1:-}" in
+        alerts | workstation | boot-check | boot | chkrootkit | matrix | livekit | wireguard | posture)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+# A maintain name outside this list only shows help.
+check_launch_maintain() {
+    local root="$1"
+    local sub="${2:-}"
+    case "${sub}" in
+        aide | rkhunter | chkrootkit | debsums | scan-skip | fingerprint | usbguard)
+            return 0
+            ;;
+        mirrors | web | recover-pam | restore | mail | update)
+            return 0
+            ;;
+        target)
+            [[ -f "${root}/script/maintain/targets.sh" ]]
+            ;;
+        alert)
+            [[ -f "${root}/script/maintain/alerts.sh" ]]
+            ;;
+        ssh-close)
+            [[ -f "${root}/script/ssh-close.sh" ]]
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+# A missing watchdog script only shows help.
+check_launch_watchdog() {
+    local root="$1"
+    local name="${2:-}"
+    local script=""
+    [[ "${name}" =~ ^[A-Za-z0-9._-]+$ ]] || return 1
+    case "${name}" in
+        chain) script="chain-periodic.sh" ;;
+        aide | rkhunter | chkrootkit | clamav | debsums | auditd) script="scan-${name}.sh" ;;
+        *) script="${name}.sh" ;;
+    esac
+    [[ -f "${root}/service/cron/watchdogs/${script}" ]]
+}
+
+# Root is required only when a known command will run.
+check_launch_known() {
+    local root="$1"
+    local cmd="$2"
+    local sub="${3:-}"
+    case "${cmd}" in
+        configure | check | run | lynis | logs | help | -h | --help)
+            return 0
+            ;;
+        vpn)
+            [[ -f "${root}/service/vpn/cli.sh" ]]
+            ;;
+        verify)
+            check_launch_verify "${sub}"
+            ;;
+        maintain)
+            check_launch_maintain "${root}" "${sub}"
+            ;;
+        install)
+            case "${sub}" in
+                apt-update | apt-packages | clone | remote) return 0 ;;
+                *) return 1 ;;
+            esac
+            ;;
+        timer | cron)
+            check_launch_watchdog "${root}" "${sub}"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+# Root stays. Another account is sent through sudo, except help, an unknown command, and a repository clone.
 require_launch_root() {
     local root="$1"
     local cmd="$2"
     shift 2
     [[ "${EUID}" -eq 0 ]] && return 0
+    # An unknown command only shows help. That screen does not need root.
+    if ! check_launch_known "${root}" "${cmd}" "${1:-}"; then
+        return 0
+    fi
     # The elevated command must see the same quiet switch. sudo drops the variable.
     local quiet=()
+    local debug=()
     if [[ "${LILTRESS_QUIET:-}" == "1" ]]; then
         quiet=(--quiet)
+    fi
+    if [[ "${LILTRESS_NOQUIET:-}" == "1" ]]; then
+        debug=(noquiet)
     fi
     case "${cmd}" in
         help | -h | --help) return 0 ;;
         install)
             if [[ "${1:-}" != "clone" ]]; then
-                exec sudo -- "${root}/liltress" ${quiet[@]+"${quiet[@]}"} "${cmd}" "$@"
+                exec sudo -- "${root}/liltress" ${quiet[@]+"${quiet[@]}"} "${cmd}" "$@" ${debug[@]+"${debug[@]}"}
             fi
             return 0
             ;;
         *)
-            exec sudo -- "${root}/liltress" ${quiet[@]+"${quiet[@]}"} "${cmd}" "$@"
+            exec sudo -- "${root}/liltress" ${quiet[@]+"${quiet[@]}"} "${cmd}" "$@" ${debug[@]+"${debug[@]}"}
             ;;
     esac
-}
-
-# The frame keeps every help line, including a long one.
-show_launch_help_frame() {
-    local usage="$1"
-    local extra="$2"
-    local line=""
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        show_command_line "├── ${line}"
-    done <<<"${usage}"
-    [[ -n "${extra}" ]] || return 0
-    show_command_line "├──"
-    while IFS= read -r line || [[ -n "${line}" ]]; do
-        show_command_line "├── ${line}"
-    done <<<"${extra}"
-}
-
-# extra stays visible to the caller.
-show_launch_help() {
-    local root="$1"
-    local usage=""
-    usage="$(get_text launch.usage "${root}")"
-    extra=""
-    if [[ -f "${root}/script/verify/workstation.sh" ]]; then
-        extra="$(get_text launch.usage.extra.workstation)"
-        if [[ "${extra}" == "launch.usage.extra.workstation" ]]; then
-            extra=""
-        fi
-    elif [[ -f "${root}/script/verify/matrix.sh" ]]; then
-        extra="$(get_text launch.usage.extra.server)"
-        if [[ "${extra}" == "launch.usage.extra.server" ]]; then
-            extra=""
-        fi
-    fi
-    if declare -F begin_command_frame >/dev/null 2>&1; then
-        begin_command_frame "help" "liltress"
-    fi
-    if [[ "${COMMAND_FRAME:-0}" == "1" ]]; then
-        render_step_branch
-        show_launch_help_frame "${usage}" "${extra}"
-        record_bash_note success "$(get_text log.help-shown)"
-        return 0
-    fi
-    printf '%s\n' "${usage}"
-    if [[ -n "${extra}" ]]; then
-        printf '\n%s\n' "${extra}"
-    fi
 }
 
 # Known script names replace this process. The caller owns launch_known.
@@ -490,7 +529,8 @@ run_launch_rest() {
 run_launch() {
     local root="$1"
     shift
-    take_quiet_argument "${1:-}" && shift
+    take_launch_words "$@"
+    set -- ${LAUNCH_WORDS[@]+"${LAUNCH_WORDS[@]}"}
     local cmd="${1:-help}"
     local launch_known=0
     shift || true

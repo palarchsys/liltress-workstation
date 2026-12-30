@@ -78,15 +78,16 @@ Lance l'installation à partir des fichiers préparés.
 
 ```bash
 sudo "./liltress" verify alerts <flag>
+sudo "./liltress" verify alerts no-send
 sudo "./liltress" verify alerts --no-send
 ```
 
 Contrôle le timer de démarrage, le timer périodique, ClamAV à l'accès, et le chemin du courrier.<br/>
-Sans --no-send, une sonde part lorsque les alertes sont activées.
+Sans no-send ni --no-send, une sonde part lorsque les alertes sont activées.
 
 <table>
 <tr><th>Argument</th><th>Valeurs</th></tr>
-<tr><td><strong>flag</strong></td><td>--no-send ou omis</td></tr>
+<tr><td><strong>flag</strong></td><td>no-send, --no-send ou omis</td></tr>
 </table>
 
 

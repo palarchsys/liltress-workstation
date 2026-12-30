@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : system/sudoers/apply.sh
-# Updated at : 2026-11-25
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -14,6 +14,32 @@
 
 check_part_wild() {
     [[ "${1}" == \<* || "${1}" == *"|"* || "${1}" == \[* ]]
+}
+
+# An exact command also accepts a trailing debug word. A wildcard already does.
+add_sudoers_spec() {
+    local spec="$1"
+    local wild="$2"
+    specs+=("${spec}")
+    if [[ "${wild}" -eq 0 ]]; then
+        specs+=("${spec} noquiet")
+    fi
+}
+
+# The owner form drops the dash. The catalog still names the dashed command.
+add_sudoers_alias() {
+    local rest="$1"
+    case "${rest}" in
+        "configure --basic")
+            add_sudoers_spec "${bin} configure basic" 0
+            ;;
+        "configure --avance")
+            add_sudoers_spec "${bin} configure avance" 0
+            ;;
+        "verify alerts --no-send")
+            add_sudoers_spec "${bin} verify alerts no-send" 0
+            ;;
+    esac
 }
 
 require_sudoers_user() {
@@ -73,7 +99,8 @@ collect_sudoers_specs() {
             spec="${spec} *"
         fi
         set +f
-        specs+=("${spec}")
+        add_sudoers_spec "${spec}" "${wild}"
+        add_sudoers_alias "${rest}"
     done < <(
         python3 - "${catalog}" <<'PY'
 import csv, sys

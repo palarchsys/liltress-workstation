@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/step.sh
-# Updated at : 2026-12-26
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -11,10 +11,19 @@
 # -----------------------------------------------------------------------------
 
 
+# The debug switch is not quiet mode. Quiet still hides the frame only.
+check_noquiet() {
+    [[ "${LILTRESS_NOQUIET:-}" == "1" ]]
+}
+
 shorten_text() {
     local text="$1"
     local max="${2:-74}"
     local n="${#text}"
+    if check_noquiet; then
+        printf '%s' "${text}"
+        return 0
+    fi
     if ((max < 2 || n <= max)); then
         printf '%s' "${text}"
         return 0
@@ -35,6 +44,9 @@ render_repeat_char() {
 
 show_title_box() {
     local title
+    if check_noquiet; then
+        return 0
+    fi
     title="$(shorten_text "$1" 74)"
     local top mid bot pad
     top="╭$(render_repeat_char "─" 92)╮"
@@ -49,6 +61,9 @@ show_title_box() {
 
 show_section_open() {
     local title dashes line
+    if check_noquiet; then
+        return 0
+    fi
     title="$(shorten_text "$1" 70)"
     dashes=$((89 - ${#title}))
     ((dashes < 1)) && dashes=1
@@ -111,6 +126,9 @@ render_step_branch() {
 
 begin_step_tree() {
     local label
+    if check_noquiet; then
+        return 0
+    fi
     finish_step_tree
     if [[ "${SECTION_OPEN:-0}" == "1" && "${SECTION_HAD_STEP:-0}" == "1" ]]; then
         section_gap
@@ -156,6 +174,9 @@ finish_step_tree() {
 show_closing_note() {
     local title="$1"
     local text="$2"
+    if check_noquiet; then
+        return 0
+    fi
     text="$(shorten_logs_paths "${text}")"
     printf '  ┌ \e[33m%s\e[0m\n' "$(shorten_text "${title}" 74)" >&2
     printf '  └── \e[34m•\e[0m %s\n' "$(shorten_text "${text}" 74)" >&2

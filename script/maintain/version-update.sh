@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/maintain/version-update.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -200,6 +200,28 @@ clear_update_keep() {
     fi
 }
 
+# Debug updates keep git progress on the terminal.
+check_update_quiet() {
+    [[ "${LILTRESS_NOQUIET:-}" != "1" ]]
+}
+
+run_update_fetch() {
+    if check_update_quiet; then
+        git -C "${root}" fetch -q --depth 1 origin main
+        return $?
+    fi
+    git -C "${root}" fetch --depth 1 origin main
+}
+
+run_update_return() {
+    local rev="$1"
+    if check_update_quiet; then
+        git -C "${root}" checkout -q -f -B main "${rev}"
+        return 0
+    fi
+    git -C "${root}" checkout -f -B main "${rev}"
+}
+
 get_update_prefix() {
     case "${root##*/}" in
         liltress-workstation) printf 'w\n' ;;
@@ -265,7 +287,7 @@ stop_update_chain() {
 fetch_update_tree() {
     previous="$(git -C "${root}" rev-parse HEAD)"
     git -C "${root}" update-ref refs/liltress/previous "${previous}"
-    if ! git -C "${root}" fetch -q --depth 1 origin main; then
+    if ! run_update_fetch; then
         reset_update_keep
         printf '%s\n' "récupération de origin main refusée" >&2
         exit 1
@@ -275,8 +297,13 @@ fetch_update_tree() {
         printf '%s\n' "arrêt de chaîne refusé" >&2
         exit 1
     fi
-    git -C "${root}" clean -fdq
-    git -C "${root}" checkout -q -f -B main FETCH_HEAD
+    if check_update_quiet; then
+        git -C "${root}" clean -fdq
+        git -C "${root}" checkout -q -f -B main FETCH_HEAD
+    else
+        git -C "${root}" clean -fd
+        git -C "${root}" checkout -f -B main FETCH_HEAD
+    fi
 }
 
 run_update_install() {
@@ -288,7 +315,7 @@ run_update_install() {
 
 fail_update_tree() {
     reset_update_keep
-    git -C "${root}" checkout -q -f -B main "${previous}"
+    run_update_return "${previous}"
     reset_update_keep
     git -C "${root}" update-ref -d refs/liltress/previous || true
     printf '%s\n' "mise à jour annulée, retour à ${previous}" >&2
@@ -445,7 +472,8 @@ version_update_run() {
     finish_update_keep
 }
 
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+# Sourcing reloads the functions. Only the executed file starts the update.
+if ! (return 0 2>/dev/null); then
     set -euo pipefail
     version_update_run "$@"
 fi

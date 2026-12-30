@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : script/verify/alerts.sh
-# Updated at : 2026-12-23
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -64,10 +64,16 @@ require_alert_root() {
 
 read_alert_mode() {
     send=1
-    if [[ "${1:-}" == "--no-send" ]]; then
-        send=0
-    elif [[ -n "${1:-}" ]]; then
-        printf 'Option inconnue : %s\n' "$1" >&2
+    case "${1:-}" in
+        "") ;;
+        --no-send | no-send) send=0 ;;
+        *)
+            printf 'Option inconnue : %s\n' "$1" >&2
+            exit 2
+            ;;
+    esac
+    if [[ $# -gt 1 ]]; then
+        printf 'Option inconnue : %s\n' "$2" >&2
         exit 2
     fi
 }

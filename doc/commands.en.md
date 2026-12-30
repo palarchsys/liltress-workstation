@@ -78,15 +78,16 @@ Starts the installation from the prepared files.
 
 ```bash
 sudo "./liltress" verify alerts <flag>
+sudo "./liltress" verify alerts no-send
 sudo "./liltress" verify alerts --no-send
 ```
 
 Checks the boot timer, the periodic timer, on-access ClamAV, and the mail path.<br/>
-Without --no-send, a probe is sent when mail alerts are on.
+Without no-send or --no-send, a probe is sent when mail alerts are on.
 
 <table>
 <tr><th>Argument</th><th>Values</th></tr>
-<tr><td><strong>flag</strong></td><td>--no-send or omitted</td></tr>
+<tr><td><strong>flag</strong></td><td>no-send, --no-send or omitted</td></tr>
 </table>
 
 

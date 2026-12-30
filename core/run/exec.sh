@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/run/exec.sh
-# Updated at : 2026-12-22
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -36,6 +36,29 @@ run_watch_go() {
     return 0
 }
 
+# The caller owns output and exit_code. Lines reach the terminal as they arrive.
+run_child_lines() {
+    local fifo="" pid="" line="" journal=0
+    output=""
+    exit_code=0
+    if [[ -n "${INSTALL_LOG_FILE:-}" && "${INSTALL_LOG_TEE:-}" != "1" ]]; then
+        journal=1
+    fi
+    fifo="$(mktemp -u)"
+    mkfifo "${fifo}"
+    "$@" >"${fifo}" 2>&1 &
+    pid=$!
+    while IFS= read -r line; do
+        printf '%s\n' "${line}" >&2
+        output+="${line}"$'\n'
+        if [[ "${journal}" -eq 1 ]]; then
+            printf '%s\n' "${line}" >>"${INSTALL_LOG_FILE}"
+        fi
+    done <"${fifo}"
+    wait "${pid}" || exit_code=$?
+    rm -f "${fifo}"
+}
+
 run_watch() {
     local watcher="$1"
     local error_key="$2"
@@ -46,9 +69,13 @@ run_watch() {
         run_watch_go "${watcher}" "${error_key}" "${stream_id}" "$@"
         return 0
     fi
-    output=$("$@" 2>&1) || exit_code=$?
-    if [[ -n "${INSTALL_LOG_FILE:-}" && -n "${output}" ]]; then
-        printf '%s\n' "${output}" >>"${INSTALL_LOG_FILE}"
+    if [[ "${LILTRESS_NOQUIET:-}" == "1" ]]; then
+        run_child_lines "$@"
+    else
+        output=$("$@" 2>&1) || exit_code=$?
+        if [[ -n "${INSTALL_LOG_FILE:-}" && -n "${output}" ]]; then
+            printf '%s\n' "${output}" >>"${INSTALL_LOG_FILE}"
+        fi
     fi
     if [[ "${exit_code}" -ne 0 ]]; then
         log_error "${watcher}" "${error_key}" "${output:-exit ${exit_code}}"
@@ -69,23 +96,40 @@ run_quiet() {
     run_watch "${watcher}" "${error_key}" "$@"
 }
 
+# GO still emits one stream line at a time.
+run_optional_go() {
+    local stream_id="$1"
+    local line=""
+    shift
+    while IFS= read -r line; do
+        log_emit_go stream "${stream_id}" "${line}"
+    done < <("$@" 2>&1) || true
+}
+
 run_optional() {
     local watcher="$1"
     local error_key="$2"
     shift 2
-    local line="" output="" exit_code=0 stream_id=""
+    local output="" exit_code=0 stream_id=""
     stream_id="${error_key%.error}.stream"
     if [[ "${watcher}" == "GO" ]]; then
-        while IFS= read -r line; do
-            log_emit_go stream "${stream_id}" "${line}"
-        done < <("$@" 2>&1) || true
+        run_optional_go "${stream_id}" "$@"
         return 0
     fi
-    output=$("$@" 2>&1) || exit_code=$?
+    if [[ "${LILTRESS_NOQUIET:-}" == "1" ]]; then
+        run_child_lines "$@"
+    else
+        output=$("$@" 2>&1) || exit_code=$?
+    fi
     if [[ "${exit_code}" -ne 0 && -n "${output}" ]]; then
         log_debug "${watcher}" "install.exec.debug" "${output}"
     fi
     return 0
+}
+
+# apt keeps a closed stdin and the noninteractive environment.
+run_apt_command() {
+    DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get "$@" </dev/null
 }
 
 # The caller owns cmd_output and exit_code.
@@ -93,7 +137,7 @@ run_apt_once() {
     local watcher="$1"
     local error_key="$2"
     shift 2
-    local fifo="" pid="" line=""
+    local fifo="" pid="" line="" output=""
     exit_code=0
     if [[ "${watcher}" == "GO" ]]; then
         fifo="$(mktemp -u)"
@@ -107,6 +151,11 @@ run_apt_once() {
         done <"${fifo}"
         wait "${pid}" || exit_code=$?
         rm -f "${fifo}"
+        return 0
+    fi
+    if [[ "${LILTRESS_NOQUIET:-}" == "1" ]]; then
+        run_child_lines run_apt_command "$@"
+        cmd_output="${output}"
         return 0
     fi
     cmd_output=$(DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get "$@" </dev/null 2>&1) || exit_code=$?

@@ -78,15 +78,16 @@ Startet die Installation aus den vorbereiteten Dateien.
 
 ```bash
 sudo "./liltress" verify alerts <flag>
+sudo "./liltress" verify alerts no-send
 sudo "./liltress" verify alerts --no-send
 ```
 
 Prüft den Start-Timer, den periodischen Timer, ClamAV beim Zugriff und den Postweg.<br/>
-Ohne --no-send geht eine Probe hinaus, wenn Alarme aktiv sind.
+Ohne no-send oder --no-send geht eine Probe hinaus, wenn Alarme aktiv sind.
 
 <table>
 <tr><th>Argument</th><th>Werte</th></tr>
-<tr><td><strong>flag</strong></td><td>--no-send oder weggelassen</td></tr>
+<tr><td><strong>flag</strong></td><td>no-send, --no-send oder weggelassen</td></tr>
 </table>
 
 

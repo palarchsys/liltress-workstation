@@ -78,15 +78,16 @@ Inicia la instalación a partir de los archivos preparados.
 
 ```bash
 sudo "./liltress" verify alerts <flag>
+sudo "./liltress" verify alerts no-send
 sudo "./liltress" verify alerts --no-send
 ```
 
 Comprueba el temporizador de arranque, el temporizador periódico, ClamAV en acceso y la ruta del correo.<br/>
-Sin --no-send, sale una sonda cuando las alertas están activas.
+Sin no-send ni --no-send, sale una sonda cuando las alertas están activas.
 
 <table>
 <tr><th>Argumento</th><th>Valores</th></tr>
-<tr><td><strong>flag</strong></td><td>--no-send u omitido</td></tr>
+<tr><td><strong>flag</strong></td><td>no-send, --no-send u omitido</td></tr>
 </table>
 
 

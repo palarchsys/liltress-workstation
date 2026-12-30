@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/install-log.sh
-# Updated at : 2026-12-10
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -261,6 +261,9 @@ init_install_log() {
     : >"${INSTALL_LOG_FILE}"
     umask "${old_umask}"
     export INSTALL_LOG_DIR INSTALL_LOG_FILE LOG_SYS
+    # The tee already copies terminal lines into the journal.
+    INSTALL_LOG_TEE=1
+    export INSTALL_LOG_TEE
 
     os_label="$(get_distribution_label)"
     printf '%s\n' "os          : ${os_label}" >>"${INSTALL_LOG_FILE}"

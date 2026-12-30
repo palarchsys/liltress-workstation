@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # File       : core/log/frame.sh
-# Updated at : 2026-12-26
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -71,6 +71,8 @@ begin_command_frame() {
     local label="$2"
     [[ "${INSTALL_WATCHER:-BASH}" == "GO" ]] && return 0
     [[ "${LILTRESS_QUIET:-}" == "1" ]] && return 0
+    # The debug switch skips the frame. It does not enter quiet mode.
+    check_noquiet && return 0
     [[ "${CHECK_TREE:-}" == "1" ]] && return 0
     [[ "${COMMAND_FRAME:-0}" == "1" ]] && return 0
     [[ "${SECTION_OPEN:-0}" == "1" ]] && return 0

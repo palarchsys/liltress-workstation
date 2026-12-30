@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/en/launch.txt
-# Updated at : 2026-12-21
+# Updated at : 2026-12-30
 # Creator    : palarchsys
 # =============================================================================
 
@@ -53,3 +53,155 @@ Verification:
   sudo "./liltress" verify posture
   sudo "./liltress" maintain scan-skip list|add|del
   sudo "./liltress" maintain update
+
+[launch.help.title]
+Liltress — Commands
+
+[launch.help.section]
+Help
+
+[launch.help.usage]
+Usage
+
+[launch.help.noquiet]
+The argument noquiet shows the raw output of every line.
+
+[launch.help.workstation]
+  ┌ Usage: sudo liltress help
+  └──   Shows the available commands
+
+  ┌ Usage: sudo liltress configure
+  └──   Prepares global.conf and secrets.conf
+
+  ┌ Usage: sudo liltress check
+  └──   Checks global.conf and secrets.conf
+
+  ┌ Usage: sudo liltress run
+  └──   Installs the product from the prepared files
+
+  ┌ Usage: sudo liltress lynis
+  └──   Runs the Lynis audit
+
+  ┌ Usage: sudo liltress logs
+  └──   Copies a snapshot of the journals
+
+  ┌ Usage: sudo liltress vpn <command>
+  ├──   status            : Shows the mode, the kill switch and the active profile
+  ├──   list              : Lists the recorded profiles
+  ├──   dirs [directory]  : Lists the folders of a path
+  ├──   import            : Imports an OpenVPN or WireGuard profile from a zip
+  ├──   test              : Retests a profile
+  ├──   switch            : Switches to another profile that is already valid
+  ├──   mode              : Arms or stops VPN mode
+  ├──   default           : Shows or chooses the boot profile
+  ├──   rm                : Removes a recorded profile
+  ├──   bypass            : Shows or reloads the prefixes outside the tunnel
+  └──   refresh-endpoint  : Recalculates the profile server address
+
+  ┌ Usage: sudo liltress verify <command>
+  ├──   alerts       : Checks the alerts. no-send skips the trial message
+  ├──   workstation  : Checks the installed workstation
+  ├──   posture      : Writes the posture report
+  ├──   boot         : Reruns the boot check
+  └──   chkrootkit   : Records the chkrootkit output
+
+  ┌ Usage: sudo liltress maintain <command>
+  ├──   update       : Updates the installation
+  ├──   aide         : Rebuilds the AIDE database
+  ├──   rkhunter     : Rebuilds the rkhunter database
+  ├──   fingerprint  : Rewrites the fingerprint seal
+  ├──   usbguard     : Allows a USBGuard device by its hash
+  ├──   chkrootkit   : Records the lines of a chkrootkit journal
+  ├──   debsums      : Records the lines of a debsums journal
+  ├──   scan-skip    : Lists, adds or removes a path excluded from ClamAV
+  ├──   target       : Lists, adds, removes or applies the targets
+  ├──   alert        : Lists, shows, archives or removes the alerts
+  ├──   mirrors      : Records the rkhunter mirror fingerprint
+  ├──   restore      : Puts a quarantine file back in its place
+  └──   mail         : Sends a trial mail
+
+  ┌ Usage: sudo liltress timer <command>
+  └──   chain  : Starts the periodic chain
+
+  ┌ Usage: sudo liltress install <command>
+  ├──   apt-update    : Updates the package index
+  ├──   apt-packages  : Installs the required packages
+  ├──   remote        : Downloads and starts the installation
+  └──   clone         : Clones the product sources
+
+  ┌ Usage: sudo liltress <command> noquiet
+  └──   Shows the raw output of every line
+
+[launch.help.server]
+  ┌ Usage: sudo liltress help
+  └──   Shows the available commands
+
+  ┌ Usage: sudo liltress configure
+  └──   Prepares global.conf and secrets.conf
+
+  ┌ Usage: sudo liltress configure <command>
+  ├──   basic   : Asks for the project name and the domain
+  └──   avance  : Asks every question except the profile
+
+  ┌ Usage: sudo liltress check
+  └──   Checks global.conf and secrets.conf
+
+  ┌ Usage: sudo liltress run
+  └──   Installs the product from the prepared files
+
+  ┌ Usage: sudo liltress lynis
+  └──   Runs the Lynis audit
+
+  ┌ Usage: sudo liltress logs
+  └──   Copies a snapshot of the journals
+
+  ┌ Usage: sudo liltress verify <command>
+  ├──   alerts     : Checks the alerts. no-send skips the trial message
+  ├──   matrix     : Checks the installed MATRIX profile
+  ├──   livekit    : Checks the installed LIVEKIT profile
+  ├──   wireguard  : Checks the installed WIREGUARD profile
+  └──   posture    : Writes the posture report
+
+  ┌ Usage: sudo liltress maintain <command>
+  ├──   update       : Updates the installation
+  ├──   aide         : Rebuilds the AIDE database
+  ├──   rkhunter     : Rebuilds the rkhunter database
+  ├──   fingerprint  : Rewrites the fingerprint seal
+  ├──   usbguard     : Allows a USBGuard device by its hash
+  ├──   chkrootkit   : Records the lines of a chkrootkit journal
+  ├──   debsums      : Records the lines of a debsums journal
+  ├──   scan-skip    : Lists, adds or removes a path excluded from ClamAV
+  ├──   target       : Lists, adds, removes or applies the targets
+  ├──   alert        : Lists, shows, archives or removes the alerts
+  ├──   mirrors      : Records the rkhunter mirror fingerprint
+  ├──   restore      : Puts a quarantine file back in its place
+  ├──   mail         : Sends a trial mail
+  ├──   web          : Updates the portal images
+  └──   ssh-close    : Closes SSH entry outside Tailscale
+
+  ┌ Usage: sudo liltress timer <command>
+  └──   chain  : Starts the periodic chain
+
+  ┌ Usage: sudo liltress cron <command>
+  ├──   aide                   : Runs the AIDE check
+  ├──   rkhunter               : Runs the rkhunter check
+  ├──   chkrootkit             : Runs the chkrootkit check
+  ├──   clamav                 : Runs the ClamAV check
+  ├──   debsums                : Runs the debsums check
+  ├──   auditd                 : Runs the Auditd check
+  ├──   fail2ban               : Runs the Fail2Ban check
+  ├──   crowdsec               : Runs the CrowdSec check
+  ├──   ufw                    : Runs the UFW check
+  ├──   reboot-notice          : Signals that a reboot is useful
+  ├──   update-cloudflare-ips  : Updates the Cloudflare IPv4 addresses
+  ├──   renew-certs            : Renews the certificates and reloads Nginx
+  └──   clamav-event           : Handles a ClamAV detection on access
+
+  ┌ Usage: sudo liltress install <command>
+  ├──   apt-update    : Updates the package index
+  ├──   apt-packages  : Installs the required packages
+  ├──   remote        : Downloads and starts the installation
+  └──   clone         : Clones the product sources
+
+  ┌ Usage: sudo liltress <command> noquiet
+  └──   Shows the raw output of every line
