@@ -1,6 +1,6 @@
 # =============================================================================
 # File       : locale/de/launch.txt
-# Updated at : 2026-12-30
+# Updated at : 2026-12-31
 # Creator    : palarchsys
 # =============================================================================
 
@@ -55,40 +55,220 @@ Prüfung:
   sudo "./liltress" maintain update
 
 [launch.help.title]
-Liltress — Befehle
+Liltress — Die Befehle
 
 [launch.help.section]
-Help
+Die Befehle
 
 [launch.help.usage]
 Aufruf
 
 [launch.help.noquiet]
-Das Argument noquiet zeigt die Rohausgabe jeder Zeile.
+Zeigt die Rohausgaben
+
+[launch.help.arguments]
+Die Argumente
+
+[launch.help.argument]
+  ┌ -noquiet
+  └──   Zeigt die Rohausgaben
+
+[launch.help.argument.workstation]
+  ┌ -noquiet
+  └──   Zeigt die Rohausgaben
+
+  ┌ noquiet
+  └──   Akzeptiertes Wort für die Rohausgaben
+
+  ┌ --quiet
+  └──   Öffnet keinen Rahmen
+
+  ┌ no-send
+  └──   verify alerts: lässt die Testnachricht weg
+
+  ┌ --no-send
+  └──   verify alerts: gleiche Wirkung wie no-send
+
+  ┌ directory
+  └──   vpn dirs: Ordner zum Auflisten, / wenn weggelassen
+
+  ┌ protocol
+  └──   vpn import: openvpn oder wireguard
+
+  ┌ brand
+  └──   vpn import: Marke des Profils
+
+  ┌ name
+  └──   vpn: Profilname. default nimmt auch off an
+
+  ┌ archive
+  └──   vpn import: Zip-Datei oder Ordner
+
+  ┌ mode
+  └──   vpn mode: on oder off
+
+  ┌ reload
+  └──   vpn bypass: lädt die Präfixe außerhalb des Tunnels neu
+
+  ┌ path
+  └──   Journal chkrootkit oder debsums, oder Pfad scan-skip
+
+  ┌ list
+  └──   scan-skip, target oder alert: zeigt die Liste
+
+  ┌ add
+  └──   scan-skip oder target: fügt eine Zeile hinzu
+
+  ┌ del
+  └──   scan-skip, target oder alert: entfernt eine Zeile
+
+  ┌ apply
+  └──   target: wendet die Ziele an
+
+  ┌ --path
+  └──   target add: Pfad
+
+  ┌ --tool
+  └──   target add oder list: Werkzeug
+
+  ┌ --action
+  └──   target add: exclude oder include
+
+  ┌ --spec
+  └──   target add: Angabe, - wenn weggelassen
+
+  ┌ --reason
+  └──   target add: Grund
+
+  ┌ id
+  └──   target del, alert oder restore: Kennung
+
+  ┌ show
+  └──   alert: zeigt einen Alarm
+
+  ┌ archive
+  └──   alert: schreibt das Archiv
+
+  ┌ clear
+  └──   alert: entfernt die Alarme
+
+  ┌ save
+  └──   mirrors: speichert den Fingerabdruck
+
+  ┌ check
+  └──   mirrors: vergleicht den Fingerabdruck
+
+  ┌ hash
+  └──   usbguard: Hash des Geräts
+
+[launch.help.argument.server]
+  ┌ -noquiet
+  └──   Zeigt die Rohausgaben
+
+  ┌ noquiet
+  └──   Akzeptiertes Wort für die Rohausgaben
+
+  ┌ --quiet
+  └──   Öffnet keinen Rahmen
+
+  ┌ --basic
+  └──   configure: fragt den Projektnamen und die Domain
+
+  ┌ --avance
+  └──   configure: stellt alle Fragen außer dem Profil
+
+  ┌ --avancé
+  └──   configure: gleiche Wirkung wie --avance
+
+  ┌ no-send
+  └──   verify alerts: lässt die Testnachricht weg
+
+  ┌ --no-send
+  └──   verify alerts: gleiche Wirkung wie no-send
+
+  ┌ path
+  └──   Journal chkrootkit oder debsums, oder Pfad scan-skip
+
+  ┌ list
+  └──   scan-skip, target oder alert: zeigt die Liste
+
+  ┌ add
+  └──   scan-skip oder target: fügt eine Zeile hinzu
+
+  ┌ del
+  └──   scan-skip, target oder alert: entfernt eine Zeile
+
+  ┌ apply
+  └──   target: wendet die Ziele an
+
+  ┌ --path
+  └──   target add: Pfad
+
+  ┌ --tool
+  └──   target add oder list: Werkzeug
+
+  ┌ --action
+  └──   target add: exclude oder include
+
+  ┌ --spec
+  └──   target add: Angabe, - wenn weggelassen
+
+  ┌ --reason
+  └──   target add: Grund
+
+  ┌ id
+  └──   target del, alert oder restore: Kennung
+
+  ┌ show
+  └──   alert: zeigt einen Alarm
+
+  ┌ archive
+  └──   alert: schreibt das Archiv
+
+  ┌ clear
+  └──   alert: entfernt die Alarme
+
+  ┌ save
+  └──   mirrors: speichert den Fingerabdruck
+
+  ┌ check
+  └──   mirrors: vergleicht den Fingerabdruck
+
+  ┌ hash
+  └──   usbguard: Hash des Geräts
+
+  ┌ --tag
+  └──   maintain web: Abbild-Kennung
+
+  ┌ --frontend-only
+  └──   maintain web: aktualisiert nur das Frontend
+
+  ┌ --backend-only
+  └──   maintain web: aktualisiert nur das Backend
 
 [launch.help.workstation]
-  ┌ Aufruf: sudo liltress help
+  ┌ sudo liltress help
   └──   Zeigt die verfügbaren Befehle
 
-  ┌ Aufruf: sudo liltress configure
+  ┌ sudo liltress configure
   └──   Bereitet global.conf und secrets.conf vor
 
-  ┌ Aufruf: sudo liltress check
+  ┌ sudo liltress check
   └──   Prüft global.conf und secrets.conf
 
-  ┌ Aufruf: sudo liltress run
+  ┌ sudo liltress run
   └──   Installiert das Produkt aus den vorbereiteten Dateien
 
-  ┌ Aufruf: sudo liltress lynis
+  ┌ sudo liltress lynis
   └──   Startet das Lynis-Audit
 
-  ┌ Aufruf: sudo liltress logs
+  ┌ sudo liltress logs
   └──   Kopiert einen Schnappschuss der Journale
 
-  ┌ Aufruf: sudo liltress vpn <Befehl>
+  ┌ sudo liltress vpn <Befehl>
   ├──   status            : Zeigt den Modus, den Killswitch und das aktive Profil
   ├──   list              : Listet die gespeicherten Profile
-  ├──   dirs [Ordner]     : Listet die Ordner eines Pfads
+  ├──   dirs              : Listet die Ordner eines Pfads
   ├──   import            : Importiert ein OpenVPN- oder WireGuard-Profil aus einem Zip
   ├──   test              : Prüft ein Profil erneut
   ├──   switch            : Wechselt zu einem anderen bereits gültigen Profil
@@ -98,14 +278,14 @@ Das Argument noquiet zeigt die Rohausgabe jeder Zeile.
   ├──   bypass            : Zeigt oder lädt die Präfixe außerhalb des Tunnels
   └──   refresh-endpoint  : Berechnet die Serveradresse des Profils neu
 
-  ┌ Aufruf: sudo liltress verify <Befehl>
+  ┌ sudo liltress verify <Befehl>
   ├──   alerts       : Prüft die Alarme. no-send lässt die Testnachricht weg
   ├──   workstation  : Prüft den installierten Arbeitsplatz
   ├──   posture      : Schreibt den Bericht posture
   ├──   boot         : Startet die Startprüfung erneut
   └──   chkrootkit   : Zeichnet die Ausgabe von chkrootkit auf
 
-  ┌ Aufruf: sudo liltress maintain <Befehl>
+  ┌ sudo liltress maintain <Befehl>
   ├──   update       : Aktualisiert die Installation
   ├──   aide         : Berechnet die AIDE-Datenbank neu
   ├──   rkhunter     : Berechnet die rkhunter-Datenbank neu
@@ -120,49 +300,46 @@ Das Argument noquiet zeigt die Rohausgabe jeder Zeile.
   ├──   restore      : Stellt eine Quarantänedatei an ihren Platz zurück
   └──   mail         : Sendet eine Probemail
 
-  ┌ Aufruf: sudo liltress timer <Befehl>
+  ┌ sudo liltress timer <Befehl>
   └──   chain  : Startet die periodische Kette
 
-  ┌ Aufruf: sudo liltress install <Befehl>
+  ┌ sudo liltress install <Befehl>
   ├──   apt-update    : Aktualisiert den Paketindex
   ├──   apt-packages  : Installiert die benötigten Pakete
   ├──   remote        : Lädt die Installation herunter und startet sie
   └──   clone         : Klont die Produktquellen
 
-  ┌ Aufruf: sudo liltress <Befehl> noquiet
-  └──   Zeigt die Rohausgabe jeder Zeile
-
 [launch.help.server]
-  ┌ Aufruf: sudo liltress help
+  ┌ sudo liltress help
   └──   Zeigt die verfügbaren Befehle
 
-  ┌ Aufruf: sudo liltress configure
+  ┌ sudo liltress configure
   └──   Bereitet global.conf und secrets.conf vor
 
-  ┌ Aufruf: sudo liltress configure <Befehl>
+  ┌ sudo liltress configure <Befehl>
   ├──   basic   : Fragt den Projektnamen und die Domain
   └──   avance  : Stellt alle Fragen außer dem Profil
 
-  ┌ Aufruf: sudo liltress check
+  ┌ sudo liltress check
   └──   Prüft global.conf und secrets.conf
 
-  ┌ Aufruf: sudo liltress run
+  ┌ sudo liltress run
   └──   Installiert das Produkt aus den vorbereiteten Dateien
 
-  ┌ Aufruf: sudo liltress lynis
+  ┌ sudo liltress lynis
   └──   Startet das Lynis-Audit
 
-  ┌ Aufruf: sudo liltress logs
+  ┌ sudo liltress logs
   └──   Kopiert einen Schnappschuss der Journale
 
-  ┌ Aufruf: sudo liltress verify <Befehl>
+  ┌ sudo liltress verify <Befehl>
   ├──   alerts     : Prüft die Alarme. no-send lässt die Testnachricht weg
   ├──   matrix     : Prüft das installierte MATRIX-Profil
   ├──   livekit    : Prüft das installierte LIVEKIT-Profil
   ├──   wireguard  : Prüft das installierte WIREGUARD-Profil
   └──   posture    : Schreibt den Bericht posture
 
-  ┌ Aufruf: sudo liltress maintain <Befehl>
+  ┌ sudo liltress maintain <Befehl>
   ├──   update       : Aktualisiert die Installation
   ├──   aide         : Berechnet die AIDE-Datenbank neu
   ├──   rkhunter     : Berechnet die rkhunter-Datenbank neu
@@ -179,10 +356,10 @@ Das Argument noquiet zeigt die Rohausgabe jeder Zeile.
   ├──   web          : Aktualisiert die Portalbilder
   └──   ssh-close    : Schließt den SSH-Zugang außerhalb von Tailscale
 
-  ┌ Aufruf: sudo liltress timer <Befehl>
+  ┌ sudo liltress timer <Befehl>
   └──   chain  : Startet die periodische Kette
 
-  ┌ Aufruf: sudo liltress cron <Befehl>
+  ┌ sudo liltress cron <Befehl>
   ├──   aide                   : Startet die AIDE-Prüfung
   ├──   rkhunter               : Startet die rkhunter-Prüfung
   ├──   chkrootkit             : Startet die chkrootkit-Prüfung
@@ -197,11 +374,8 @@ Das Argument noquiet zeigt die Rohausgabe jeder Zeile.
   ├──   renew-certs            : Erneuert die Zertifikate und lädt Nginx neu
   └──   clamav-event           : Behandelt eine ClamAV-Erkennung beim Zugriff
 
-  ┌ Aufruf: sudo liltress install <Befehl>
+  ┌ sudo liltress install <Befehl>
   ├──   apt-update    : Aktualisiert den Paketindex
   ├──   apt-packages  : Installiert die benötigten Pakete
   ├──   remote        : Lädt die Installation herunter und startet sie
   └──   clone         : Klont die Produktquellen
-
-  ┌ Aufruf: sudo liltress <Befehl> noquiet
-  └──   Zeigt die Rohausgabe jeder Zeile
